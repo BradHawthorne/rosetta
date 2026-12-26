@@ -175,7 +175,10 @@ static int fold_constants(cg_ir_node_t **head, cg_ir_node_t **tail) {
             case PC_BXR: result = (int16_t)(a ^ b); break;
             case PC_SHL:
                 if (b < 0 || b >= 16) { can_fold = false; break; }
-                result = (int16_t)(a << b); break;
+                /* Shift in unsigned arithmetic: a left shift of a negative
+                 * signed value is undefined behaviour in C.  The low 16 bits
+                 * are identical to the intended two's-complement result. */
+                result = (int16_t)((uint64_t)(uint16_t)a << (unsigned)b); break;
             case PC_SHR:
                 if (b < 0 || b >= 16) { can_fold = false; break; }
                 result = (int16_t)((uint16_t)a >> b); break;
