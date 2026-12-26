@@ -2450,6 +2450,10 @@ static bool parse_block_count(const char *s, uint32_t *out) {
         if (v > 0xFFFFFFFFUL / mult) return false;
         unsigned long bytes = v * mult;
         v = (bytes + 511) / 512;
+        /* Opus 5.6 audit (v3.0.2): ProDOS 32M volume convention is 65,535 blocks. */
+        if (mult == 1024UL * 1024UL && v == 65536UL) {
+            v = 65535UL;
+        }
     }
     if (v > 0xFFFFFFFFUL) return false;
     *out = (uint32_t)v;
@@ -2470,6 +2474,11 @@ static int cmd_create(int argc, char *argv[]) {
         return 1;
     }
     if (argc > 4) volume = argv[4];
+    if (!libdisk_name_is_valid(volume)) {
+        fprintf(stderr, "Invalid ProDOS volume name '%s' "
+                "(1-15 chars: ASCII letter, then letters, digits, or '.')\n", volume);
+        return 1;
+    }
 
     disk_image_t *disk = libdisk_create(blocks, volume);
     if (!disk) {
@@ -2509,6 +2518,11 @@ static int cmd_format(int argc, char *argv[]) {
         return 1;
     }
     if (argc > 4) volume = argv[4];
+    if (!libdisk_name_is_valid(volume)) {
+        fprintf(stderr, "Invalid ProDOS volume name '%s' "
+                "(1-15 chars: ASCII letter, then letters, digits, or '.')\n", volume);
+        return 1;
+    }
 
     disk_image_t *disk = libdisk_create(blocks, volume);
     if (!disk) {
@@ -5826,6 +5840,14 @@ static int dos33_extract_file(const uint8_t *disk, size_t disk_size, dos33_layou
                 payload = sector + 4;
                 payload_len = DOS33_SECTOR_SIZE - 4;
                 first_data = false;
+            } else if ((ent->type_char == 'A' || ent->type_char == 'I') && first_data) {
+                /* Opus 5.6 audit (v3.0.2): strip 2-byte DOS length header on BASIC files. */
+                length = (uint16_t)sector[0] | ((uint16_t)sector[1] << 8);
+                has_length = true;
+                load_addr = (ent->type_char == 'A') ? 0x0801 : 0x0000;
+                payload = sector + 2;
+                payload_len = DOS33_SECTOR_SIZE - 2;
+                first_data = false;
             }
 
             if (len + payload_len > cap) {
@@ -5910,6 +5932,14 @@ static int dos32_extract_file(const uint8_t *disk, size_t disk_size,
                 has_length = true;
                 payload = sector + 4;
                 payload_len = DOS33_SECTOR_SIZE - 4;
+                first_data = false;
+            } else if ((ent->type_char == 'A' || ent->type_char == 'I') && first_data) {
+                /* Opus 5.6 audit (v3.0.2): strip 2-byte DOS length header on BASIC files. */
+                length = (uint16_t)sector[0] | ((uint16_t)sector[1] << 8);
+                has_length = true;
+                load_addr = (ent->type_char == 'A') ? 0x0801 : 0x0000;
+                payload = sector + 2;
+                payload_len = DOS33_SECTOR_SIZE - 2;
                 first_data = false;
             }
 

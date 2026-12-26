@@ -50,6 +50,9 @@ struct disk_image_s {
     size_t img2_comment_len;
     uint8_t *img2_creator_data;
     size_t img2_creator_data_len;
+    /* ROS-011: preserve non-block-aligned trailing bytes on raw images. */
+    uint8_t *raw_trailing;
+    size_t raw_trailing_len;
 };
 
 static uint16_t read_u16_le(const uint8_t *p) {
@@ -1216,6 +1219,17 @@ disk_image_t* libdisk_load(const char *path) {
     disk->img2_comment_len = 0;
     disk->img2_creator_data = NULL;
     disk->img2_creator_data_len = 0;
+    disk->raw_trailing = NULL;
+    disk->raw_trailing_len = 0;
+    if (!is_img2 && (size_t)file_size > data_offset + data_bytes_calc) {
+        size_t tlen = (size_t)file_size - (data_offset + data_bytes_calc);
+        disk->raw_trailing = (uint8_t *)malloc(tlen);
+        if (!disk->raw_trailing) {
+            free(disk->data); free(file_data); free(disk); return NULL;
+        }
+        memcpy(disk->raw_trailing, file_data + data_offset + data_bytes_calc, tlen);
+        disk->raw_trailing_len = tlen;
+    }
     if (is_img2) {
         if (img2_comment_offset && img2_comment_length &&
             (uint64_t)img2_comment_offset + img2_comment_length <= (uint64_t)file_size) {
@@ -1315,6 +1329,7 @@ void libdisk_free(disk_image_t *disk) {
         free(disk->data);
         free(disk->img2_comment);
         free(disk->img2_creator_data);
+        free(disk->raw_trailing);
         free(disk);
     }
 }
@@ -1416,13 +1431,99 @@ int libdisk_save(disk_image_t *disk, const char *path, disk_format_t fmt) {
 
     if (!disk || !path) return -1;
 
+    /* ROS-009 / ROS-010 / Opus #1: resolve symlinks, refuse non-regular files,
+     * read-only targets, and hard links; stage temp file beside resolved target. */
+    char *resolved_path = NULL;
+    const char *dest_path = path;
+#ifdef _WIN32
+    {
+        DWORD attrs = GetFileAttributesA(path);
+        if (attrs != INVALID_FILE_ATTRIBUTES) {
+            if (attrs & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_DEVICE)) {
+                fprintf(stderr, "libdisk: error: '%s' is not a regular file\n", path);
+                return -1;
+            }
+            if (attrs & FILE_ATTRIBUTE_REPARSE_POINT) {
+                HANDLE h = CreateFileA(path, GENERIC_WRITE,
+                                       FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                                       NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+                if (h == INVALID_HANDLE_VALUE) {
+                    fprintf(stderr, "libdisk: error: cannot open symlink target for '%s'\n", path);
+                    return -1;
+                }
+                if (GetFileType(h) != FILE_TYPE_DISK) {
+                    CloseHandle(h);
+                    fprintf(stderr, "libdisk: error: '%s' target is not a regular file\n", path);
+                    return -1;
+                }
+                char buf[MAX_PATH * 4];
+                DWORD n = GetFinalPathNameByHandleA(h, buf, (DWORD)sizeof(buf), FILE_NAME_NORMALIZED);
+                CloseHandle(h);
+                if (n == 0 || n >= sizeof(buf)) {
+                    fprintf(stderr, "libdisk: error: cannot resolve symlink target for '%s'\n", path);
+                    return -1;
+                }
+                const char *clean = (strncmp(buf, "\\\\?\\", 4) == 0) ? (buf + 4) : buf;
+                resolved_path = _strdup(clean);
+                if (!resolved_path) return -1;
+                dest_path = resolved_path;
+                attrs = GetFileAttributesA(dest_path);
+                if (attrs == INVALID_FILE_ATTRIBUTES) {
+                    fprintf(stderr, "libdisk: error: target '%s' does not exist\n", dest_path);
+                    free(resolved_path); return -1;
+                }
+            }
+            if (attrs & FILE_ATTRIBUTE_READONLY) {
+                fprintf(stderr, "libdisk: error: '%s' is read-only; refusing to overwrite\n", dest_path);
+                free(resolved_path); return -1;
+            }
+        }
+    }
+#else
+    {
+        struct stat lst;
+        if (lstat(path, &lst) == 0) {
+            if (S_ISLNK(lst.st_mode)) {
+                resolved_path = realpath(path, NULL);
+                if (!resolved_path) {
+                    fprintf(stderr, "libdisk: error: cannot resolve symlink '%s': %s\n",
+                            path, strerror(errno));
+                    return -1;
+                }
+                dest_path = resolved_path;
+                if (lstat(dest_path, &lst) != 0) {
+                    fprintf(stderr, "libdisk: error: cannot stat symlink target '%s': %s\n",
+                            dest_path, strerror(errno));
+                    free(resolved_path); return -1;
+                }
+            }
+            if (!S_ISREG(lst.st_mode)) {
+                fprintf(stderr, "libdisk: error: '%s' is not a regular file; refusing to replace it\n",
+                        dest_path);
+                free(resolved_path); return -1;
+            }
+            if (lst.st_nlink > 1) {
+                fprintf(stderr, "libdisk: error: '%s' has %lu hard links; refusing to break hard links on save\n",
+                        dest_path, (unsigned long)lst.st_nlink);
+                free(resolved_path); return -1;
+            }
+            if ((lst.st_mode & 0222) == 0 || access(dest_path, W_OK) != 0) {
+                fprintf(stderr, "libdisk: error: '%s' is read-only or not writable; refusing to overwrite\n",
+                        dest_path);
+                free(resolved_path); return -1;
+            }
+        }
+    }
+#endif
+
     /* ROS-002: serialize into a temporary file beside the destination, then
      * replace the destination in one step (see the helpers above). */
     char *tmp_path = NULL;
-    FILE *fp = libdisk_open_temp_beside(path, &tmp_path);
+    FILE *fp = libdisk_open_temp_beside(dest_path, &tmp_path);
     if (!fp) {
         fprintf(stderr, "libdisk: error: cannot create a temporary file beside '%s': %s\n",
-                path, strerror(errno));
+                dest_path, strerror(errno));
+        free(resolved_path);
         return -1;
     }
 
@@ -1563,6 +1664,11 @@ int libdisk_save(disk_image_t *disk, const char *path, disk_format_t fmt) {
                 result = -1;
             }
         }
+        if (result == 0 && disk->raw_trailing && disk->raw_trailing_len > 0) {
+            if (fwrite(disk->raw_trailing, 1, disk->raw_trailing_len, fp) != disk->raw_trailing_len) {
+                result = -1;
+            }
+        }
     }
 
     /* ROS-002 (external audit 2026-12-25).  The image used to be written
@@ -1579,9 +1685,10 @@ int libdisk_save(disk_image_t *disk, const char *path, disk_format_t fmt) {
     if (fclose(fp) != 0) result = -1;
     if (result != 0) {
         fprintf(stderr, "libdisk: error: writing '%s' failed: %s; the original file is unchanged\n",
-                path, strerror(errno));
+                dest_path, strerror(errno));
         remove(tmp_path);
         free(tmp_path);
+        free(resolved_path);
 #ifndef _WIN32
         if (xfsz_ignored) {
             (void)sigaction(SIGXFSZ, &xfsz_prev, NULL);
@@ -1589,11 +1696,12 @@ int libdisk_save(disk_image_t *disk, const char *path, disk_format_t fmt) {
 #endif
         return -1;
     }
-    if (libdisk_replace_file(tmp_path, path) != 0) {
+    if (libdisk_replace_file(tmp_path, dest_path) != 0) {
         fprintf(stderr, "libdisk: error: cannot replace '%s' with the new image: %s; "
-                "the original file is unchanged\n", path, strerror(errno));
+                "the original file is unchanged\n", dest_path, strerror(errno));
         remove(tmp_path);
         free(tmp_path);
+        free(resolved_path);
 #ifndef _WIN32
         if (xfsz_ignored) {
             (void)sigaction(SIGXFSZ, &xfsz_prev, NULL);
@@ -1602,6 +1710,7 @@ int libdisk_save(disk_image_t *disk, const char *path, disk_format_t fmt) {
         return -1;
     }
     free(tmp_path);
+    free(resolved_path);
 #ifndef _WIN32
     if (xfsz_ignored) {
         (void)sigaction(SIGXFSZ, &xfsz_prev, NULL);
@@ -2269,18 +2378,15 @@ int libdisk_rename_file(disk_image_t *disk, const char *old_name, const char *ne
     uint8_t sub_buf[BLOCK_SIZE];
     bool is_subdir = ((entry[0] >> 4) == 0x0D);
     if (is_subdir) {
-        sub_key = (uint32_t)entry[0x11] | ((uint32_t)entry[0x12] << 8);
-        if (sub_key <= KEY_BLOCK || !block_in_range(disk, sub_key)) {
-            fprintf(stderr, "libdisk: error: rename: directory '%s' names an invalid key block %u\n",
-                    leaf_old, (unsigned)sub_key);
+        /* ROS-012: validate strict parent linkage before mutating either block. */
+        char why[160];
+        if (!subdir_link_ok(disk, entry, entry_block, entry_offset, true,
+                            &sub_key, why, sizeof(why))) {
+            fprintf(stderr, "libdisk: error: rename: directory '%s' %s\n",
+                    leaf_old, why);
             return -1;
         }
         get_block(disk, sub_key, sub_buf);
-        if ((sub_buf[4] >> 4) != 0x0E) {
-            fprintf(stderr, "libdisk: error: rename: directory '%s' has no subdirectory header "
-                    "in block %u\n", leaf_old, (unsigned)sub_key);
-            return -1;
-        }
     }
 
     uint8_t dir_buf[BLOCK_SIZE];

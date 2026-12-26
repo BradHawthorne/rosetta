@@ -619,13 +619,14 @@ if(LINKIIGS_BUILD_TESTS)
     endif()
 endif()
 
-if (BUILD_TESTING)
+if (LINKIIGS_BUILD_TESTS)
     find_package(Python3 COMPONENTS Interpreter)
-    if (Python3_Interpreter_FOUND)
+    if (Python3_Interpreter_FOUND AND TARGET asmiigs)
         add_test(NAME linkiigs_incremental
             COMMAND ${ROSETTA_TEST_WRAP} ${Python3_EXECUTABLE}
             ${CMAKE_CURRENT_SOURCE_DIR}/../../scripts/test_incremental_link.py
             $<TARGET_FILE:linkiigs>
+            $<TARGET_FILE:asmiigs>
         )
     endif()
 

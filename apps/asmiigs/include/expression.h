@@ -22,6 +22,7 @@ typedef struct {
     int32_t  value;             /* Evaluated value */
     bool     is_resolved;       /* True if fully resolved */
     bool     is_relocatable;    /* True if value is relocatable */
+    bool     refs_pc;           /* ROS-006: true if expression actually used '*' as PC atom */
     bool     is_external;       /* True if references an imported/external symbol */
     bool     ext_in_expr;       /* SEG-RESUME/HDR_XSEG: a leading IMPORT appeared inside
                                  * an arithmetic expression (e.g. DC.W end-start where

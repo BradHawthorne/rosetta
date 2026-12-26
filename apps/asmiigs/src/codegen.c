@@ -2715,12 +2715,13 @@ static bool cg_rel_target_crosses_bank(uint32_t logical_pc, uint32_t target) {
  * another segment whose address only the linker knows. */
 static bool cg_rel_target_checkable(const codegen_t *gen, const parsed_line_t *line,
                                    const expr_result_t *er) {
+    (void)line;
     if (gen->pass != 2 || !er->is_resolved) return false;
     /* A PC-relative operand ('brl *+32770', the deassembler's 'per *-6019')
      * is a displacement from this instruction; when it runs past the end of
      * the bank the 16-bit PC wraps inside the same program bank, so the
      * computed value's bank bits do not name another bank. */
-    if (strchr(line->operand.expr_text, '*')) return false;
+    if (er->refs_pc) return false;
     if (er->is_external || (er->ext_in_expr && !er->is_bare_symbol)) return false;
     if (er->segment != 0 && er->segment != gen->segment) return false;
     return true;
@@ -3127,6 +3128,16 @@ int codegen_instruction(codegen_t *gen, const parsed_line_t *line, gen_result_t 
      *   - JMP when target is farther but within same bank
      */
     if (mnemonic == I_BRAS) {
+        if (cg_rel_target_checkable(gen, line, &expr_result) &&
+            cg_rel_target_crosses_bank(logical_pc, value)) {
+            codegen_error(gen, line->line_number,
+                "%s target $%06X is in program bank $%02X, but the branch is in "
+                "bank $%02X; a relative branch cannot leave its program bank "
+                "(use JML/JSL for a cross-bank transfer)",
+                lib65816_mnemonic_str(mnemonic), (unsigned)(value & 0xFFFFFFu),
+                (unsigned)((value >> 16) & 0xFFu), (unsigned)((logical_pc >> 16) & 0xFFu));
+            return -1;
+        }
         int32_t brl_offset = (int32_t)value - (int32_t)(logical_pc + 3);
 
         /* Check if target is within BRL range (±32KB) */
@@ -4463,30 +4474,45 @@ emit_normal:
             gen->fatal_errors++;
             return -1;
         }
+        /* Opus 5.6 audit (v3.0.2): 24-bit long modes must not silently truncate
+         * values > $FFFFFF (e.g. LDA $1000000 -> LDA $000000). */
+        if ((mode == AM_ABSOLUTE_LONG || mode == AM_ABSOLUTE_X_LONG ||
+             mode == AM_ABSOLUTE_Y_LONG) &&
+            value > 0xFFFFFFu && value < 0xFF800000u) {
+            codegen_error(gen, line->line_number,
+                          "%s operand $%X does not fit the 24-bit address field (0-$FFFFFF)",
+                          lib65816_mnemonic_str(mnemonic), value);
+            gen->fatal_errors++;
+            return -1;
+        }
         if ((mode == AM_ABSOLUTE || mode == AM_ABSOLUTE_X || mode == AM_ABSOLUTE_Y ||
              mode == AM_ABSOLUTE_INDIRECT || mode == AM_ABSOLUTE_INDIRECT_LONG ||
              mode == AM_ABSOLUTE_X_INDIRECT) &&
             value > 0xFFFF && value < 0xFFFF8000u) {
-            /* LDX/LDY/STX/STY/STZ/CPX/CPY have no long addressing mode, so a
-             * 24-bit constant cannot mean anything but a mistake: error.
-             * Other instructions do have long forms, and existing sources use
-             * a 24-bit constant in a forced 16-bit field as a bank-relative
-             * address ('pea #<$01A600', 'jsr |far'), and tests require those
-             * to assemble without a warning, so they are left alone. */
-            /* '|' / '!' (and ABSADDR) explicitly select the 16-bit absolute
-             * field, so a banked symbol such as GS/OS 'ldx |q6l+$60' or
-             * 'stz |OS_Kind' keeps its previous low-16-bit encoding. */
-            if (!line->operand.force_abs && !gen->force_absolute &&
-                (mnemonic == I_LDX || mnemonic == I_LDY || mnemonic == I_STX ||
-                 mnemonic == I_STY || mnemonic == I_STZ || mnemonic == I_CPX ||
-                 mnemonic == I_CPY)) {
+            /* Opus 5.6 audit (v3.0.2): check the opcode table systematically
+             * rather than a partial list of mnemonics, so INC/DEC/BIT/ASL/LSR/
+             * ROL/ROR/TSB/TRB (and any other non-long instruction) do not
+             * silently drop bank bits either.  Explicit '|' / '!' (force_abs)
+             * and force_absolute still keep their low-16-bit bank-relative
+             * encoding; PEA/JSR/JMP keep their existing conventions. */
+            bool has_long_form = false;
+            if (mode == AM_ABSOLUTE) {
+                has_long_form = (lib65816_find_opcode(mnemonic, AM_ABSOLUTE_LONG) != NULL) ||
+                                mnemonic == I_PEA || mnemonic == I_JSR || mnemonic == I_JMP;
+            } else if (mode == AM_ABSOLUTE_X) {
+                has_long_form = (lib65816_find_opcode(mnemonic, AM_ABSOLUTE_X_LONG) != NULL);
+            } else if (mode == AM_ABSOLUTE_Y) {
+                has_long_form = (lib65816_find_opcode(mnemonic, AM_ABSOLUTE_Y_LONG) != NULL) ||
+                                (lib65816_find_opcode(mnemonic, AM_ABSOLUTE_LONG) != NULL);
+            }
+            if (!line->operand.force_abs && !gen->force_absolute && !has_long_form &&
+                (mode == AM_ABSOLUTE || mode == AM_ABSOLUTE_X || mode == AM_ABSOLUTE_Y)) {
                 codegen_error(gen, line->line_number,
                               "%s operand $%X does not fit the 16-bit absolute field (0-$FFFF)",
                               lib65816_mnemonic_str(mnemonic), value);
                 gen->fatal_errors++;
                 return -1;
             }
-            /* No diagnostic for the others: see above. */
         }
     }
 

@@ -39,14 +39,14 @@ Do not lower a test ratchet, and do not hide a failure with `SKIP_RETURN_CODE`, 
 - Text files use LF line endings, as set in `.gitattributes`.
 - Match the style of the file you are editing.
 
-## Intellectual property and clean-room rule
+## Intellectual property and provenance rule
 
-Rosetta is MIT-licensed; see [LICENSE](LICENSE). Contributions are accepted under the same license.
+Rosetta Toolchain is an independently written, MIT-licensed implementation; see [LICENSE](LICENSE). Contributions are accepted under the same license.
 
-Rosetta is compatible with ORCA, MPW IIGS and APW syntax. Compatibility means Rosetta accepts and produces the documented syntax and formats. It does not mean Rosetta contains those products' source, comments or documentation text.
+Rosetta Toolchain is compatible with ORCA, MPW IIGS and APW syntax. Compatibility means Rosetta Toolchain accepts and produces the documented syntax and formats; no Apple or Byte Works source code is copied into this repository. Because some `stdlib` interface files are tagged `MODE-S` (interface facts checked against reference sources during authoring), we do not describe the project as a strict legal clean-room where `MODE-S` was used.
 
 - Do not paste source, comments, manuals or header text from Byte Works ORCA, Apple APW, Apple MPW IIGS, or Apple firmware and GS/OS sources.
-- Write compatibility behaviour from observed behaviour, published documentation of the syntax, and Rosetta's own tests. Keep the wording yours.
+- Keep implementation wording original, backed by observed behaviour, published documentation of the syntax, and Rosetta Toolchain's own tests. Document any `MODE-S` provenance accurately.
 - Do not add Apple or Byte Works reference material, binaries or extracted symbol dumps to the tree.
 - Record third-party provenance in [NOTICE.md](NOTICE.md). The audit of the compatibility files is [docs/legal/ORCA_MPW_APW_IP_AUDIT.md](docs/legal/ORCA_MPW_APW_IP_AUDIT.md).
 

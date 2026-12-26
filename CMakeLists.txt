@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 
 project(Rosetta
-    VERSION 3.0.1
+    VERSION 3.0.2
     DESCRIPTION "Apple IIgs Cross-Development Toolchain"
     LANGUAGES C CXX
 )
@@ -10572,4 +10572,17 @@ if(Python3_Interpreter_FOUND)
                 --asmiigs $<TARGET_FILE:asmiigs>)
     set_tests_properties(linkiigs_opus_incremental_content PROPERTIES
         LABELS "linkiigs;regression" TIMEOUT 120)
+endif()
+
+# Rosetta Toolchain v3.0.2 audit regressions (ROS-006..ROS-012 + Opus 5.6).
+if(Python3_Interpreter_FOUND)
+    add_test(NAME v302_audit_regressions
+        COMMAND ${ROSETTA_TEST_WRAP} ${Python3_EXECUTABLE}
+                ${CMAKE_SOURCE_DIR}/scripts/test_v302_audit_regressions.py
+                --asmiigs $<TARGET_FILE:asmiigs>
+                --linkiigs $<TARGET_FILE:linkiigs>
+                --reziigs $<TARGET_FILE:reziigs>
+                --diskiigs $<TARGET_FILE:diskiigs>)
+    set_tests_properties(v302_audit_regressions PROPERTIES
+        LABELS "regression" TIMEOUT 180)
 endif()

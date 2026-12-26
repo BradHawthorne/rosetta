@@ -36,15 +36,15 @@
 ;   Each guard skips its in-source default when the symbol was pre-defined with
 ;   -D (0xNNNN/decimal), so a firmware build can retarget the vectors at the
 ;   real handler addresses without editing this template.
-        AIF     DEF(RESET_TARGET),have_reset
+        AIF     C:RESET_TARGET,.have_reset
 RESET_TARGET equ $FA00
-have_reset ANOP
-        AIF     DEF(IRQ_TARGET),have_irq
+.have_reset
+        AIF     C:IRQ_TARGET,.have_irq
 IRQ_TARGET equ $FA06
-have_irq ANOP
-        AIF     DEF(NMI_TARGET),have_nmi
+.have_irq
+        AIF     C:NMI_TARGET,.have_nmi
 NMI_TARGET equ $FA07
-have_nmi ANOP
+.have_nmi
 
 ; --- Cold-start stub ---------------------------------------------------------
 ;   A real future-OS firmware replaces this with its bring-up; the stub exists

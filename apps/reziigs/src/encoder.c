@@ -578,10 +578,18 @@ static bool emit_stringish(const rez_field_t *f, bcur_t *b, enc_t *E) {
     if (bc_peek(b, &v) && v.kind == REZ_V_STRING) {
         s = v.text ? v.text : "";
         /* Ledger REZ-01: the DECODED length (`strlen` stopped at the first
-         * embedded NUL).  An omitted string is empty: bc_peek leaves v
-         * untouched at EOF, so its length is valid only after consuming. */
+         * embedded NUL). */
         slen = v.text ? (v.len ? v.len : strlen(s)) : 0;
         bc_advance(b);
+    } else {
+        /* Opus 5.6 audit (v3.0.2): a missing string field must be diagnosed
+         * instead of silently emitting an empty string. */
+        const char *kind_name = (f->kind == REZ_F_PSTRING) ? "pstring"
+                              : (f->kind == REZ_F_CSTRING) ? "cstring"
+                              : (f->kind == REZ_F_WSTRING) ? "wstring"
+                              : "string";
+        enc_fail(E, "missing value for a required %s field", kind_name);
+        return false;
     }
 
     bool fixed = false, fwd = false;

@@ -76,6 +76,24 @@ static void define_record_bare_member(codegen_t *gen,
  * the middle byte of L's offset, `dc.w <L+2` its low byte, neither with a
  * record.  Only a relocatable or imported result is re-read; a constant
  * keeps the byte select it has always had. */
+/* True when txt uses an explicit bit/window selector (ORCA pipe shift,
+ * leading '<'/'>', or '>>') rather than an accidental out-of-range integer. */
+static bool dd_is_shifted_select(const char *txt) {
+    if (!txt) return false;
+    while (*txt == ' ' || *txt == '\t') txt++;
+    if ((txt[0] == '<' || txt[0] == '>') && txt[1] != txt[0] && txt[1] != '=') return true;
+    bool in_quote = false;
+    char q = 0;
+    for (const char *p = txt; *p; p++) {
+        if (in_quote) { if (*p == q) in_quote = false; continue; }
+        if (*p == '\'' || *p == '"') { in_quote = true; q = *p; continue; }
+        if (*p == '>' && p[1] == '>') return true;
+        if (*p == '|' && p[1] != '|' && p != txt && (p[-1] != '|' && p[-1] != '(' && p[-1] != ' ' && p[-1] != '\t'))
+            return true;
+    }
+    return false;
+}
+
 static void dd_data_select(const char *txt, expr_context_t *ctx, expr_result_t *r) {
     if (!txt || !ctx || !r) return;
     while (*txt == ' ' || *txt == '\t') txt++;
@@ -755,23 +773,45 @@ int dir_process_data(codegen_t *gen, const parsed_line_t *line,
                     codegen_emit(gen, str_buf, str_len);
                     free(str_buf);
                 } else if (is_hex) {
-                    /* Parse hex string */
+                    /* Parse hex string (Opus 5.6 audit v3.0.2: reject invalid hex digits
+                     * and odd trailing nibbles instead of silently dropping them). */
                     while (*p && *p != quote) {
+                        if (*p == ' ' || *p == '\t') {
+                            p++;
+                            continue;
+                        }
                         if ((*p >= '0' && *p <= '9') ||
                             (*p >= 'A' && *p <= 'F') ||
                             (*p >= 'a' && *p <= 'f')) {
                             char hex[3] = {0};
                             hex[0] = *p++;
-                            if (*p && *p != quote &&
-                                ((*p >= '0' && *p <= '9') ||
-                                 (*p >= 'A' && *p <= 'F') ||
-                                 (*p >= 'a' && *p <= 'f'))) {
-                                hex[1] = *p++;
+                            if (*p && *p != quote && *p != ' ' && *p != '\t') {
+                                if ((*p >= '0' && *p <= '9') ||
+                                    (*p >= 'A' && *p <= 'F') ||
+                                    (*p >= 'a' && *p <= 'f')) {
+                                    hex[1] = *p++;
+                                } else {
+                                    codegen_error(gen, line->line_number,
+                                                  "DC H: invalid hex digit '%c'", *p);
+                                    gen->fatal_errors++;
+                                    free(rep_expanded);
+                                    return -1;
+                                }
+                            } else {
+                                codegen_error(gen, line->line_number,
+                                              "DC H: odd number of hex digits near '%c'", hex[0]);
+                                gen->fatal_errors++;
+                                free(rep_expanded);
+                                return -1;
                             }
                             uint8_t val = (uint8_t)strtoul(hex, NULL, 16);
                             codegen_emit(gen, &val, 1);
                         } else {
-                            p++;
+                            codegen_error(gen, line->line_number,
+                                          "DC H: invalid hex digit '%c'", *p);
+                            gen->fatal_errors++;
+                            free(rep_expanded);
+                            return -1;
                         }
                     }
                     if (*p == quote) p++;
@@ -927,6 +967,26 @@ int dir_process_data(codegen_t *gen, const parsed_line_t *line,
                                         (int)expr_result.reloc_shift, (unsigned)value, expr_result.segment,
                                         hex, file, line->line_number);
                                 }
+                            }
+                        }
+
+                        /* Opus 5.6 audit (v3.0.2): reject out-of-range resolved constant
+                         * integers in DC I1/I2/I3 instead of silently truncating high bytes. */
+                        if (gen->pass == 2 && type_char == 'I' && emit_size < 4 &&
+                            expr_result.is_resolved && !expr_result.is_relocatable &&
+                            !expr_result.is_external && !expr_result.ext_in_expr &&
+                            !dd_is_shifted_select(expr_buf)) {
+                            int64_t sval = (int64_t)expr_result.value;
+                            int64_t min_v = -(1LL << (emit_size * 8 - 1));
+                            int64_t max_v = (1LL << (emit_size * 8)) - 1;
+                            if (sval < min_v || sval > max_v) {
+                                codegen_error(gen, line->line_number,
+                                              "DC I%d value %lld does not fit in %d byte(s) (%lld..%lld)",
+                                              emit_size, (long long)sval, emit_size,
+                                              (long long)min_v, (long long)max_v);
+                                gen->fatal_errors++;
+                                free(rep_expanded);
+                                return -1;
                             }
                         }
 

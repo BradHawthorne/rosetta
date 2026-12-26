@@ -356,6 +356,7 @@ static bool expr_pipe_normalized = false;   /* SAFE-STRCPY-TLS: no thread storag
  * operator can hide them. General relocatable pipe emission is not implemented. */
 static bool expr_pipe_seen;
 static bool expr_pipe_dependent;
+static bool expr_refs_pc;
 /* Ledger ASM-217: set by expr_net_reloc_count -- every relocatable term of the
  * last scan lies in one segment (true for none). */
 static bool expr_net_one_segment = true;
@@ -915,6 +916,7 @@ static int32_t parse_primary_inner(const char **p, const expr_context_t *ctx, bo
     if (**p == '*') {
         (*p)++;
         expr_pipe_dependent = true;
+        expr_refs_pc = true;
         return ctx ? ctx->pc : 0;
     }
 
@@ -4048,7 +4050,7 @@ static void expr_unwrap_parens(const char *expr, const expr_context_t *ctx,
     }
     const char *save_end = expr_parse_end;
     bool s_seen = expr_pipe_seen, s_dep = expr_pipe_dependent,
-         s_syn = expr_pipe_syntax_error;
+         s_syn = expr_pipe_syntax_error, s_pc = expr_refs_pc;
     expr_result_t inner;
     memset(&inner, 0, sizeof(inner));
     expr_parse_end = lhs;
@@ -4059,6 +4061,7 @@ static void expr_unwrap_parens(const char *expr, const expr_context_t *ctx,
     expr_pipe_seen = s_seen;
     expr_pipe_dependent = s_dep;
     expr_pipe_syntax_error = s_syn;
+    expr_refs_pc = s_pc;
     if (inner.is_resolved && (inner.is_relocatable || inner.is_external) &&
         inner.value == r->value)
         *r = inner;
@@ -4589,12 +4592,14 @@ int expr_evaluate(const char *expr, const expr_context_t *ctx, expr_result_t *re
     expr = expr_expand_ext_base(expr, ctx, ext_buf, sizeof(ext_buf));   /* ASM-70 */
     expr_pipe_seen = false;
     expr_pipe_dependent = false;
+    expr_refs_pc = false;
     expr_pipe_syntax_error = false;
     expr_pipe_normalized = false;
     expr_bitwise_reloc = false;
     expr_muldiv_reloc = false;
     expr_parse_end = expr;
     int status = expr_evaluate_impl(expr, ctx, result);
+    if (result) result->refs_pc = expr_refs_pc;
     /* ASM-204: `L:name` of a name not yet defined is a forward reference,
      * reported as an undefined name if it never resolves.  In an ORCA AIF
      * condition it is 0 with no error: Asm65816 FEval SATRB LB4-LB7 returns 0

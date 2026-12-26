@@ -346,6 +346,7 @@ class ToolboxMdParser:
 
     def _parse_functions(self, content: str, doc: ToolboxDocumentation) -> None:
         """Parse function signatures from documentation."""
+        seen_numbers: set[int] = set()
         # Find function sections: #### FunctionName ($XXXX)
         for func_match in re.finditer(
             r'####\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(\$([0-9A-Fa-f]+)\)\s*\n(.*?)(?=\n####|\n##[^#]|\Z)',
@@ -426,6 +427,33 @@ class ToolboxMdParser:
                 func.registers_modified = reg_match.group(1).strip()
 
             doc.functions.append(func)
+            seen_numbers.add(number)
+
+        # ROS-014: also support Markdown summary tables:
+        #   | FuncName | $0101 | params | result |
+        for row_match in re.finditer(
+            r'^\|\s*([A-Za-z_][A-Za-z0-9_]*)\s*\|\s*\$([0-9A-Fa-f]{4})\s*\|'
+            r'\s*([^|]*?)\s*\|\s*([^|]*?)\s*\|\s*$',
+            content, re.MULTILINE
+        ):
+            name = row_match.group(1).strip()
+            number = int(row_match.group(2), 16)
+            if number in seen_numbers:
+                continue
+            params_text = row_match.group(3).strip()
+            result_text = row_match.group(4).strip()
+            func = FunctionSignature(number=number, name=name)
+            if params_text and params_text.lower() not in ('none', '-', ''):
+                for part in [pt.strip() for pt in params_text.split(',') if pt.strip()]:
+                    m = re.match(r'^(.*?)\s+(word|long|byte|ptr|pointer|handle)$', part, re.IGNORECASE)
+                    if m:
+                        func.inputs.append(FunctionParameter(name=m.group(1).strip(), type=m.group(2).strip()))
+                    else:
+                        func.inputs.append(FunctionParameter(name=part, type=''))
+            if result_text and result_text.lower() not in ('none', '-', ''):
+                func.outputs.append(FunctionParameter(name=result_text, type=''))
+            doc.functions.append(func)
+            seen_numbers.add(number)
 
     def _parse_memory_layout(self, content: str, doc: ToolboxDocumentation) -> None:
         """Parse memory layout from ASCII diagrams."""

@@ -14,6 +14,17 @@ from pathlib import Path
 # PySide6 is imported prevents any visible window from appearing.
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+import importlib.util as _ilu
+collect_ignore: list[str] = []
+if _ilu.find_spec("PySide6") is None:
+    collect_ignore = [
+        "test_build_panel.py", "test_dependency_graph.py", "test_diff_view.py",
+        "test_function_browser.py", "test_gui_integration.py", "test_hex_search.py",
+        "test_hex_undo.py", "test_hex_view.py", "test_memory_map.py",
+        "test_source_correlation.py", "test_theme_subscription.py",
+        "test_validation_dialog.py",
+    ]
+
 
 # --- test classification + environment gating -------------------------------
 # A test module is "GUI" if it pulls in PySide6 / the romiigs.ui layer; those

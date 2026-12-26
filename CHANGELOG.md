@@ -5,10 +5,83 @@ All notable changes to Rosetta Toolchain will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.2] - 2026-12-26
+
+A correctness, data-integrity, and documentation release for Rosetta Toolchain,
+fixing all nine GPT Astra audit findings (`ROS-006` through `ROS-014`) and the
+Opus 5.6 follow-up findings on `v3.0.1`.
+
+### Fixed
+
+- **ROS-006 (high, asmiigs): multiplication `*` bypassed cross-bank branch
+  checks.**  `cg_rel_target_checkable()` now consults an evaluator-tracked
+  `refs_pc` flag set only when `*` is parsed as the program-counter atom, so
+  `BRL $8001*2`, `BEQ $8001*2`, `BRA $8001*2`, `BNE $8001*2`, and `PER $8001*2`
+  are rejected in both flat binary and OMF output while genuine PC-relative
+  expressions (`BRL *+18`, `BRA *-4`) continue to work.
+- **ROS-007 (high, asmiigs): `BRAS` skipped cross-bank validation.**  `BRAS`
+  now runs the shared cross-bank check before selecting its `BRL` or `JMP`
+  encoding, rejecting cross-bank targets on both paths.
+- **ROS-008 (high, linkiigs): `--incremental` returned stale output after
+  `inc A -> full B -> inc A`.**  The incremental cache (schema v2) now stores
+  schema version, tool version, input signature, and content digests of the
+  output executable, map file, and debug sidecar; verifies every requested
+  output digest on cache lookup; and invalidates stale cache files after full
+  (non-incremental) links.
+- **ROS-009 / ROS-010 / Opus #1 (high, libdisk): transactional save replaced
+  symlinks, overwrote `0444` read-only images, and could replace special files.**
+  `libdisk_save()` now resolves symlinks to their canonical target, stages the
+  temporary file beside that resolved target (updating the target while keeping
+  the symlink intact), refuses dangling symlinks, refuses non-regular files
+  (block/char devices, FIFOs, sockets, directories), refuses hard-linked
+  targets (`st_nlink > 1` on POSIX), and refuses read-only targets (checking
+  mode bits as well as `access()`/`FILE_ATTRIBUTE_READONLY`).
+- **ROS-011 (medium, libdisk): trailing non-block-aligned bytes on raw images
+  were silently dropped on save.**  Raw trailing bytes are preserved across
+  load and save (e.g. a 143,374-byte image remains 143,374 bytes with identical
+  trailer).
+- **ROS-012 (medium, libdisk): directory rename skipped strict parent-linkage
+  validation.**  `libdisk_rename_file()` now validates subdirectories with
+  `subdir_link_ok()` before mutating either parent or subdirectory blocks.
+- **ROS-013 (medium, romiigs): `firmware_min.s` failed assembly under
+  `asmiigs`.**  Updated open-code `AIF` guards to `C:<sym>` and `.label`
+  sequence symbols so all 7 real-tool firmware build tests pass.
+- **ROS-014 (medium, romiigs): `toolbox_md_parser.py` missed table-formatted
+  Tool Locator functions.**  Added Markdown summary-table parsing alongside
+  heading-based parsing (`TOOL_LOCATOR.md` now parses cleanly; 940 passed,
+  0 failed in the non-GUI core suite) and wired `romiigs-core` into CMake and
+  GitHub Actions CI.
+- **Opus #2 (diskiigs): DOS 3.3 / 3.2 BASIC file conversion left the 2-byte
+  length header intact.**  `dos33_extract_file()` and `dos32_extract_file()`
+  now strip the 2-byte little-endian length header on Applesoft (`A`) and
+  Integer (`I`) BASIC files, use the header length as exact EOF, and set
+  auxtype `$0801` for Applesoft (`$FC`).
+- **Opus #4 (asmiigs / reziigs): remaining silent truncations.**
+  - `asmiigs`: rejects out-of-range resolved constant `DC I1`/`I2`/`I3` values
+    (while allowing explicit shift/window selectors such as `DC I2'(Later)|-8'`),
+    rejects invalid hex digits and odd nibbles in `DC H'...'`, rejects `>24-bit`
+    addresses in long addressing modes (`LDA $1000000`), and checks the full
+    opcode table systematically so non-long instructions (`INC`, `BIT`, `DEC`,
+    `ASL`, etc.) reject `>16-bit` constant addresses unless explicitly forced
+    with `|`/`!`.
+  - `reziigs`: diagnoses missing required `pstring`/`cstring`/`wstring`/`string`
+    fields instead of silently emitting empty strings (explicit `""` remains
+    supported).
+- **Opus Small (diskiigs): `create 32M` and volume name validation.**  `32M` /
+  `32MB` now maps to the ProDOS 65,535-block convention, and `create`/`format`
+  validate volume names with `libdisk_name_is_valid()`.
+- **Opus #3 / #5 / docs:** scrubbed the stale pre-rewrite 3.0.0 commit hash from
+  `CHANGELOG.md`, updated version references to `3.0.2` in `README.md`,
+  `docs/STATUS.md`, `docs/REFERENCE.md`, `AGENTS.md`, and
+  `platform/include/rosetta_version.h`, standardized on **Rosetta Toolchain**
+  naming in updated docs, and reworded "clean-room" guidance to accurately
+  describe an independently written MIT-licensed implementation with `MODE-S`
+  reference provenance documented honestly.
+
 ## [3.0.1] - 2026-12-25
 
 A correctness and data-integrity release.  It fixes the five defects reported
-by the Astra audit of the published 3.0.0 (d2f6d9a), and the defects reported
+by the Astra audit of the published 3.0.0, and the defects reported
 by the Opus 5.6 audit of the same release, and adds permanent regression tests
 for them.
 

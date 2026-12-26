@@ -595,19 +595,31 @@ static void test_switch_complex_is_refused(void) {
     PASS();
 }
 
-/* An omitted string defaults to empty; it must not reuse the previous
- * field's decoded length and copy bytes past the empty-string literal. */
+/* Explicit empty strings stay empty (and must not reuse the previous
+ * field's decoded length, REZ-01), while missing/omitted string fields
+ * must be diagnosed as errors (Opus 5.6 audit v3.0.2). */
 static void test_omitted_strings_are_empty(void) {
-    const char *sources[] = {
+    const char *explicit_empty[] = {
+        "type rOmitted { pstring; pstring; }; resource rOmitted(1) { \"abc\", \"\" };",
+        "type rOmitted { pstring; cstring; }; resource rOmitted(1) { \"abc\", \"\" };",
+        "type rOmitted { pstring; string[4]; }; resource rOmitted(1) { \"abc\", \"\" };"
+    };
+    const char *missing[] = {
         "type rOmitted { pstring; pstring; }; resource rOmitted(1) { \"abc\" };",
         "type rOmitted { pstring; cstring; }; resource rOmitted(1) { \"abc\" };",
         "type rOmitted { pstring; string[4]; }; resource rOmitted(1) { \"abc\" };"
     };
     const uint8_t expected[] = {3, 'a', 'b', 'c', 0, 0, 0, 0};
-    for (size_t i = 0; i < sizeof(sources) / sizeof(sources[0]); ++i) {
+    for (size_t i = 0; i < sizeof(explicit_empty) / sizeof(explicit_empty[0]); ++i) {
         rez_file_t *rf = rez_file_create();
-        ASSERT(parse_src(rf, sources[i]));
+        ASSERT(parse_src(rf, explicit_empty[i]));
         ASSERT(data_eq(rf, expected, i == 2 ? 8 : 5));
+        rez_file_free(rf);
+    }
+    for (size_t i = 0; i < sizeof(missing) / sizeof(missing[0]); ++i) {
+        rez_file_t *rf = rez_file_create();
+        ASSERT(!parse_src(rf, missing[i]));
+        ASSERT(strstr(rez_get_error(rf), "missing value") != NULL);
         rez_file_free(rf);
     }
     PASS();

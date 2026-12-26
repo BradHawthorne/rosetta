@@ -1,7 +1,7 @@
 # Rosetta Reference
 
 This document consolidates configuration, guides, and operational reference material for
-Project Rosetta (version **3.0.0**). For canonical current-state status, see `docs/STATUS.md`.
+Rosetta Toolchain (version **3.0.2**). For canonical current-state status, see `docs/STATUS.md`.
 
 **Last verified against the source tree:** July 14, 2026.
 
@@ -120,7 +120,7 @@ are not a statement of the original ORCA assembler's limits.
 
 ## Directory Structure
 
-**Version**: 3.0.0
+**Version**: 3.0.2
 **Updated**: July 14, 2026
 
 The tree is organized into two top-level source trees: `apps/` (13 command-line tools) and
@@ -251,7 +251,7 @@ rosetta/
 ├── data/                       # Owned data facts (sigdb.tsv, …) → interface generators
 │
 ├── platform/include/           # Shared project headers
-│   ├── rosetta_version.h       # Version definitions (ROSETTA_VERSION_STRING "3.0.0")
+│   ├── rosetta_version.h       # Version definitions (ROSETTA_VERSION_STRING "3.0.2")
 │   ├── platform_compat.h       # Cross-platform compatibility
 │   ├── dialect_flags.h         # Assembler dialect flags
 │   └── getopt_compat.h         # getopt shim
@@ -310,7 +310,7 @@ separate executables — testing runs under `ctest` (201/201 serial; see below).
 ### Build System
 
 The project uses CMake with a hierarchical structure: the root `CMakeLists.txt` defines the
-project (`VERSION 3.0.0`) and registers each library and tool via `add_subdirectory`; every
+project (`VERSION 3.0.2`) and registers each library and tool via `add_subdirectory`; every
 library and tool carries its own `CMakeLists.txt`.
 
 - `CMakeLists.txt` (root) — defines project, registers subdirectories, wires the test suite

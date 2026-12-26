@@ -2,13 +2,13 @@
 
 Guidance for contributors and coding agents working in this repository.
 
-Rosetta Toolchain is a cross-platform development toolchain and source-recovery system for the Apple IIgs (65816), Apple IIe/IIc (65C02) and Apple II/II+ (6502). It is MIT licensed. The current version is **3.0.1**.
+Rosetta Toolchain is a cross-platform development toolchain and source-recovery system for the Apple IIgs (65816), Apple IIe/IIc (65C02) and Apple II/II+ (6502). It is MIT licensed. The current version is **3.0.2**.
 
-The toolchain has **13 command-line tools** and **4 shared libraries**. The documented test inventory is **972 CTest registrations**, including the two optional Python suites.
+The toolchain has **13 command-line tools** and **4 shared libraries**. The documented test inventory is **974 CTest registrations**, including the two optional Python suites.
 
-972 registered | 963 distinct commands | 2 optional Python suites
+974 registered | 965 distinct commands | 2 optional Python suites
 
-Linux configures 968 of those registrations. The other four are the two optional Python suites and two Windows-only platform tests. Some registered tests skip with a declared reason when an optional licensed input or the private oracle checkout is absent. A skip is not a pass.
+Linux configures 971 of those registrations when `romiigs_core` dependencies (`pytest`, `tomli-w`) are installed (970 without them). The other four are the two optional Python suites and two Windows-only platform tests. Some registered tests skip with a declared reason when an optional licensed input or the private oracle checkout is absent. A skip is not a pass.
 
 ## Build and test
 
@@ -42,12 +42,12 @@ Compiler warnings must stay at zero. Check a clean build log with `scripts/check
 - Text files use LF line endings, as set in `.gitattributes`.
 - Keep `AGENTS.md` counts in step with `platform/include/rosetta_version.h` and the registered test suite. `scripts/check_agent_docs_pair.py` checks those facts.
 
-## Clean-room rule
+## Independent implementation and provenance rule
 
-Rosetta Toolchain is compatible with ORCA, MPW IIGS and APW syntax. Compatibility means it accepts and produces the documented syntax and formats. It does not mean the repository contains those products' source, comments or manual text.
+Rosetta Toolchain is an independently written, MIT-licensed implementation compatible with ORCA, MPW IIGS and APW syntax. Compatibility means it accepts and produces the documented syntax and formats; no Apple or Byte Works source code is copied into the repository. Some `stdlib` interface files are tagged `MODE-S` (interface facts verified against reference sources during authoring), so do not describe the repository as a strict legal clean-room where `MODE-S` was used.
 
 - Do not paste source, comments, manuals or header text from Byte Works ORCA, Apple APW, Apple MPW IIGS, or Apple firmware and GS/OS sources.
-- Write compatibility behaviour from observed behaviour, published syntax documentation, and Rosetta Toolchain's own tests.
+- Keep implementation wording original, backed by observed behaviour, published syntax documentation, and Rosetta Toolchain's own tests. Document any `MODE-S` interface provenance accurately.
 - Do not add Apple or Byte Works reference material, binaries or extracted symbol dumps to this repository.
 - Record provenance in [NOTICE.md](NOTICE.md). The compatibility audit is [docs/legal/ORCA_MPW_APW_IP_AUDIT.md](docs/legal/ORCA_MPW_APW_IP_AUDIT.md).
 

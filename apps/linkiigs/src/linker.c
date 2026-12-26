@@ -35,7 +35,8 @@ static uint32_t segment_extent(const liblink_segment_t *seg);
  * Incremental Linking Support
  *===========================================================================*/
 
-#define LINK_CACHE_MAGIC "linkiigs-cache-v1"
+#define LINK_CACHE_MAGIC "linkiigs-cache-v2"
+#define LINK_CACHE_SCHEMA_VERSION 2u
 #define LINK_FNV_OFFSET 14695981039346656037ULL
 #define LINK_FNV_PRIME 1099511628211ULL
 
@@ -373,52 +374,106 @@ static bool link_compute_incremental_signature(const link_options_t *opts, uint6
     return ok;
 }
 
-static bool link_cache_read(const char *path, uint64_t *sig_out) {
-    if (!path || !sig_out) return false;
+/* ROS-008: incremental cache record storing schema version, tool version,
+ * input signature, and content digests of produced outputs/sidecars. */
+typedef struct {
+    uint64_t input_sig;
+    uint64_t out_hash;
+    bool     has_map;
+    uint64_t map_hash;
+    bool     has_dbg;
+    uint64_t dbg_hash;
+} link_cache_record_t;
+
+static bool link_file_digest_only(const char *path, uint64_t *out_hash) {
+    if (!path || !out_hash) return false;
+    uint64_t h = LINK_FNV_OFFSET;
+    if (!link_hash_file_contents(&h, path)) return false;
+    *out_hash = h;
+    return true;
+}
+
+static void link_invalidate_default_cache(const char *output_file) {
+    if (!output_file || !*output_file) return;
+    size_t len = strlen(output_file) + 16;
+    char *cpath = (char *)malloc(len);
+    if (!cpath) return;
+    snprintf(cpath, len, "%s.linkcache", output_file);
+    (void)remove(cpath);
+    free(cpath);
+}
+
+static bool link_cache_read(const char *path, link_cache_record_t *rec_out) {
+    if (!path || !rec_out) return false;
+    memset(rec_out, 0, sizeof(*rec_out));
     FILE *fp = fopen(path, "r");
     if (!fp) return false;
 
-    char magic[64];
-    char line[64];
-    if (!fgets(magic, sizeof(magic), fp)) {
-        fclose(fp);
-        return false;
+    char line[128];
+    if (!fgets(line, sizeof(line), fp) ||
+        strncmp(line, LINK_CACHE_MAGIC, strlen(LINK_CACHE_MAGIC)) != 0) {
+        fclose(fp); return false;
     }
-    if (strncmp(magic, LINK_CACHE_MAGIC, strlen(LINK_CACHE_MAGIC)) != 0) {
-        fclose(fp);
-        return false;
+    if (!fgets(line, sizeof(line), fp) ||
+        strtoul(line, NULL, 10) != LINK_CACHE_SCHEMA_VERSION) {
+        fclose(fp); return false;
     }
-    if (!fgets(line, sizeof(line), fp)) {
-        fclose(fp);
-        return false;
-    }
-    *sig_out = strtoull(line, NULL, 16);
+    if (!fgets(line, sizeof(line), fp)) { fclose(fp); return false; }
+    line[strcspn(line, "\r\n")] = '\0';
+    if (strcmp(line, LINKIIGS_VERSION_STRING) != 0) { fclose(fp); return false; }
+    if (!fgets(line, sizeof(line), fp)) { fclose(fp); return false; }
+    rec_out->input_sig = strtoull(line, NULL, 16);
+    if (!fgets(line, sizeof(line), fp)) { fclose(fp); return false; }
+    rec_out->out_hash = strtoull(line, NULL, 16);
+    unsigned has_map = 0, has_dbg = 0;
+    unsigned long long mh = 0, dh = 0;
+    if (!fgets(line, sizeof(line), fp) ||
+        sscanf(line, "%u %llX", &has_map, &mh) != 2) { fclose(fp); return false; }
+    rec_out->has_map = (has_map != 0); rec_out->map_hash = (uint64_t)mh;
+    if (!fgets(line, sizeof(line), fp) ||
+        sscanf(line, "%u %llX", &has_dbg, &dh) != 2) { fclose(fp); return false; }
+    rec_out->has_dbg = (has_dbg != 0); rec_out->dbg_hash = (uint64_t)dh;
     fclose(fp);
     return true;
 }
 
-static void link_cache_write(const char *path, uint64_t sig) {
-    if (!path) return;
-    FILE *fp = fopen(path, "w");
+static void link_cache_write(const link_options_t *opts, uint64_t sig) {
+    if (!opts || !opts->incremental_cache || !opts->output_file) return;
+    uint64_t out_hash = 0, map_hash = 0, dbg_hash = 0;
+    bool has_map = (opts->generate_map && opts->map_file);
+    bool has_dbg = (opts->emit_debug_info && opts->debug_info_file);
+    if (!link_file_digest_only(opts->output_file, &out_hash)) return;
+    if (has_map && !link_file_digest_only(opts->map_file, &map_hash)) return;
+    if (has_dbg && !link_file_digest_only(opts->debug_info_file, &dbg_hash)) return;
+    FILE *fp = fopen(opts->incremental_cache, "w");
     if (!fp) return;
-    fprintf(fp, "%s\n%016llX\n", LINK_CACHE_MAGIC, (unsigned long long)sig);
+    fprintf(fp, "%s\n%u\n%s\n%016llX\n%016llX\n%u %016llX\n%u %016llX\n",
+            LINK_CACHE_MAGIC, LINK_CACHE_SCHEMA_VERSION, LINKIIGS_VERSION_STRING,
+            (unsigned long long)sig, (unsigned long long)out_hash,
+            has_map ? 1u : 0u, (unsigned long long)map_hash,
+            has_dbg ? 1u : 0u, (unsigned long long)dbg_hash);
     fclose(fp);
 }
 
 static bool link_incremental_up_to_date(const link_options_t *opts, uint64_t sig) {
-    uint64_t cached = 0;
+    link_cache_record_t cached;
     if (!opts || !opts->incremental_cache) return false;
-    if (!link_file_exists(opts->output_file)) return false;
-    if (opts->generate_map && opts->map_file &&
-        !link_file_exists(opts->map_file)) {
-        return false;
-    }
-    if (opts->emit_debug_info && opts->debug_info_file &&
-        !link_file_exists(opts->debug_info_file)) {
-        return false;
-    }
     if (!link_cache_read(opts->incremental_cache, &cached)) return false;
-    return cached == sig;
+    if (cached.input_sig != sig) return false;
+    uint64_t out_hash = 0;
+    if (!link_file_digest_only(opts->output_file, &out_hash)) return false;
+    if (out_hash != cached.out_hash) return false;
+    if (opts->generate_map && opts->map_file) {
+        uint64_t map_hash = 0;
+        if (!cached.has_map || !link_file_digest_only(opts->map_file, &map_hash)) return false;
+        if (map_hash != cached.map_hash) return false;
+    }
+    if (opts->emit_debug_info && opts->debug_info_file) {
+        uint64_t dbg_hash = 0;
+        if (!cached.has_dbg || !link_file_digest_only(opts->debug_info_file, &dbg_hash)) return false;
+        if (dbg_hash != cached.dbg_hash) return false;
+    }
+    return true;
 }
 
 /*===========================================================================
@@ -7014,7 +7069,10 @@ int link_execute(link_context_t *ctx) {
 
     if (ctx->options.incremental && ctx->options.incremental_cache &&
         ctx->incremental_sig_valid) {
-        link_cache_write(ctx->options.incremental_cache, ctx->incremental_sig);
+        link_cache_write(&ctx->options, ctx->incremental_sig);
+    } else if (!ctx->options.incremental) {
+        link_invalidate_default_cache(ctx->options.output_file);
+        if (ctx->options.incremental_cache) (void)remove(ctx->options.incremental_cache);
     }
 
     return 0;
