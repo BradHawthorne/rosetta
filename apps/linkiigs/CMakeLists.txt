@@ -4,7 +4,7 @@ project(linkiigs
     # Ledger INT-03/DOC-03: the canonical version is ROSETTA_VERSION_STRING in
     # platform/include/rosetta_version.h (3.0.0).  This was the fourth place
     # linkiigs declared a version, and the only one nothing derived from.
-    VERSION 3.0.0
+    VERSION 3.0.1
     DESCRIPTION "65816 Linker for Apple IIgs"
     LANGUAGES C
 )

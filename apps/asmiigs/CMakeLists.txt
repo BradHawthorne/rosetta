@@ -1829,6 +1829,15 @@ set_tests_properties(asmiigs_branch_boundary_samename PROPERTIES
     SKIP_RETURN_CODE 77
     LABELS "asmiigs;regression")
 
+# ROS-003 (external audit 2026-12-25): branch boundary and program-bank matrix.
+add_test(NAME asmiigs_branch_bank_matrix
+    COMMAND ${ROSETTA_TEST_WRAP} ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_branch_bank_matrix.py
+)
+set_tests_properties(asmiigs_branch_bank_matrix PROPERTIES
+    ENVIRONMENT "ASMIIGS_BIN=$<TARGET_FILE:asmiigs>"
+    LABELS "asmiigs;regression")
+
 add_test(NAME asmiigs_tab_word_operator
     COMMAND ${ROSETTA_TEST_WRAP} ${Python3_EXECUTABLE}
             ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_tab_word_operator.py

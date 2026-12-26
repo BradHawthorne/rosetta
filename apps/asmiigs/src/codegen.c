@@ -2678,6 +2678,46 @@ static void codegen_warn_implicit_import(codegen_t *gen, int line_number) {
     codegen_refuse_blocked_diff(gen, line_number);
 }
 
+/* ROS-003 (external audit 2026-12-25).  A 65816 relative branch (BRL, BRA,
+ * Bcc, PER) adds its displacement to the 16-bit PC and never changes the
+ * program bank.  The displacement was computed from the full target value, so
+ * an absolute target in another bank silently wrapped into the current bank:
+ * 'ORG $FFF0; BRL $010002' emitted 82 0F 00, a branch to $00:0002, and
+ * 'ORG $2000; BRL $012010' produced the same bytes as 'BRL $002010'.
+ *
+ * Rule: a target value above $FFFF names a bank in bits 16-23.  If that bank
+ * differs from the bank of the instruction's (logical) PC, no relative branch
+ * can reach it.  A target of $FFFF or less is a 16-bit address, which names an
+ * offset inside the current program bank ('ORG $012000; BRL $2010',
+ * 'ORG $FFF0; BRL $0002'), so it is always reachable.  Returns true when the
+ * branch must be refused; the caller reports the error on the final pass. */
+static bool cg_rel_target_crosses_bank(uint32_t logical_pc, uint32_t target) {
+    uint32_t target_bank = (target >> 16) & 0xFFu;
+    uint32_t pc_bank = (logical_pc >> 16) & 0xFFu;
+    if (target <= 0xFFFFu) return false;
+    /* A negative expression value (for example the deassembler's
+     * 'per *-6019', which evaluates below address 0) arrives sign-extended
+     * above $7FFFFFFF.  It names no bank, so it keeps its old encoding. */
+    if (target > 0x7FFFFFFFu) return false;
+    return target_bank != pc_bank || target > 0xFFFFFFu;
+}
+
+/* True when this branch/PER operand is one the assembler resolves itself: a
+ * final (pass 2) value that is known, not an import, and not a label in
+ * another segment whose address only the linker knows. */
+static bool cg_rel_target_checkable(const codegen_t *gen, const parsed_line_t *line,
+                                   const expr_result_t *er) {
+    if (gen->pass != 2 || !er->is_resolved) return false;
+    /* A PC-relative operand ('brl *+32770', the deassembler's 'per *-6019')
+     * is a displacement from this instruction; when it runs past the end of
+     * the bank the 16-bit PC wraps inside the same program bank, so the
+     * computed value's bank bits do not name another bank. */
+    if (strchr(line->operand.expr_text, '*')) return false;
+    if (er->is_external || (er->ext_in_expr && !er->is_bare_symbol)) return false;
+    if (er->segment != 0 && er->segment != gen->segment) return false;
+    return true;
+}
+
 int codegen_instruction(codegen_t *gen, const parsed_line_t *line, gen_result_t *result) {
     if (!gen || !line || !result) return -1;
 
@@ -2989,6 +3029,17 @@ int codegen_instruction(codegen_t *gen, const parsed_line_t *line, gen_result_t 
         mnemonic_t short_branch = jxx_to_bxx[mnemonic - I_JEQ];
         codegen_perproc_branch_override(gen, line, &value);
         int32_t short_offset = (int32_t)value - (int32_t)(logical_pc + 2);
+        if (cg_rel_target_checkable(gen, line, &expr_result) &&
+            cg_rel_target_crosses_bank(logical_pc, value)) {
+            codegen_error(gen, line->line_number,
+                "%s target $%06X is in program bank $%02X, but the branch is in "
+                "bank $%02X; a relative branch cannot leave its program bank "
+                "(use JML/JSL for a cross-bank transfer)",
+                lib65816_mnemonic_str(mnemonic), (unsigned)(value & 0xFFFFFFu),
+                (unsigned)((value >> 16) & 0xFFu), (unsigned)((logical_pc >> 16) & 0xFFu));
+            return -1;
+        }
+
 
         /* Bug 311 (mirrored from handle_branch): on pass 1 an unresolved
          * forward ref returns value=0, so short_offset = 0-(PC+2) falsely
@@ -3423,6 +3474,17 @@ int codegen_instruction(codegen_t *gen, const parsed_line_t *line, gen_result_t 
                 }
             }
         }
+        if (cg_rel_target_checkable(gen, line, &expr_result) &&
+            cg_rel_target_crosses_bank(logical_pc, value)) {
+            codegen_error(gen, line->line_number,
+                "%s target $%06X is in program bank $%02X, but the branch is in "
+                "bank $%02X; a relative branch cannot leave its program bank "
+                "(use JML/JSL for a cross-bank transfer)",
+                lib65816_mnemonic_str(mnemonic), (unsigned)(value & 0xFFFFFFu),
+                (unsigned)((value >> 16) & 0xFFu), (unsigned)((logical_pc >> 16) & 0xFFu));
+            return -1;
+        }
+
         /* Compound: BLE / BLS → BCC target; BEQ target
          * Long-range: BEQ +3; BCS +3; BRL target (7 bytes) */
         if (mnemonic == I_BLE || mnemonic == I_BLS) {
@@ -3562,6 +3624,17 @@ handle_branch:
 
     if (mode == AM_RELATIVE) {
         codegen_perproc_branch_override(gen, line, &value);
+
+        if (cg_rel_target_checkable(gen, line, &expr_result) &&
+            cg_rel_target_crosses_bank(logical_pc, value)) {
+            codegen_error(gen, line->line_number,
+                "%s target $%06X is in program bank $%02X, but the branch is in "
+                "bank $%02X; a relative branch cannot leave its program bank "
+                "(use JML/JSL for a cross-bank transfer)",
+                lib65816_mnemonic_str(mnemonic), (unsigned)(value & 0xFFFFFFu),
+                (unsigned)((value >> 16) & 0xFFu), (unsigned)((logical_pc >> 16) & 0xFFu));
+            return -1;
+        }
         /* A target in another PROC of this source is placed in the packed OMF
          * order (see codegen_flattened_pc).  Rebase it into THIS segment's
          * coordinates once, here, so the range check, the short form, and the
@@ -3924,6 +3997,17 @@ handle_branch:
          * boot never reached the Finder desktop. A no-op unless a per-PROC alias
          * exists (bare label only). */
         codegen_perproc_branch_override(gen, line, &value);
+
+        if (cg_rel_target_checkable(gen, line, &expr_result) &&
+            cg_rel_target_crosses_bank(logical_pc, value)) {
+            codegen_error(gen, line->line_number,
+                "%s target $%06X is in program bank $%02X, but the branch is in "
+                "bank $%02X; a relative branch cannot leave its program bank "
+                "(use JML/JSL for a cross-bank transfer)",
+                lib65816_mnemonic_str(mnemonic), (unsigned)(value & 0xFFFFFFu),
+                (unsigned)((value >> 16) & 0xFFu), (unsigned)((logical_pc >> 16) & 0xFFu));
+            return -1;
+        }
         /* GSOS61-36.  A BRL into another segment stays a BRL ($82).  The
          * displacement is not knowable until the linker places both ends,
          * so the operand is zero here.  Rewriting this to JMP absolute
@@ -3973,6 +4057,17 @@ handle_branch:
     /* PER is PC-relative long (similar to BRL but pushes result) */
     if (mnemonic == I_PER && (mode == AM_ABSOLUTE || mode == AM_DIRECT_PAGE)) {
         mode = AM_RELATIVE_LONG;
+
+    if (cg_rel_target_checkable(gen, line, &expr_result) &&
+        cg_rel_target_crosses_bank(logical_pc, value)) {
+        codegen_error(gen, line->line_number,
+            "%s target $%06X is in program bank $%02X, but the branch is in "
+            "bank $%02X; a relative branch cannot leave its program bank "
+            "(use JML/JSL for a cross-bank transfer)",
+            lib65816_mnemonic_str(mnemonic), (unsigned)(value & 0xFFFFFFu),
+            (unsigned)((value >> 16) & 0xFFu), (unsigned)((logical_pc >> 16) & 0xFFu));
+        return -1;
+    }
         int32_t offset = (int32_t)value - (int32_t)(logical_pc + 3);
         value = (uint32_t)(offset & 0xFFFF);
     }

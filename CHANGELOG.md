@@ -5,6 +5,81 @@ All notable changes to Project Rosetta will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.1] - 2026-12-25
+
+A correctness and data-integrity release.  It fixes the five defects reported
+by an external audit of the published 3.0.0 (d2f6d9a) and adds permanent
+regression tests for each of them.
+
+### Fixed
+
+- **ROS-001 (critical, libdisk): an overlength final path component resolved to
+  a different entry.**  `resolve_directory()` truncated the last component of a
+  path to 15 characters, while intermediate components were already rejected,
+  so `diskiigs delete img ABCDEFGHIJKLMNOP -r` removed the directory
+  `ABCDEFGHIJKLMNO` and everything in it.  A final component longer than 15
+  characters is now rejected for every operation that resolves a path (stat,
+  read, extract, list, delete, recursive delete, rename, add), with a
+  diagnostic naming the component.
+- **ROS-002 (critical, libdisk): a failed save could destroy the original disk
+  image and still report success.**  `libdisk_save()` opened the destination
+  with `"wb"`, truncating the original before writing, and ignored the result
+  of `fclose()`.  Saves are now transactional: the image is written to a
+  uniquely named temporary file in the destination's own directory, every
+  `fwrite()`, `fflush()`, the flush to stable storage (`fsync()` /
+  `_commit()`) and `fclose()` are checked, and only a completely written file
+  replaces the destination (`rename()` on POSIX, `MoveFileExA()` with
+  `MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH` on Windows).  On any
+  failure the temporary file is removed, the original is left byte-for-byte
+  unchanged, and the call fails (diskiigs exits non-zero).  On POSIX the
+  destination's permission bits are kept, and `SIGXFSZ` from a process
+  file-size limit is held off while writing so the cleanup can run.
+- **ROS-003 (high, asmiigs): relative branches to an address in another
+  program bank silently assembled to the wrong destination.**  A 65816
+  relative branch cannot change the program bank, but `ORG $FFF0; BRL $010002`
+  emitted `82 0F 00`, a branch to `$00:0002`, and `ORG $2000; BRL $012010`
+  produced the same bytes as `BRL $002010`.  One shared check now covers BRA,
+  BRL, BEQ, BNE, BCC, BCS, BMI, BPL, BVC, BVS, PER and the Jcc/BLE
+  pseudo-branches, including the relaxation and expansion paths: a resolved
+  target above `$FFFF` whose bank differs from the bank of the instruction is
+  an error naming both banks.  A target of `$FFFF` or less is a 16-bit address
+  inside the current program bank (`ORG $012000; BRA label`,
+  `ORG $FFF0; BRL $0002`), and a PC-relative operand (`*+n`) wraps within the
+  bank, so both keep their previous encoding.  Imports and labels in another
+  segment are left to the linker, which already enforces the bank rule.  The
+  assembler does not rewrite a cross-bank relative branch into JML: that would
+  change the instruction the source named and the sizes of everything after
+  it, so the diagnostic asks for JML/JSL instead.
+- **ROS-004 (high, diskiigs): the file name could silently change an image's
+  container.**  The output format came from a case-sensitive
+  `strstr(path, ".2mg")` over the whole path, so an in-place `mkdir disk.2MG`
+  rewrote a 2IMG image as raw ProDOS order (losing its 64-byte header), and
+  `mkdir archive.2mg/r.po` wrapped a raw image in a 2IMG header.  In-place
+  mutations (add, add-forked, delete, rename, mkdir) now keep the container
+  the image was loaded in.  New images and explicit conversions use the final
+  extension of the basename, compared case-insensitively.
+- **ROS-005 (medium, libdisk): renaming a subdirectory left its header with
+  the old name.**  Only the entry in the parent directory was updated.  The
+  subdirectory's own header (storage `$E`) now gets the same new name in the
+  same in-memory change, which is saved as one transaction; a directory whose
+  key block holds no subdirectory header is refused without changes.
+
+### Tests
+
+- `diskiigs_audit_integrity`: negative cases for ROS-001 (delete, recursive
+  delete, extract, stat, rename, list, nested leaf, image unchanged), failed
+  saves for ROS-002 on `.po` and `.2mg` (RLIMIT_FSIZE write failure,
+  unwritable directory, read-only destination on Windows, missing directory;
+  original preserved, no temporary file left, successful save still works),
+  ROS-004 (`disk.2MG`, `archive.2mg/r.po`, a 2IMG image named `.po`, explicit
+  conversions) and ROS-005 (raw parent entry and subdirectory header bytes
+  agree after reopening, `.po` and `.2mg`).
+- `asmiigs_branch_bank_matrix`: 782 checks over every branch opcode, 6502,
+  65C02 and 65816, forward and backward targets, the signed displacement
+  boundaries -128, +127, -129, +128, -32768 and +32767, program-bank
+  boundaries, forward-referenced EQUs and labels, relaxation on and off,
+  `--no-branch-expand`, and flat binary and OMF output.
+
 ## [3.0.0] - Unreleased (tag planned for 2026-12-25)
 
 The first **tagged** release.  The entry below dated 2026-07-15 described a

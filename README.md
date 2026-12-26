@@ -1,7 +1,7 @@
 # Project Rosetta
 
 [![CI](https://github.com/BradHawthorne/rosetta/actions/workflows/ci.yml/badge.svg)](https://github.com/BradHawthorne/rosetta/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-3.0.0-blue.svg)](https://github.com/BradHawthorne/rosetta/releases)
+[![Version](https://img.shields.io/badge/version-3.0.1-blue.svg)](https://github.com/BradHawthorne/rosetta/releases)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)]()
 
@@ -149,7 +149,7 @@ Dated measurement log, newest first. The table above is the 3.0.0 summary; older
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
-│                           PROJECT ROSETTA v3.0.0                            │
+│                           PROJECT ROSETTA v3.0.1                            │
 │             Apple II Family Cross-Development & Source Recovery             │
 └─────────────────────────────────────────────────────────────────────────────┘
 

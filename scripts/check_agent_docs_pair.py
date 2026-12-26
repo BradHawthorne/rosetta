@@ -37,7 +37,7 @@ OPTIONAL_TESTS = {"romiigs_core", "romiigs_gui"}
 WINDOWS_ONLY_TESTS = {"platform_system_dlls_only", "platform_test_launcher"}
 
 FACTS = [
-    ("canonical version", r"\*\*3\.0\.0\*\*"),
+    ("canonical version", r"\*\*3\.0\.1\*\*"),
     ("tool count", r"\*\*13 command-line tools\*\*"),
     ("library count", r"\*\*4 shared libraries\*\*"),
     ("CTest total", CTEST_TOTAL),

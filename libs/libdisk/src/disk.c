@@ -8,6 +8,18 @@
 #include <string.h>
 #include <stdio.h>
 #include <time.h>
+#include <errno.h>
+#ifdef _WIN32
+#include <io.h>
+#include <fcntl.h>
+#include <process.h>
+#include <windows.h>
+#else
+#include <unistd.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <signal.h>
+#endif
 
 /* ProDOS Constants */
 #define BLOCK_SIZE 512
@@ -824,8 +836,24 @@ static bool resolve_directory(disk_image_t *disk, const char *path,
         p++;
     }
 
+    /* ROS-001 (external audit 2026-12-25).  The final component used to be
+     * silently truncated to the 15-character ProDOS maximum, while an
+     * intermediate component of the same length was already rejected.  So
+     * 'delete img ABCDEFGHIJKLMNOP -r' resolved to ABCDEFGHIJKLMNO and removed
+     * that directory and its contents.  A component longer than 15 characters
+     * names no legal ProDOS entry: reject it, as the intermediate segments
+     * and resolve_dir_path already do, for every operation that resolves a
+     * path (lookup, stat, read, delete, recursive delete, rename, add). */
     size_t name_len = strlen(segment);
-    if (name_len >= name_size) name_len = name_size - 1;
+    if (name_len > 15 || name_len >= name_size) {
+        if (name_len > 15) {
+            fprintf(stderr,
+                    "libdisk: error: '%s': name component '%s' is %zu characters; "
+                    "a ProDOS name is at most 15\n",
+                    path, segment, name_len);
+        }
+        return false;
+    }
     memcpy(out_name, segment, name_len);
     out_name[name_len] = '\0';
     return true;
@@ -1297,6 +1325,80 @@ static bool libdisk_locked_write_allowed(void) {
     return v && v[0] && strcmp(v, "0") != 0;
 }
 
+/* ROS-002 helpers: transactional image writes. */
+
+/* Flush the operating system's cache for this file to stable storage
+ * (fflush() has already emptied the C library buffers). */
+static int libdisk_sync_file(FILE *fp) {
+#ifdef _WIN32
+    return _commit(_fileno(fp));
+#else
+    int fd = fileno(fp);
+    int rc;
+    do {
+        rc = fsync(fd);
+    } while (rc != 0 && errno == EINTR);
+    return rc;
+#endif
+}
+
+/* Create a new, uniquely named file in the same directory as the destination,
+ * so the later replacement never crosses a filesystem boundary.  Exclusive
+ * creation means an existing file is never overwritten or followed through a
+ * symlink. */
+static FILE *libdisk_open_temp_beside(const char *path, char **out_tmp) {
+    static unsigned counter = 0;
+    size_t len = strlen(path);
+    size_t cap = len + 48;
+    char *tmp = (char *)malloc(cap);
+    if (!tmp) return NULL;
+#ifdef _WIN32
+    unsigned long pid = (unsigned long)_getpid();
+#else
+    unsigned long pid = (unsigned long)getpid();
+#endif
+    for (unsigned attempt = 0; attempt < 1000; attempt++) {
+        int fd;
+        snprintf(tmp, cap, "%s.rstmp-%lu-%u", path, pid, counter++);
+#ifdef _WIN32
+        fd = _open(tmp, _O_WRONLY | _O_CREAT | _O_EXCL | _O_BINARY, 0600);
+#else
+        fd = open(tmp, O_WRONLY | O_CREAT | O_EXCL, 0666);
+#endif
+        if (fd >= 0) {
+            FILE *fp;
+#ifdef _WIN32
+            fp = _fdopen(fd, "wb");
+            if (!fp) { _close(fd); remove(tmp); free(tmp); return NULL; }
+#else
+            fp = fdopen(fd, "wb");
+            if (!fp) { close(fd); remove(tmp); free(tmp); return NULL; }
+#endif
+            *out_tmp = tmp;
+            return fp;
+        }
+        if (errno != EEXIST) break;
+    }
+    free(tmp);
+    return NULL;
+}
+
+/* Atomically replace the destination with the temporary file (same directory). */
+static int libdisk_replace_file(const char *tmp, const char *path) {
+#ifdef _WIN32
+    /* MoveFileEx replaces an existing destination in one operation; the
+     * write-through flag asks for the directory change to reach the disk. */
+    if (MoveFileExA(tmp, path, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) return 0;
+    return -1;
+#else
+    struct stat st;
+    /* Keep the destination's permission bits, which "wb" on the destination
+     * used to keep. */
+    if (stat(path, &st) == 0) (void)chmod(tmp, st.st_mode & 07777);
+    return rename(tmp, path);
+#endif
+}
+
 int libdisk_save(disk_image_t *disk, const char *path, disk_format_t fmt) {
     if (disk && disk->img2.present && (disk->img2.flags & IMG2_FLAG_LOCKED) &&
         !libdisk_locked_write_allowed()) {
@@ -1308,10 +1410,36 @@ int libdisk_save(disk_image_t *disk, const char *path, disk_format_t fmt) {
 
     if (!disk || !path) return -1;
 
-    FILE *fp = fopen(path, "wb");
-    if (!fp) return -1;
+    /* ROS-002: serialize into a temporary file beside the destination, then
+     * replace the destination in one step (see the helpers above). */
+    char *tmp_path = NULL;
+    FILE *fp = libdisk_open_temp_beside(path, &tmp_path);
+    if (!fp) {
+        fprintf(stderr, "libdisk: error: cannot create a temporary file beside '%s': %s\n",
+                path, strerror(errno));
+        return -1;
+    }
 
     int result = 0;
+#ifndef _WIN32
+    /* A process file-size limit (RLIMIT_FSIZE) or a full disk makes write()
+     * fail, but exceeding RLIMIT_FSIZE also raises SIGXFSZ, whose default
+     * action kills the process before the temporary file can be removed.
+     * Block SIGXFSZ for this thread while the image is written, unless the
+     * caller installed its own handler, and drop the signal we caused. */
+    bool xfsz_blocked = false;
+    sigset_t xfsz_set, xfsz_prev;
+    {
+        struct sigaction sa;
+        if (sigaction(SIGXFSZ, NULL, &sa) == 0 && sa.sa_handler == SIG_DFL) {
+            sigemptyset(&xfsz_set);
+            sigaddset(&xfsz_set, SIGXFSZ);
+            if (pthread_sigmask(SIG_BLOCK, &xfsz_set, &xfsz_prev) == 0) {
+                xfsz_blocked = !sigismember(&xfsz_prev, SIGXFSZ);
+            }
+        }
+    }
+#endif
 
     if (fmt == DISK_FMT_2MG) {
         uint32_t header_len = 64;
@@ -1419,8 +1547,55 @@ int libdisk_save(disk_image_t *disk, const char *path, disk_format_t fmt) {
         }
     }
 
-    fclose(fp);
-    return result;
+    /* ROS-002 (external audit 2026-12-25).  The image used to be written
+     * straight into the destination opened with "wb", which truncated the
+     * original before the first byte of the new image was written, and
+     * fclose()'s result was ignored, so a write that failed while the buffer
+     * was flushed (a full disk, a file-size limit) still returned success.
+     * Now every write, fflush(), the flush to stable storage and fclose() are
+     * checked; only a completely written temporary file replaces the
+     * destination, and on any failure the temporary file is removed and the
+     * original is left byte-for-byte as it was. */
+    if (result == 0 && fflush(fp) != 0) result = -1;
+    if (result == 0 && libdisk_sync_file(fp) != 0) result = -1;
+    if (fclose(fp) != 0) result = -1;
+    if (result != 0) {
+        fprintf(stderr, "libdisk: error: writing '%s' failed: %s; the original file is unchanged\n",
+                path, strerror(errno));
+        remove(tmp_path);
+        free(tmp_path);
+#ifndef _WIN32
+        if (xfsz_blocked) {
+            struct timespec zero = {0, 0};
+            while (sigtimedwait(&xfsz_set, NULL, &zero) >= 0) { }
+            pthread_sigmask(SIG_SETMASK, &xfsz_prev, NULL);
+        }
+#endif
+        return -1;
+    }
+    if (libdisk_replace_file(tmp_path, path) != 0) {
+        fprintf(stderr, "libdisk: error: cannot replace '%s' with the new image: %s; "
+                "the original file is unchanged\n", path, strerror(errno));
+        remove(tmp_path);
+        free(tmp_path);
+#ifndef _WIN32
+        if (xfsz_blocked) {
+            struct timespec zero = {0, 0};
+            while (sigtimedwait(&xfsz_set, NULL, &zero) >= 0) { }
+            pthread_sigmask(SIG_SETMASK, &xfsz_prev, NULL);
+        }
+#endif
+        return -1;
+    }
+    free(tmp_path);
+#ifndef _WIN32
+    if (xfsz_blocked) {
+        struct timespec zero = {0, 0};
+        while (sigtimedwait(&xfsz_set, NULL, &zero) >= 0) { }
+        pthread_sigmask(SIG_SETMASK, &xfsz_prev, NULL);
+    }
+#endif
+    return 0;
 }
 
 /* Find a free entry in the directory and write file header */
@@ -2056,10 +2231,46 @@ int libdisk_rename_file(disk_image_t *disk, const char *old_name, const char *ne
         entry[1 + i] = 0x00;
     }
 
+    /* ROS-005 (external audit 2026-12-25).  Renaming a subdirectory changed
+     * only its entry in the parent directory; the subdirectory's own header
+     * (storage $E, at +4 name length, +5.. name in its key block) kept the old
+     * name, so the two records disagreed.  Check the subdirectory header
+     * before changing anything, then give it the same new name.  Both blocks
+     * are part of the in-memory image, which libdisk_save writes as one
+     * transaction. */
+    uint32_t sub_key = 0;
+    uint8_t sub_buf[BLOCK_SIZE];
+    bool is_subdir = ((entry[0] >> 4) == 0x0D);
+    if (is_subdir) {
+        sub_key = (uint32_t)entry[0x11] | ((uint32_t)entry[0x12] << 8);
+        if (sub_key <= KEY_BLOCK || !block_in_range(disk, sub_key)) {
+            fprintf(stderr, "libdisk: error: rename: directory '%s' names an invalid key block %u\n",
+                    leaf_old, (unsigned)sub_key);
+            return -1;
+        }
+        get_block(disk, sub_key, sub_buf);
+        if ((sub_buf[4] >> 4) != 0x0E) {
+            fprintf(stderr, "libdisk: error: rename: directory '%s' has no subdirectory header "
+                    "in block %u\n", leaf_old, (unsigned)sub_key);
+            return -1;
+        }
+    }
+
     uint8_t dir_buf[BLOCK_SIZE];
     get_block(disk, entry_block, dir_buf);
     memcpy(dir_buf + entry_offset, entry, DIR_ENTRY_LEN);
     set_block(disk, entry_block, dir_buf);
+
+    if (is_subdir) {
+        sub_buf[4] = (uint8_t)(0xE0 | (uint8_t)name_len);
+        for (size_t i = 0; i < name_len; i++) {
+            sub_buf[5 + i] = (uint8_t)leaf_new[i];
+        }
+        for (size_t i = name_len; i < 15; i++) {
+            sub_buf[5 + i] = 0x00;
+        }
+        set_block(disk, sub_key, sub_buf);
+    }
 
     return 0;
 }

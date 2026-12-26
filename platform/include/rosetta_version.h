@@ -47,8 +47,8 @@
 
 #define ROSETTA_VERSION_MAJOR  3
 #define ROSETTA_VERSION_MINOR  0
-#define ROSETTA_VERSION_PATCH  0
-#define ROSETTA_VERSION_STRING "3.0.0"
+#define ROSETTA_VERSION_PATCH  1
+#define ROSETTA_VERSION_STRING "3.0.1"
 
 /* Version as a single integer for comparison: 0xMMmmpp */
 #define ROSETTA_VERSION_NUMBER \

@@ -3,7 +3,7 @@
 **Document Version**: 2.1.0
 **Created**: December 2025
 **Updated**: 2026-07-14
-**Current Version**: v3.0.0
+**Current Version**: v3.0.1
 **Status**: **HISTORICAL PLANNING DOCUMENT — not current status.**
 
 > This roadmap records the plan as it stood on 2026-07-14. It is retained for its

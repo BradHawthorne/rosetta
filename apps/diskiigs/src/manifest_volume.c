@@ -409,7 +409,10 @@ static int install_boot(disk_image_t *disk) {
 }
 
 static disk_format_t format_for_output(const char *path) {
-    if (path && strstr(path, ".2mg")) return DISK_FMT_2MG;
+    /* ROS-004: decide by the basename's final extension, case-insensitively,
+     * not by a substring of the whole path. */
+    if (!path) return DISK_FMT_PO;
+    if (diskutil_path_has_ext(diskutil_basename(path), "2mg")) return DISK_FMT_2MG;
     return DISK_FMT_PO;
 }
 

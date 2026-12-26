@@ -73,6 +73,16 @@ set_tests_properties(diskiigs_volume_name_path PROPERTIES
     LABELS "diskiigs;regression"
     TIMEOUT 120)
 
+# External audit 2026-12-25: ROS-001 overlength path components, ROS-002
+# transactional saves, ROS-004 container format, ROS-005 subdirectory rename.
+add_test(NAME diskiigs_audit_integrity
+    COMMAND ${ROSETTA_TEST_WRAP} ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_audit_integrity.py
+            --diskiigs $<TARGET_FILE:diskiigs>)
+set_tests_properties(diskiigs_audit_integrity PROPERTIES
+    LABELS "diskiigs;libdisk;regression"
+    TIMEOUT 300)
+
 add_test(NAME diskiigs_manifest_build
     COMMAND ${ROSETTA_TEST_WRAP} ${Python3_EXECUTABLE}
             ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_manifest_build.py

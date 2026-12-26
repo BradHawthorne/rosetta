@@ -137,13 +137,29 @@ static void print_usage(void) {
     printf("Map CSV: DOSNAME,PRODOSNAME,TYPE,AUX (TYPE/AUX optional; hex or decimal)\n");
 }
 
+/* ROS-004 (external audit 2026-12-25).  The container used to be chosen by a
+ * case-sensitive strstr(path, ".2mg") over the WHOLE path, so an in-place
+ * 'mkdir disk.2MG SUB' rewrote a 2IMG image as raw ProDOS-order blocks (losing
+ * its 64-byte header), and 'mkdir archive.2mg/r.po SUB' wrapped a raw image in
+ * a 2IMG header because a DIRECTORY was named .2mg.  For a new image or an
+ * explicit conversion the format now comes from the final extension of the
+ * basename only, compared case-insensitively. */
 static disk_format_t format_for_path(const char *path) {
-    if (path && strstr(path, ".2mg")) return DISK_FMT_2MG;
+    if (path && path_has_ext(basename_from_path(path), "2mg")) return DISK_FMT_2MG;
     return DISK_FMT_PO;
 }
 
+/* A new image, or an explicit conversion: the output name decides. */
 static int save_disk(disk_image_t *disk, const char *path) {
     disk_format_t fmt = format_for_path(path);
+    return libdisk_save(disk, path, fmt);
+}
+
+/* An in-place mutation (add, delete, rename, mkdir): keep the container the
+ * image was loaded in, whatever the file is called. */
+static int save_disk_inplace(disk_image_t *disk, const char *path) {
+    libdisk_img2_info_t info;
+    disk_format_t fmt = (disk && libdisk_get_img2_info(disk, &info) == 0) ? DISK_FMT_2MG : DISK_FMT_PO;
     return libdisk_save(disk, path, fmt);
 }
 
@@ -4710,7 +4726,7 @@ static int cmd_add(int argc, char *argv[]) {
     }
     free(data);
 
-    if (save_disk(disk, disk_path) < 0) {
+    if (save_disk_inplace(disk, disk_path) < 0) {
         fprintf(stderr, "Failed to save disk\n");
         libdisk_free(disk);
         return 1;
@@ -4782,7 +4798,7 @@ static int cmd_add_forked(int argc, char *argv[]) {
     free(ddata);
     free(rdata);
 
-    if (save_disk(disk, disk_path) < 0) {
+    if (save_disk_inplace(disk, disk_path) < 0) {
         fprintf(stderr, "Failed to save disk\n");
         libdisk_free(disk);
         return 1;
@@ -4823,7 +4839,7 @@ static int cmd_delete(int argc, char *argv[]) {
         return 1;
     }
 
-    if (save_disk(disk, disk_path) < 0) {
+    if (save_disk_inplace(disk, disk_path) < 0) {
         fprintf(stderr, "Failed to save disk\n");
         libdisk_free(disk);
         return 1;
@@ -4859,7 +4875,7 @@ static int cmd_rename(int argc, char *argv[]) {
         return 1;
     }
 
-    if (save_disk(disk, disk_path) < 0) {
+    if (save_disk_inplace(disk, disk_path) < 0) {
         fprintf(stderr, "Failed to save disk\n");
         libdisk_free(disk);
         return 1;
@@ -4894,7 +4910,7 @@ static int cmd_mkdir(int argc, char *argv[]) {
         return 1;
     }
 
-    if (save_disk(disk, disk_path) < 0) {
+    if (save_disk_inplace(disk, disk_path) < 0) {
         fprintf(stderr, "Failed to save disk\n");
         libdisk_free(disk);
         return 1;
