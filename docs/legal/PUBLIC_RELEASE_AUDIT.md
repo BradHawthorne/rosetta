@@ -7,7 +7,8 @@ Related: [ORCA_MPW_APW_IP_AUDIT.md](ORCA_MPW_APW_IP_AUDIT.md), [NOTICE.md](../..
 
 ## Clean-slate public repository
 
-The public repository is a new history with one root commit. It was exported
+The public repository is a clean-slate history that begins with a single root
+commit and continues with the follow-up commits on that line. It was exported
 from the private development repository and then polished. The private
 development repository keeps the full reference material, maintainer ledgers
 and agent handoffs, and it is not this repository.
@@ -47,13 +48,14 @@ the tree and in history, plus internal documents and local machine paths.
 
 Total: 23/30 on the polished private tree, 28/30 on this clean-slate public
 tree. The GitHub description, topics, and wiki and projects settings were
-applied afterwards (see the metadata table below). The remaining points are
-the final visibility flip and the `v3.0.0` tag.
+applied afterwards. `BradHawthorne/rosetta` was then flipped to `PUBLIC`, and
+`v3.0.0` was tagged on `7f3a5092` (see the metadata table below).
 
 ## Checks
 
 - `scripts/check_public_hygiene.py` checks every tracked markdown link, every
-  tracked text file for local machine paths and credential patterns, the
+  tracked text file for local machine paths, unapproved e-mail addresses and
+  credential patterns, the
   absence of the four oracle paths in the tree and in git history,
   and the community files plus `scripts/package_release.py`.
 - `scripts/check_provenance.py`, `scripts/check_docs_index.py`,
@@ -65,12 +67,13 @@ the final visibility flip and the `v3.0.0` tag.
 
 ## GitHub metadata
 
-State observed on 2026-12-25, after the clean-slate history replaced `main`
-and the metadata was applied:
+State observed on 2026-12-25, after the clean-slate history replaced `main`,
+the metadata was applied, the repository was flipped to `PUBLIC`, and
+`v3.0.0` was tagged:
 
 | Item | Current |
 |---|---|
-| Visibility | PRIVATE (held until the final flip to public) |
+| Visibility | PUBLIC |
 | Description | Cross-platform assembler, linker, disassembler and source-recovery toolchain for the Apple II, IIe/IIc and IIgs. |
 | Topics | `6502`, `65816`, `apple-ii`, `apple-iigs`, `assembler`, `disassembler`, `linker`, `mpw`, `orca`, `retrocomputing` |
 | License detected by GitHub | MIT |
@@ -78,8 +81,8 @@ and the metadata was applied:
 | Projects | disabled |
 | Default branch | `main` |
 | Branches | `main` only |
-| Releases | none |
-| Tags | none |
+| Releases | none published yet |
+| Tags | `v3.0.0` on `7f3a5092` |
 
 ## CI on the clean-slate root commit
 

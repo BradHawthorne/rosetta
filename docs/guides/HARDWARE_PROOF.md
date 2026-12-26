@@ -120,7 +120,7 @@ and reboot.
 Pass: the menu bar and the "Rosetta Hardware Proof" window with "Hello from
 Rosetta"; after Cmd-Q, the Finder desktop.
 
-## Booting on the ROM 3 IIgs (SimVU)
+## Booting on the ROM 3 IIgs
 
 Transfer the image to media the IIgs can boot:
 
@@ -131,11 +131,10 @@ Transfer the image to media the IIgs can boot:
 3. **ADTPro:** send hwproof.po to the IIgs and write it to an 800K disk.
 4. **Real 3.5" disk:** write hwproof.po with any 800K ProDOS image writer.
 
-Steps: boot hwproof (AppleSqueezer at normal speed first, then accelerated);
-watch GS/OS load; check the list below; quit with Cmd-Q and with File > Quit
-(reboot between); optionally boot hwproof_finder and double-click
-/HWPROOF/HWPROOF.  The BMOW Wombat drives the mouse and keyboard; CoGS is not
-needed.
+Steps: boot hwproof (at normal speed first, then with an accelerator if one is
+installed); watch GS/OS load; check the list below; quit with Cmd-Q and with
+File > Quit (reboot between); optionally boot hwproof_finder and double-click
+/HWPROOF/HWPROOF.
 
 ## Pass/fail checklist
 
@@ -152,12 +151,12 @@ needed.
 - A photo of the desktop with the window and the menu bar (File menu open in
   one shot), and one of the Finder after Quit.
 - The image's SHA-256, `asmiigs --version` and `linkiigs --version` (they name
-  the commit), the date, and the machine (ROM 3, AppleSqueezer on/off, boot
+  the commit), the date, and the machine (ROM 3, accelerator on/off, boot
   device).
 
 ## Known limitations
 
-- The app uses no stdlib/toolbox macros; several of them make wrong calls
-  (RELEASE_3.0.md, known issue 12).
+- The app uses no stdlib/toolbox macros. The earlier toolbox macro faults are
+  fixed (known issue 12 in RELEASE_3.0.md).
 - The Apple menu has no desk accessories, because the app does not start the
   Desk Manager (which needs LineEdit, the Dialog and Scrap Managers too).

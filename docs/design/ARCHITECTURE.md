@@ -153,7 +153,7 @@ rosetta_v3/
 ├── build/                      # CMake build output
 ├── .github/workflows/          # ci.yml, release.yml
 ├── CMakeLists.txt              # Root build config (VERSION 3.0.0)
-├── README.md  CHANGELOG.md  ROADMAP.md  CLAUDE.md  AGENTS.md  LICENSE
+├── README.md  CHANGELOG.md  ROADMAP.md  AGENTS.md  LICENSE
 ```
 
 `docs/` is organized into `api/{toolbox,gsos}`, `design/`, `guides/`,
@@ -465,7 +465,7 @@ sanitizers on Linux; `release.yml` builds release artifacts.
 
 ## Validation and correctness
 
-- **Test gate: **201 registered, 201 passing** (measured 2026-08-29, serial). Two of them are the GS/OS + ORCA source-corpus gates, which need licensed trees this repository cannot ship: without `GSOS_SRC` and `ORCA_AINCLUDE` they exit 77 and CTest records `Skipped`, so a green run on a bare checkout says nothing about them. See *What the test suite actually reports* in `CLAUDE.md` for the qualifications behind the bare number.** A clean
+- **Test gate: **201 registered, 201 passing** (measured 2026-08-29, serial). Two of them are the GS/OS + ORCA source-corpus gates, which need licensed trees this repository cannot ship: without `GSOS_SRC` and `ORCA_AINCLUDE` they exit 77 and CTest records `Skipped`, so a green run on a bare checkout says nothing about them. See *Build and test* in `AGENTS.md` for the qualifications behind the bare number.** A clean
   `cmake -B build -DCMAKE_BUILD_TYPE=Release` followed by `ctest -N` reports
   **`Total Tests: 126`**. Some tests skip-gracefully on a clean public checkout
   when their private fixtures are absent (fuzz corpus, disk-image title fixtures,

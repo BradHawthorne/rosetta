@@ -3,7 +3,9 @@
 This database maps MD5 checksums (first 16 hex chars) to bank identification info.
 Format: checksum -> (rom_versions, bank_id, description)
 
-To contribute new ROM versions, email zipped ROM to: rom@aii.gs
+To contribute new ROM versions, open a GitHub issue with the ROM fingerprint/hash
+metadata only (never send copyrighted ROM images):
+https://github.com/BradHawthorne/rosetta/issues
 """
 
 # Generated: 2026-01-31
@@ -36,5 +38,6 @@ BANK_FINGERPRINTS = {
     "ecb99e6ffea7be1e": ("INCOMPLETE", "ERASED", "Bank is all 0xFF (erased EPROM)"),
 }
 
-# Email address for ROM contributions
-ROM_CONTRIBUTION_EMAIL = "rom@aii.gs"
+# Where to report new ROM versions: a GitHub issue carrying the fingerprint/hash
+# metadata only. Never attach or send copyrighted ROM images.
+ROM_CONTRIBUTION_ISSUES = "https://github.com/BradHawthorne/rosetta/issues"

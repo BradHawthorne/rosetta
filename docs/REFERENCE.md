@@ -332,7 +332,7 @@ library and tool carries its own `CMakeLists.txt`.
 - `apps/rosetta-cli/CMakeLists.txt` — wrapper CLI
 - `apps/romiigs/CMakeLists.txt` — packages the PySide6 GUI
 
-The full suite runs **201 registered, 201 passing** (measured 2026-08-29, serial). Two of them are the GS/OS + ORCA source-corpus gates, which need licensed trees this repository cannot ship: without `GSOS_SRC` and `ORCA_AINCLUDE` they exit 77 and CTest records `Skipped`, so a green run on a bare checkout says nothing about them. See *What the test suite actually reports* in `CLAUDE.md` for the qualifications behind the bare number. under `ctest` (run serial for CI; a
+The full suite runs **201 registered, 201 passing** (measured 2026-08-29, serial). Two of them are the GS/OS + ORCA source-corpus gates, which need licensed trees this repository cannot ship: without `GSOS_SRC` and `ORCA_AINCLUDE` they exit 77 and CTest records `Skipped`, so a green run on a bare checkout says nothing about them. See *Build and test* in `AGENTS.md` for the qualifications behind the bare number. under `ctest` (run serial for CI; a
 couple of determinism tests are `-j` parallel-flaky). Some tests skip-gracefully when their
 private fixtures are absent on a clean public checkout, so the public count stays 201/201.
 

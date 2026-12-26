@@ -6,7 +6,7 @@
 
 Annotation work is **leg 3** (annotation maturity) and **leg 9**
 (annotations-as-validation) of the nine-leg closed-loop methodology.
-See `design/CLOSED_LOOP_METHODOLOGY.md`
+The closed-loop methodology is kept in the private development repository.
 for the broader framework before doing annotation work.
 
 Key points for annotation work specifically:
@@ -59,7 +59,7 @@ docs under `docs/`:
 
 - `docs/ANNOTATION_MASTER.md` (this file)
 - `docs/ANNOTATION_TEMPLATE.md`
-- `docs/internal/DOCUMENTATION_STANDARDS.md`
+- the documentation standards kept in the private development repository
 
 Any instruction files under `docs/source/annotated/` should be **short pointers**
 back to these canonical sources. Operational data (coverage, assignments) stays

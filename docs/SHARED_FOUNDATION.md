@@ -242,7 +242,7 @@ regression in the foundation when possible.
 ### What the loop actually is today (audited 2026-08-28)
 
 State this plainly so nobody builds on a stronger assumption than the evidence
-supports. Full findings: **Phase 7** of `docs/internal/AUDIT_2026-08-28_LEDGER.md`.
+supports. Full findings: **Phase 7** of the maintainer audit ledger in the private development repository.
 
 - **It is wired and gated** (since 2026-08-28). Three registered CTests reach the
   emulator: `gssquared_boot_behavioral` (golden SHR hash, progress signals and a

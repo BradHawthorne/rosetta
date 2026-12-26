@@ -258,7 +258,7 @@ CLI design.
 
 The suite currently **collects 1,286 tests** (~1,268 `def test_` functions across 42
 modules). `apps/romiigs/CMakeLists.txt` wires two entries into the top-level Rosetta ctest
-gate (**201 registered, 201 passing** (measured 2026-08-29, serial). Two of them are the GS/OS + ORCA source-corpus gates, which need licensed trees this repository cannot ship: without `GSOS_SRC` and `ORCA_AINCLUDE` they exit 77 and CTest records `Skipped`, so a green run on a bare checkout says nothing about them. See *What the test suite actually reports* in `CLAUDE.md` for the qualifications behind the bare number.):
+gate (**201 registered, 201 passing** (measured 2026-08-29, serial). Two of them are the GS/OS + ORCA source-corpus gates, which need licensed trees this repository cannot ship: without `GSOS_SRC` and `ORCA_AINCLUDE` they exit 77 and CTest records `Skipped`, so a green run on a bare checkout says nothing about them. See *Build and test* in `AGENTS.md` for the qualifications behind the bare number.):
 
 | ctest name     | Selection                          | Rough size | Gate           |
 |----------------|------------------------------------|------------|----------------|

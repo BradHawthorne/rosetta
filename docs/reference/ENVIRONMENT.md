@@ -132,7 +132,7 @@ material fact about the artefact.
 ### Removed by ledger ASM-184
 
 Each of these was a default-ON fix whose `=0` restored an earlier, wrong output
-(docs/internal/ENV_GATE_AUDIT_2026-11-16.md, class A, measured against the three corpus
+(the environment-gate audit in the private development repository, class A, measured against the three corpus
 scopes). The reads and the off paths are gone; setting any of them changes nothing, which
 the `asmiigs_env_gates_removed_*` tests check over the whole corpus.
 
@@ -168,7 +168,7 @@ the `asmiigs_env_gates_removed_*` tests check over the whole corpus.
 ### Removed by ledger ASM-190
 
 Class C of the audit: none of these changed any corpus object at `0` or `1`, and a probe
-written to reach each read site changed nothing either (docs/internal/ENV_GATE_AUDIT_2026-11-16.md,
+written to reach each read site changed nothing either (the environment-gate audit in the private development repository,
 "Reach check, 2026-11-18"). The reads are gone; for a default-ON one the ON behaviour is the
 only one. The `asmiigs_env_gates_removed_*` tests check that the asmiigs binary no longer carries any of
 these names.
@@ -188,7 +188,7 @@ these names.
 
 ### Removed in class B (ledger ASM-185 to ASM-189, L65-18)
 
-Default OFF; `=1` changed the corpus bytes (docs/internal/ENV_GATE_AUDIT_2026-11-16.md, class B).
+Default OFF; `=1` changed the corpus bytes (the environment-gate audit in the private development repository, class B).
 Setting any of them now changes nothing, which the `asmiigs_env_gates_removed_*` tests check over the whole
 corpus.
 
@@ -361,7 +361,7 @@ state — but treat them as hardening, not as the mechanism.
 run; headless mode with no `A2GSPU_SPIKE_FRAMES` simply never terminates.
 
 Full analysis, including the emulator-side defects these work around: **Phase 7** of
-`docs/internal/AUDIT_2026-08-28_LEDGER.md`.
+the maintainer audit ledger in the private development repository.
 
 ## Recommended hygiene
 

@@ -57,10 +57,11 @@ generated compatibility files despite earlier claims to the contrary:
   excluded from binary release archives (`romiigs` is not packaged by
   `package_release.py`).
 
-The maintainer's earlier decision (ledger **DOC-07**, 2026-08-31) accepted keeping
-these historical reference/oracle artifacts in the repo; for any public release,
-moving them to a separate private oracle repository remains an open owner decision
-tracked in `docs/legal/ORCA_MPW_APW_IP_AUDIT.md`.
+The four class (d) oracle paths listed above are excluded from this public
+repository and from its history. They remain only in the private development
+repository, which is not this repository. The oracle byte-diff gates look for
+them under `ROSETTA_ORACLE_DIR` and skip with a declared reason when that
+private checkout is not supplied. See `docs/legal/PUBLIC_RELEASE_AUDIT.md`.
 
 ## `apps/asmiigs/include/sigdb_gen.h`
 

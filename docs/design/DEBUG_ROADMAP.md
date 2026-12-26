@@ -14,7 +14,7 @@ byte-identical output, runtime-verified execution, and no known silent
 failure modes.
 
 **Headline gate**: a clean `cmake -B build -G Ninja` + `ctest -N` registers
-**201 registered, 201 passing** (measured 2026-08-29, serial). Two of them are the GS/OS + ORCA source-corpus gates, which need licensed trees this repository cannot ship: without `GSOS_SRC` and `ORCA_AINCLUDE` they exit 77 and CTest records `Skipped`, so a green run on a bare checkout says nothing about them. See *What the test suite actually reports* in `CLAUDE.md` for the qualifications behind the bare number. A handful skip gracefully when their
+**201 registered, 201 passing** (measured 2026-08-29, serial). Two of them are the GS/OS + ORCA source-corpus gates, which need licensed trees this repository cannot ship: without `GSOS_SRC` and `ORCA_AINCLUDE` they exit 77 and CTest records `Skipped`, so a green run on a bare checkout says nothing about them. See *Build and test* in `AGENTS.md` for the qualifications behind the bare number. A handful skip gracefully when their
 optional, licensing-restricted fixtures are absent (fuzz corpus, disk-title
 fixtures, the GS/OS-source corpus, Apple reference binaries), so the public
 number on a fresh checkout is still 201/201. `asmiigs_determinism` (#6) is a

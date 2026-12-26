@@ -27,7 +27,7 @@ from collections import defaultdict
 # Add src to path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-from romiigs.core.rom_file import RomFile, KNOWN_BANK_FINGERPRINTS, BankId, ROM_CONTRIBUTION_EMAIL
+from romiigs.core.rom_file import RomFile, KNOWN_BANK_FINGERPRINTS, BankId, ROM_CONTRIBUTION_ISSUES
 from romiigs.core.rom_definitions import RomDefinitionLoader
 
 
@@ -84,7 +84,7 @@ def generate_json_report(rom_path: Path) -> dict:
         report["issues"].append({
             "type": "unknown_banks",
             "count": len(report["unknown_banks"]),
-            "contribution_email": ROM_CONTRIBUTION_EMAIL,
+            "contribution_url": ROM_CONTRIBUTION_ISSUES,
         })
 
     # Components per bank
@@ -250,8 +250,11 @@ def generate_report(rom_path: Path, output_path: Path = None) -> str:
         for cs in rom.get_unknown_bank_checksums():
             lines.append(f"- `{cs}`")
         lines.append("")
-        lines.append("Please consider contributing this ROM to expand coverage.")
-        lines.append("Email the ROM (zipped) to: **rom@aii.gs**")
+        lines.append("Please consider contributing this ROM's fingerprint metadata to expand coverage.")
+        lines.append(
+            "Open a GitHub issue with the ROM fingerprint/hash metadata only "
+            f"(never send copyrighted ROM images): **{ROM_CONTRIBUTION_ISSUES}**"
+        )
         lines.append("")
 
     report = "\n".join(lines)
@@ -335,7 +338,10 @@ def generate_batch_summary(reports: list[dict]) -> str:
         for cs in sorted(unknown_banks):
             lines.append(f"- `{cs}`")
         lines.append("")
-        lines.append(f"Please email ROMs with unknown banks (zipped) to: **{ROM_CONTRIBUTION_EMAIL}**")
+        lines.append(
+            "Open a GitHub issue with the unknown bank fingerprint/hash metadata only "
+            f"(never send copyrighted ROM images): **{ROM_CONTRIBUTION_ISSUES}**"
+        )
         lines.append("")
 
     # Detailed list

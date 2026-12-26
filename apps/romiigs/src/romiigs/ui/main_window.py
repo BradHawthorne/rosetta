@@ -703,7 +703,7 @@ class MainWindow(QMainWindow):
         who never want this at all: set romiigs.toml
         [ui] suppress_unknown_rom_notice = true.
         """
-        from ..core.rom_file import ROM_CONTRIBUTION_EMAIL
+        from ..core.rom_file import ROM_CONTRIBUTION_ISSUES
 
         # Cheap opt-out via QSettings persistence
         settings = QSettings("RosettaToolchain", "RomExplorer")
@@ -713,7 +713,7 @@ class MainWindow(QMainWindow):
         unknown = self.rom.get_unknown_bank_checksums()
         self.status_address.setText(
             f"⚠ Unknown ROM: {len(unknown)} bank(s) not in catalog "
-            f"— contribute to {ROM_CONTRIBUTION_EMAIL}"
+            f"— report fingerprint metadata at {ROM_CONTRIBUTION_ISSUES}"
         )
         # Also log the details so users investigating can retrieve them
         # from the log file (via File → View Log) instead of the modal.

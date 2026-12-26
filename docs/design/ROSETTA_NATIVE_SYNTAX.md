@@ -72,7 +72,7 @@ They were recorded on 2026-11-18 as **not decided by the agent**. The owner
 decided CheckSize the same day (below); `_TOOL` and `--lint` remain open, with
 their defaults, CLI options and environment variables unchanged (registry
 `platform/include/dialect_flags.h`). The env-gate audit
-(docs/internal/ENV_GATE_AUDIT_2026-11-16.md, class C) points here.
+(the environment-gate audit in the private development repository, class C) points here.
 
 | Switch | Default | What it does | Evidence from the originals | **OWNER** decides |
 |---|---|---|---|---|

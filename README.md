@@ -490,7 +490,7 @@ phases that remain.
 
 ---
 
-## Known Limitations (Developer Preview)
+## Known Limitations
 
 This is a developer preview. Here's what to expect:
 

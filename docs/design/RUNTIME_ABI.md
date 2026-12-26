@@ -12,7 +12,7 @@ listed with its ledger ID in [Open defects](#open-defects).
 
 **A note on line numbers.** Citations into `rt.s`, `rt_fixed.s` and `crt0.s` are against
 the sources **as they stand with the `ABI` annotations applied** — i.e. the current tree.
-`docs/internal/AUDIT_2026-08-28_LEDGER.md` cites the same sites by their *pre-annotation*
+The maintainer audit ledger in the private development repository cites the same sites by their *pre-annotation*
 numbering, so the two differ; the ledger's `rt.s:505` is this document's `rt.s:638`, and
 so on. Where a number is quoted from assembler listing output it is reproduced verbatim
 and is therefore in the pre-annotation numbering. The `ABI` header in each routine is the
@@ -26,7 +26,7 @@ layer, so `rt_fixed.omf` is a self-contained drop-in for `rt.omf` (it used to la
 non-float routine). Every routine is defined in exactly one of `rt_core1.s`, `rt_sane.s`,
 `rt_core2.s` and `rt_fixed.s`. A citation of the form `rt.s:N` in this document refers to
 the single file before the split; use `grep -n '^~NAME' stdlib/runtime/rt_*.s` to find a
-routine now. See `docs/internal/GSNUX_R0_2026-10-15.md` section 8.
+routine now. See section 8 of the GSnux runtime notes in the private development repository.
 
 **Why this document exists.** Before it, `rt.s` stated no calling contract, and its
 per-routine headers described two mutually incompatible return conventions using the same
@@ -760,7 +760,7 @@ through a `float` or `double` *variable* has no conversion routine to link again
 ## Open defects
 
 The behaviours described above that are expected to change. IDs refer to
-`docs/internal/AUDIT_2026-08-28_LEDGER.md`.
+the maintainer audit ledger in the private development repository.
 
 | ID | Section | Summary |
 |----|---------|---------|

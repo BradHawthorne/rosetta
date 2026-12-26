@@ -182,8 +182,8 @@ found and fixed across all components: linker guards, heap/overflow bounds,
 codegen and peephole correctness, Pascal set/string/parameter handling, the
 runtime calling convention, and CIDAR quality). That work is complete and folded
 into the current suites; `docs/DEBUGGING_HARDENING_STATUS.md` retains the
-per-iteration detail. New defects are tracked in
-`docs/internal/AUDIT_REMEDIATION.md` and cleared against the 126-test gate.
+per-iteration detail. New defects are tracked in the maintainer remediation notes in the private
+development repository and cleared against the 126-test gate.
 
 ## Canonical source of truth
 

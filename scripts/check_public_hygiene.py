@@ -11,8 +11,11 @@ keeps internal Apple reference material out of release archives:
      files, docs/README.md, docs/RELEASE_3.0.md, docs/guides/, docs/legal/
      and .github/;
   4. those public-facing documents carry no local machine paths
-     (drive letters, C:\\Users, /home/<user>, /mnt/<drive>) and no personal
-     e-mail address other than brad@aii.gs and brad@hawthorne.net;
+     (drive letters, C:\\Users, /home/<user>, /mnt/<drive>);
+  4b. no tracked text file carries an e-mail address other than brad@aii.gs and
+     brad@hawthorne.net, except the historical GEnie A2PRO contact
+     a2pro@genie.geis.com where it is quoted in the period allocation notes
+     under docs/archive/ and docs/reference/;
   5. no tracked text file carries an obvious credential (GitHub, AWS, Slack,
      private-key or generic API-token patterns);
   6. release packaging never installs the class (d) internal Apple oracle
@@ -65,6 +68,11 @@ LOCAL_PATH = re.compile(
 )
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 ALLOWED_EMAILS = {"brad@aii.gs", "brad@hawthorne.net"}
+# A period contact quoted in historical GEnie allocation notes. Allowed only in
+# those directories, so the same address anywhere else is still reported.
+HISTORICAL_EMAILS = {
+    "a2pro@genie.geis.com": ("docs/archive/", "docs/reference/"),
+}
 SECRETS = [
     re.compile(r"gh[pousr]_[A-Za-z0-9]{30,}"),
     re.compile(r"github_pat_[A-Za-z0-9_]{30,}"),
@@ -242,6 +250,31 @@ def main() -> int:
         bad(f"tracked files carry no local machine paths ({len(leaks)} hits)", "; ".join(leaks[:12]))
     else:
         ok(f"tracked files carry no local machine paths ({len(files)} listed)")
+
+    emails: list[str] = []
+    for rel in files:
+        fp = root / rel
+        if not fp.is_file() or fp.stat().st_size > 8_000_000:
+            continue
+        data = fp.read_bytes()
+        if b"\0" in data[:8000]:
+            continue
+        text = data.decode("utf-8", "replace")
+        for i, line in enumerate(text.splitlines(), 1):
+            for found in EMAIL.findall(line):
+                addr = found.lower().rstrip(".")
+                if addr in ALLOWED_EMAILS:
+                    continue
+                prefixes = HISTORICAL_EMAILS.get(addr)
+                if rel == "scripts/check_public_hygiene.py" and prefixes:
+                    continue
+                if prefixes and rel.replace("\\", "/").startswith(prefixes):
+                    continue
+                emails.append(f"{rel}:{i}: {found}")
+    if emails:
+        bad(f"tracked files carry no unapproved e-mail addresses ({len(emails)} hits)", "; ".join(emails[:12]))
+    else:
+        ok(f"tracked files carry no unapproved e-mail addresses ({len(files)} listed)")
 
     secrets: list[str] = []
     scanned = 0

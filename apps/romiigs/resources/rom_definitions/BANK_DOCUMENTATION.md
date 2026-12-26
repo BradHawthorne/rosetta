@@ -157,8 +157,8 @@ if info:
 ## Contributing New ROM Versions
 
 If you encounter an unknown bank checksum, please consider contributing:
-- Email the ROM (zipped) to: **rom@aii.gs**
-- Include any provenance information you have
+- Open a GitHub issue at https://github.com/BradHawthorne/rosetta/issues with the ROM fingerprint/hash metadata only (the unknown bank checksums, the ROM size, and any provenance information you have).
+- Never attach or send copyrighted ROM images.
 
 ---
 

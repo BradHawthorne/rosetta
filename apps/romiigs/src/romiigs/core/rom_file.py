@@ -245,8 +245,9 @@ KNOWN_BANK_FINGERPRINTS = {
     "ecb99e6ffea7be1e": ("INCOMPLETE", "ERASED", "Bank is all 0xFF (erased EPROM)"),
 }
 
-# Email address for submitting new ROM versions
-ROM_CONTRIBUTION_EMAIL = "rom@aii.gs"
+# Where to report new ROM versions: a GitHub issue carrying the fingerprint/hash
+# metadata only. Never attach or send copyrighted ROM images.
+ROM_CONTRIBUTION_ISSUES = "https://github.com/BradHawthorne/rosetta/issues"
 
 
 @dataclass
@@ -1014,8 +1015,11 @@ class RomFile:
             lines.append("NEW ROM VERSION DETECTED!")
             lines.append("=" * 60)
             lines.append(f"Found {len(unknown_banks)} unknown bank(s) not in the catalog.")
-            lines.append("Please consider contributing this ROM to the archive.")
-            lines.append(f"Email the ROM (zipped) to: {ROM_CONTRIBUTION_EMAIL}")
+            lines.append("Please consider contributing this ROM's fingerprint metadata.")
+            lines.append(
+                "Open a GitHub issue with the ROM fingerprint/hash metadata only "
+                f"(never send copyrighted ROM images): {ROM_CONTRIBUTION_ISSUES}"
+            )
             lines.append("\nUnknown bank checksums:")
             for pos, cs in unknown_banks:
                 lines.append(f"  {pos}: {cs}")

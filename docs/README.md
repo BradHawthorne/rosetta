@@ -58,7 +58,6 @@ These fill gaps the audit found — behaviour that was specified nowhere:
 | GS/OS enhancement roadmap | [GSOS_ENHANCEMENT_ROADMAP.md](GSOS_ENHANCEMENT_ROADMAP.md) |
 | CIDAR annotation master record | [ANNOTATION_MASTER.md](ANNOTATION_MASTER.md) |
 | Where a given file lives | [FILE_LOCATION_MAP.md](FILE_LOCATION_MAP.md) |
-| Community announcement draft | [COMMUNITY_POST_DRAFT.md](COMMUNITY_POST_DRAFT.md) |
 | CIDAR methodology, ADRs, campaign ledgers | [cidar/](cidar/) |
 | This index's own pointer file | [INDEX.md](INDEX.md) |
 

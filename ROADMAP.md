@@ -16,7 +16,7 @@
 >
 > For current status use [`docs/STATUS.md`](docs/STATUS.md); for the current defect list
 > use
-> `docs/internal/AUDIT_2026-08-28_LEDGER.md`.
+> the maintainer audit ledger in the private development repository.
 > The "126/126 CTest serial" figure below was superseded on 2026-08-28, and again on
 > 2026-08-29 after the remediation: the measured
 > figure is 154 of 155, and the difference is a registration defect rather than a
@@ -212,7 +212,7 @@ This document outlines a roadmap to extend Rosetta from an MPW-compatible cross-
 | Shared libraries | Stable | lib65816 (CPU/OMF/sim), libcg, liblink, libdisk |
 | MPW Syntax Support | Broad coverage | Common directives implemented |
 | OMF v2.1 Output | Working | Multi-segment |
-| Documentation | Partial | Gap Analysis section in `docs/internal/AUDIT.md` |
+| Documentation | Partial | Gap Analysis section in the private development repository's audit notes |
 
 ### Architecture Quality
 

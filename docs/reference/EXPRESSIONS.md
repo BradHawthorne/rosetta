@@ -9,7 +9,7 @@ Re-measured 2026-08-29 after **ASM-10**, **ASM-22** and **ASM-30** closed; the
 sections they touch (§5.4, §8.3, §6.3, §12) carry both the before and after
 readings, because the before reading is what a user of an older build still sees. Where behaviour is a known defect, it is documented as behaviour
 first, with the intended behaviour marked explicitly as intent and cross-referenced to
-the audit ledger (`docs/internal/AUDIT_2026-08-28_LEDGER.md`). See
+the maintainer audit ledger in the private development repository. See
 [Open defects affecting this document](#open-defects-affecting-this-document).
 
 **Primary source of truth.** `apps/asmiigs/src/expressions.c`. That file *is* the
@@ -1586,7 +1586,7 @@ relocation.
 ## Open defects affecting this document
 
 These behaviours are described above as they are today and are expected to change.
-Each is filed in `docs/internal/AUDIT_2026-08-28_LEDGER.md`.
+Each is filed in the maintainer audit ledger in the private development repository.
 
 These IDs were renumbered on 2026-08-29. This document cited **ASM-25/26/27**
 for the three defects above before they were filed; the ledger had meanwhile used
