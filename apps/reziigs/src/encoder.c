@@ -430,6 +430,26 @@ static bool emit_computed(const rez_field_t *f, enc_t *E, int width) {
     return add_patch(E, &p);
 }
 
+
+/* Opus 5.6 audit (v3.0.1): a field value that does not fit its width was
+ * truncated silently ('integer' 70000 became $1170).  Signed and unsigned
+ * spellings of the same bits are both accepted. */
+static bool scalar_fits(int64_t v, int width) {
+    if (width >= 8 || width <= 0) return true;
+    int64_t lo = -(1LL << (8 * width - 1));
+    int64_t hi = (1LL << (8 * width)) - 1;
+    return v >= lo && v <= hi;
+}
+
+static bool check_scalar_range(enc_t *E, int64_t v, int width) {
+    if (scalar_fits(v, width)) return true;
+    enc_fail(E, "value %lld does not fit a %d-byte field (%lld..%lld)",
+             (long long)v, width,
+             (long long)-(1LL << (8 * width - 1)),
+             (long long)((1LL << (8 * width)) - 1));
+    return false;
+}
+
 /* Emit one primitive scalar field (byte/word/long).  Handles enum names,
    defaulted fields (body omits -> default), and plain numbers. */
 static bool emit_scalar(const rez_field_t *f, bcur_t *b, enc_t *E, int width) {
@@ -447,7 +467,8 @@ static bool emit_scalar(const rez_field_t *f, bcur_t *b, enc_t *E, int width) {
      * rMenuItem (two constants among seven fields) five.  Taking a body
      * value here shifted every later field and zero-filled the last. */
     if (f->has_default) {
-        ob_le(o, f->default_val, width);
+        if (!check_scalar_range(E, f->default_val, width)) return false;
+            ob_le(o, f->default_val, width);
         return true;
     }
 
@@ -457,7 +478,8 @@ static bool emit_scalar(const rez_field_t *f, bcur_t *b, enc_t *E, int width) {
             if (enum_lookup(f, v.text, &ev)) {
                 val = ev;
                 bc_advance(b);
-                ob_le(o, val, width);
+                if (!check_scalar_range(E, val, width)) return false;
+            ob_le(o, val, width);
                 return true;
             }
             /* An identifier matching no enum on this field is not a zero. */
@@ -466,6 +488,7 @@ static bool emit_scalar(const rez_field_t *f, bcur_t *b, enc_t *E, int width) {
         if (v.kind == REZ_V_NUMBER) {
             val = v.num;
             bc_advance(b);
+            if (!check_scalar_range(E, val, width)) return false;
             ob_le(o, val, width);
             return true;
         }
@@ -480,6 +503,7 @@ static bool emit_scalar(const rez_field_t *f, bcur_t *b, enc_t *E, int width) {
                scalar takes its template default (the common leading-field case,
                e.g. rMenuBar's version/0x8000 words that the body omits because
                it supplies only the menu-ID array group). */
+            if (!check_scalar_range(E, f->has_default ? f->default_val : 0, width)) return false;
             ob_le(o, f->has_default ? f->default_val : 0, width);
             return true;
         }
@@ -495,6 +519,7 @@ static bool emit_scalar(const rez_field_t *f, bcur_t *b, enc_t *E, int width) {
                 return false;
             }
             bc_advance(b);
+            if (!check_scalar_range(E, slen ? (uint8_t)v.text[0] : 0, 1)) return false;
             ob_le(o, slen ? (uint8_t)v.text[0] : 0, 1);
             return true;
         }
@@ -505,7 +530,14 @@ static bool emit_scalar(const rez_field_t *f, bcur_t *b, enc_t *E, int width) {
     /* Body exhausted: use default if the field declares one, else 0.
        (A defaulted field that the body simply omits is the common case,
        e.g. rMenuItem "integer = 0" version, rWindParam1 "integer = $50".) */
-    if (f->has_default) val = f->default_val;
+    /* Opus 5.6 audit (v3.0.1): a required field the body does not supply was
+     * silently filled with zero. */
+    if (!f->has_default) {
+        enc_fail(E, "missing value for a required %d-byte field", width);
+        return false;
+    }
+    val = f->default_val;
+    if (!check_scalar_range(E, val, width)) return false;
     ob_le(o, val, width);
     return true;
 }

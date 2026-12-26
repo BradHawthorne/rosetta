@@ -177,7 +177,13 @@ def main() -> int:
             length = int.from_bytes(rel[8:12], "little")
             check("the linked segment keeps ORG $D000 and length $2800 (Apple's `main`)",
                   org == 0xD000 and length == 0x2800, f"org=${org:X} length=${length:X}")
-            d = subprocess.run([str(link.parent.parent / "dumpiigs" / ("dumpiigs" + link.suffix)),
+            dump = link.parent.parent / "dumpiigs" / ("dumpiigs" + link.suffix)
+            if not dump.exists():
+                # Multi-config generators (Visual Studio) put linkiigs in
+                # apps/linkiigs/<Config>/ and dumpiigs in apps/dumpiigs/<Config>/.
+                dump = (link.parent.parent.parent / "dumpiigs" / link.parent.name /
+                        ("dumpiigs" + link.suffix))
+            d = subprocess.run([str(dump),
                                 str(tmp / "Applesoft.rel")], capture_output=True, text=True, timeout=60)
             relocs = sum(1 for ln in d.stdout.splitlines() if "RELOC" in ln)
             check("no relocation records in the fixed-address image (Apple's has none)",

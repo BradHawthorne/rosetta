@@ -182,12 +182,35 @@ static bool link_file_exists(const char *path) {
     return link_stat_file(path, NULL, NULL);
 }
 
+/* Opus 5.6 audit (v3.0.1): size and mtime alone miss an object rebuilt
+ * within the same second at the same size, and --incremental then returned
+ * the previous output.  Mix in an FNV-1a hash of the file's bytes. */
+static bool link_hash_file_contents(uint64_t *hash, const char *path) {
+    FILE *fp = fopen(path, "rb");
+    if (!fp) return false;
+    uint64_t h = 1469598103934665603ULL;
+    unsigned char buf[65536];
+    size_t n;
+    while ((n = fread(buf, 1, sizeof(buf), fp)) > 0) {
+        for (size_t i = 0; i < n; i++) {
+            h ^= buf[i];
+            h *= 1099511628211ULL;
+        }
+    }
+    bool ok = !ferror(fp);
+    fclose(fp);
+    if (!ok) return false;
+    link_hash_u64(hash, h);
+    return true;
+}
+
 static bool link_hash_file(uint64_t *hash, const char *path) {
     uint64_t size = 0, mtime = 0;
     link_hash_str(hash, path);
     if (!link_stat_file(path, &size, &mtime)) return false;
     link_hash_u64(hash, size);
     link_hash_u64(hash, mtime);
+    if (!link_hash_file_contents(hash, path)) return false;
     return true;
 }
 

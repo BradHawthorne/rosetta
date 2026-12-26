@@ -67,6 +67,18 @@ def check(prefix: Path) -> None:
             run([binaries["asmiigs"], prefix / f"share/rosetta/stdlib/runtime/{runtime}.s",
                  "-o", f"{runtime}.omf"], work)
         run([binaries["linkiigs"], "crt0.omf", "hello_c.omf", "rt.omf", "-o", "hello.omf"], work)
+    # Opus 5.6 audit (v3.0.1): running the packaged rosetta wrapper writes
+    # rosetta.cache, holding absolute build-machine tool paths, under the
+    # prefix (dist/share/rosetta).  Remove any cache the smoke run created and
+    # refuse a package that still carries one, so archives never ship it.
+    caches = sorted(p for p in prefix.rglob("*") if p.is_file() and p.name.lower().endswith(".cache"))
+    for c in caches:
+        c.unlink()
+    left = [p for p in prefix.rglob("*") if p.is_file() and p.name.lower().endswith(".cache")]
+    if left:
+        raise RuntimeError("package contains cache files: " + ", ".join(str(p) for p in left))
+    if caches:
+        print(f"removed {len(caches)} cache file(s) written by the smoke run")
     print("PASS: all 12 tools launch, four templates build, C/Pascal compile, and packaged runtime links")
 
 

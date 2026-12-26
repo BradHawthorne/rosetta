@@ -268,6 +268,11 @@ cc_type_t *cc_typeof_expr(cc_ast_t *expr) {
                 case TOK_LT: case TOK_GT: case TOK_LT_EQ: case TOK_GT_EQ:
                 case TOK_AND_AND: case TOK_OR_OR:
                     return cc_type_int();
+                case TOK_LSHIFT: case TOK_RSHIFT:
+                    /* Opus 5.6 audit (v3.0.1): ISO C 6.5.7: the result of a
+                     * shift has the type of the promoted left operand; the
+                     * count's type plays no part.  '-10 >> 2UL' is int. */
+                    return cc_type_promote(lt);
                 default:
                     return cc_type_common(lt, rt);
             }
@@ -759,7 +764,17 @@ static cc_type_t *parse_type_specifier(cc_parser_t *p, cc_storage_t *storage) {
                              * shipped <iigs/records.h> hit it on the first
                              * member of every record. */
                             parser_error(p, "unknown type in struct/union member");
-                            parser_sync(p);
+                            /* Opus 5.6 audit (v3.0.1): parser_sync stops ON a
+                             * statement keyword such as 'return' without
+                             * consuming it, so 'n(struct{return' came back to
+                             * the same token forever.  Make progress. */
+                            {
+                                cc_token_type_t before = p->current.type;
+                                parser_sync(p);
+                                if (p->current.type == before &&
+                                    before != TOK_RBRACE && before != TOK_EOF)
+                                    parser_advance(p);
+                            }
                             continue;
                         }
                         /* C11: anonymous struct/union — hoist members */
@@ -2635,6 +2650,13 @@ static cc_ast_t *parse_declaration(cc_parser_t *p) {
         func->type = full_type;
         func->name = name;
         func->body = NULL;  /* prototype only */
+        /* Opus 5.6 audit (v3.0.1): 'unsigned short(unsigned' has no
+         * declarator name, and adding a NULL-named symbol crashed in strdup. */
+        if (!name) {
+            parser_error(p, "expected identifier in function declaration");
+            parser_sync(p);
+            return func;
+        }
         cc_symbol_t *existing = cc_symtab_lookup(p->symtab, name);
         if (existing && existing->kind == SYM_FUNCTION) {
             func->sym = existing;

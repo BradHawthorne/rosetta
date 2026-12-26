@@ -202,3 +202,12 @@ add_test(NAME diskiigs_img2_blocks_overflow
 install(TARGETS diskiigs
     RUNTIME DESTINATION bin
 )
+
+# Opus 5.6 audit (v3.0.1): multi-partition images, .2img, DOS conversion,
+# make errors, size suffixes and locked files.
+add_test(NAME diskiigs_opus_audit
+    COMMAND ${ROSETTA_TEST_WRAP} ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_opus_disk.py
+            --diskiigs $<TARGET_FILE:diskiigs>)
+set_tests_properties(diskiigs_opus_audit PROPERTIES
+    LABELS "diskiigs;libdisk;regression" TIMEOUT 300)

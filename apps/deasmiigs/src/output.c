@@ -2564,6 +2564,12 @@ static const char *dw_seg_local(disasm_context_t *ctx, uint32_t v,
                                 uint32_t seg_base, uint32_t seg_end) {
     if (!ctx || !ctx->symbols) return NULL;
     const char *n;
+    /* Opus 5.6 audit (v3.0.1): only an OMF object has segment-relative
+     * operand space; a raw binary's table words are absolute addresses. */
+    if (!ctx->omf) {
+        seg_base = 0;
+        seg_end = 0;
+    }
     if (seg_end > seg_base) {
         if (v >= seg_end - seg_base) return NULL;
         n = symtab_name_for_value(ctx->symbols, seg_base + v);

@@ -34,6 +34,11 @@
 struct disk_image_s {
     uint8_t *data;          /* Raw block data */
     uint32_t total_blocks;
+    /* Opus 5.6 audit (v3.0.1): blocks held in 'data' as loaded.  For a
+     * multi-partition image (or a 65535-block volume in a 65536-block file)
+     * this exceeds the first volume's total_blocks; saves write all of it so
+     * the trailing partitions survive an in-place edit. */
+    uint32_t image_blocks;
     uint32_t free_blocks;
     char volume_name[16];
     uint32_t bitmap_block;  /* Start of bitmap */
@@ -1273,6 +1278,7 @@ disk_image_t* libdisk_load(const char *path) {
            from the file would over-report by that block and walk a phantom final block. Clamp to
            the file-derived size so a truncated/oversized image can't push us past the buffer. */
         uint16_t hdr_blocks = read_u16_le(disk->data + vol_offset + 41);
+        disk->image_blocks = disk->total_blocks;
         if (hdr_blocks >= 3 && hdr_blocks <= disk->total_blocks)
             disk->total_blocks = hdr_blocks;
 
@@ -1444,7 +1450,8 @@ int libdisk_save(disk_image_t *disk, const char *path, disk_format_t fmt) {
     if (fmt == DISK_FMT_2MG) {
         uint32_t header_len = 64;
         uint32_t data_offset = header_len;
-        uint32_t blocks = disk->total_blocks;
+        uint32_t blocks = disk->image_blocks > disk->total_blocks
+                              ? disk->image_blocks : disk->total_blocks;
         uint32_t bytes = blocks * 512;
         uint32_t format = 1;
         uint32_t flags = 0;
@@ -1522,8 +1529,10 @@ int libdisk_save(disk_image_t *disk, const char *path, disk_format_t fmt) {
         }
 
         if (result == 0) {
-            size_t written = fwrite(disk->data, BLOCK_SIZE, disk->total_blocks, fp);
-            if (written != disk->total_blocks) {
+            uint32_t save_blocks = disk->image_blocks > disk->total_blocks
+                                      ? disk->image_blocks : disk->total_blocks;
+            size_t written = fwrite(disk->data, BLOCK_SIZE, save_blocks, fp);
+            if (written != save_blocks) {
                 result = -1;
             }
         }
@@ -1540,8 +1549,10 @@ int libdisk_save(disk_image_t *disk, const char *path, disk_format_t fmt) {
     } else {
         /* Write blocks (PO order is linear) */
         if (result == 0) {
-            size_t written = fwrite(disk->data, BLOCK_SIZE, disk->total_blocks, fp);
-            if (written != disk->total_blocks) {
+            uint32_t save_blocks = disk->image_blocks > disk->total_blocks
+                                      ? disk->image_blocks : disk->total_blocks;
+            size_t written = fwrite(disk->data, BLOCK_SIZE, save_blocks, fp);
+            if (written != save_blocks) {
                 result = -1;
             }
         }
@@ -2171,6 +2182,13 @@ int libdisk_delete_file(disk_image_t *disk, const char *filename) {
     if (storage == 0x0D || storage == 0x0E || storage == 0x0F) {
         return -1;
     }
+    /* Opus 5.6 audit (v3.0.1): a locked file (destroy-enable bit 7 of the
+     * access byte clear) was deleted anyway.  ProDOS refuses with $4E. */
+    if ((entry[0x1E] & 0x80) == 0) {
+        fprintf(stderr, "libdisk: error: delete: '%s' is locked (destroy access disabled)\n",
+                leaf_name);
+        return -1;
+    }
     if (storage == 0x01) {
         free_seedling(disk, entry);
     } else if (storage == 0x02) {
@@ -2220,6 +2238,14 @@ int libdisk_rename_file(disk_image_t *disk, const char *old_name, const char *ne
     int entry_offset = 0;
     uint8_t entry[DIR_ENTRY_LEN];
     if (!dir_find_entry(disk, dir_block, leaf_old, &entry_block, &entry_offset, entry)) return -1;
+
+    /* Opus 5.6 audit (v3.0.1): a locked file (rename-enable bit 6 of the
+     * access byte clear) was renamed anyway. */
+    if ((entry[0x1E] & 0x40) == 0) {
+        fprintf(stderr, "libdisk: error: rename: '%s' is locked (rename access disabled)\n",
+                leaf_old);
+        return -1;
+    }
 
     size_t name_len = strlen(leaf_new);
     if (name_len > 15) name_len = 15;
@@ -2380,7 +2406,18 @@ static int delete_tree_check(disk_image_t *disk, uint32_t dir_block, int depth,
         int offset = (current == dir_block) ? 43 : 4;
         for (; offset + DIR_ENTRY_LEN <= BLOCK_SIZE; offset += DIR_ENTRY_LEN) {
             const uint8_t *entry = buf + offset;
-            if (entry[0] == 0x00 || (entry[0] >> 4) != 0x0D) continue;
+            if (entry[0] == 0x00) continue;
+            /* Opus 5.6 audit (v3.0.1): a recursive delete must not destroy a
+             * locked file or directory inside the tree either. */
+            if ((entry[0x1E] & 0x80) == 0) {
+                char lname[16];
+                entry_get_name(entry, lname, sizeof(lname));
+                fprintf(stderr, "libdisk: error: delete: %s/%s is locked (destroy access "
+                        "disabled); refusing the recursive delete (nothing was changed)\n",
+                        path, lname);
+                return -1;
+            }
+            if ((entry[0] >> 4) != 0x0D) continue;
             char name[16];
             entry_get_name(entry, name, sizeof(name));
             size_t len = strlen(path);
@@ -2474,6 +2511,11 @@ int libdisk_delete_path(disk_image_t *disk, const char *path, bool recursive) {
     uint8_t storage = entry[0] >> 4;
     if (storage == 0x0D) {
         if (!recursive) return -1;
+        if ((entry[0x1E] & 0x80) == 0) {
+            fprintf(stderr, "libdisk: error: delete: '%s' is locked (destroy access disabled)\n",
+                    leaf_name);
+            return -1;
+        }
         /* EXT-01: prove the directory itself and its whole tree first. */
         char shown[LIBDISK_PATH_MAX + 2];
         canonicalize_path(disk, path, shown, sizeof(shown));

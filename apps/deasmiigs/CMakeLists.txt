@@ -765,3 +765,14 @@ set_tests_properties(deasmiigs_validate_temp_unique PROPERTIES
 install(TARGETS deasmiigs
     RUNTIME DESTINATION bin
 )
+
+# Opus 5.6 audit (v3.0.1): raw binaries keep low-address operands.
+if(Python3_Interpreter_FOUND OR Python3_EXECUTABLE)
+    add_test(NAME deasmiigs_opus_raw_low_address
+        COMMAND ${ROSETTA_TEST_WRAP} ${Python3_EXECUTABLE}
+                ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_opus_deasm_raw.py
+                --deasmiigs $<TARGET_FILE:deasmiigs>
+                --asmiigs $<TARGET_FILE:asmiigs>)
+    set_tests_properties(deasmiigs_opus_raw_low_address PROPERTIES
+        LABELS "deasmiigs;regression" TIMEOUT 300)
+endif()

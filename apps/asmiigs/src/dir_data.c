@@ -1104,6 +1104,32 @@ int dir_process_data(codegen_t *gen, const parsed_line_t *line,
                                 expr_result.reloc_shift, &expr_result);
                         }
                     }
+                    /* Opus 5.6 audit (v3.0.1): a constant that fits neither
+                     * 0..255 nor -128..-1 was truncated silently. */
+                    /* An absolute symbol used as DC.B is the low-byte idiom
+                     * (Monitor CP.TABLES: DC.B USERCOLOR, where the symbol is a
+                     * banked address).  Only a numeric literal is diagnosed. */
+                    bool dcb_symbol = false;
+                    for (const char *q = expr_buf; *q; q++) {
+                        if ((*q >= 'A' && *q <= 'Z') || (*q >= 'a' && *q <= 'z') || *q == '_') {
+                            bool hex = false;
+                            const char *b = q;
+                            while (b > expr_buf && ((b[-1] >= '0' && b[-1] <= '9') ||
+                                   (b[-1] >= 'A' && b[-1] <= 'F') || (b[-1] >= 'a' && b[-1] <= 'f')))
+                                b--;
+                            if (b > expr_buf && b[-1] == '$') hex = true;
+                            if (!hex) { dcb_symbol = true; break; }
+                        }
+                    }
+                    if (!dcb_symbol && gen->pass == 2 && expr_result.is_resolved &&
+                        !expr_result.is_relocatable && !expr_result.is_external &&
+                        !expr_result.ext_in_expr &&
+                        (expr_result.value > 255 || expr_result.value < -128)) {
+                        codegen_error(gen, line->line_number,
+                                      "DC.B value %d does not fit a byte (-128..255)",
+                                      (int)expr_result.value);
+                        gen->fatal_errors++;
+                    }
                     uint8_t val = (uint8_t)(expr_result.value & 0xFF);
                     codegen_emit(gen, &val, 1);
                 }
@@ -1273,6 +1299,17 @@ int dir_process_data(codegen_t *gen, const parsed_line_t *line,
                 }
                 dd_unresolved_extern(gen, line->line_number, &expr_result, expr_buf, true);
                 uint32_t wvalue = (uint32_t)expr_result.value;
+                /* Opus 5.6 audit (v3.0.1): 'DC.W 70000' was truncated to
+                 * $1170 with exit 0.  A constant must fit -32768..65535. */
+                if (gen->pass == 2 && dir == DIR_DW && expr_result.is_resolved &&
+                    !expr_result.is_relocatable && !expr_result.is_external &&
+                    !expr_result.ext_in_expr &&
+                    (expr_result.value > 65535 || expr_result.value < -32768)) {
+                    codegen_error(gen, line->line_number,
+                                  "DC.W value %d does not fit a 16-bit word (-32768..65535)",
+                                  (int)expr_result.value);
+                    gen->fatal_errors++;
+                }
 
                 /* Relocate ONLY a lone relocatable/external symbol (size 2), so a
                  * 16-bit dispatch-table pointer — e.g. an FST's `cmd_tbl DC.W create`

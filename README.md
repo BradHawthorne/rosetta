@@ -1,4 +1,4 @@
-# Project Rosetta
+# Rosetta Toolchain
 
 [![CI](https://github.com/BradHawthorne/rosetta/actions/workflows/ci.yml/badge.svg)](https://github.com/BradHawthorne/rosetta/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/badge/version-3.0.1-blue.svg)](https://github.com/BradHawthorne/rosetta/releases)
@@ -9,7 +9,7 @@
 
 **A cross-platform development toolchain and source recovery system for the Apple II family**
 
-Project Rosetta is a development toolchain for the Apple IIgs (65816), Apple IIe/IIc (65C02), and Apple II/II+ (6502). It includes assembler, linker, disassembler, C and Pascal compilers, resource compiler, disk image tools, and a dedicated ROM explorer. It runs on Windows, macOS, and Linux.
+Rosetta Toolchain is a development toolchain for the Apple IIgs (65816), Apple IIe/IIc (65C02), and Apple II/II+ (6502). It includes assembler, linker, disassembler, C and Pascal compilers, resource compiler, disk image tools, and a dedicated ROM explorer. It runs on Windows, macOS, and Linux.
 
 **Shared foundation.** Multiple product trees (game engines, OS bring-up, hardware work, archaeology) consume this toolchain and the instrumented gssquared fork. Product sessions often drive enhancements here; public contracts stay general. See [`docs/SHARED_FOUNDATION.md`](docs/SHARED_FOUNDATION.md).
 
@@ -304,15 +304,13 @@ CIDAR runs the following analysis and transformation passes:
 
 ### Round-Trip Validation
 
-Byte-identical round-trip is CIDAR's design invariant, and it **holds on the 6502 path** —
-verified on 40 of 40 random binaries through the documented invocation. It **does not
-currently hold on the 65816 path**: without `--native` the emitter writes `MACHINE 65816`
-and no `LONGA`/`LONGI`, while asmiigs's `MACHINE` handler only selects the CPU and asmiigs
-starts native and 16-bit, so any immediate before the first REP/SEP re-assembles to
-different bytes with exit 0 from both tools (ledger **DSM-01**). The `--validate` gate that
-would catch this is itself dead — it reads NUMLEN where it means VERSION, so it rejects
-every OMF asmiigs produces and reports the rejection as a *skip* (**DSM-02**) — and no
-CTest exercises it. The ABM (Muse Software, 1980) test binary scores **5/5** on the quality dashboard:
+Byte-identical round-trip is CIDAR's design invariant. For 3.0.1 the 65816 OMF
+round trip holds: deasmiigs_roundtrip_65816, deasmiigs_linked_roundtrip and the
+related OMF round-trip tests reassemble to the original bytes. Raw (non-OMF) binaries
+previously rewrote low absolute addresses as if the image were an OMF segment: a
+program loaded at $6000 turned STA $0400 into a store to $6400, on 6502, 65C02
+and 65816. That rewrite is disabled for raw input, and deasmiigs_opus_raw_low_address
+checks disassembly and reassembly at load addresses $2000, $6000 and $8000. The ABM (Muse Software, 1980) test binary scores **5/5** on the quality dashboard:
 
 ```
 === Source Recovery Quality Report ===
@@ -372,7 +370,7 @@ The `scripts/` directory includes utility scripts:
 ## Additional Tools
 
 ### Unified Workflow (`rosetta`)
-Rosetta provides a single command-line tool to manage your projects:
+Rosetta Toolchain provides a single command-line tool to manage your projects:
 
 ```bash
 # Create a new project from template
@@ -381,8 +379,8 @@ rosetta new sys16 my_app
 # Build the project
 rosetta asm src/main.s -o build/main.omf
 
-# Run unit tests (using integrated simulator)
-rosetta test tests/test_math.s
+# Tests are run by CTest from the build directory (there is no rosetta test command)
+# ctest --output-on-failure
 
 # Launch in emulator (automatically packages disk image)
 rosetta run build/main.sys16
@@ -399,11 +397,9 @@ LSP implementation for IDE integration (VS Code, Neovim, etc.):
 
 The VS Code extension lives in `tools/vscode-rosetta/`.
 
-### Package Manager (`pkgiigs`)
-Manage shared macros and libraries:
-- `rosetta pkg init` creates a `rosetta.yaml` manifest
-- `rosetta pkg install [path]` installs local package exports
-- Registry + dependency fetching are planned
+### Package Manager
+There is no rosetta pkg command and no separate pkgiigs binary. Project
+templates are created with rosetta new.
 
 ### Integrated Simulator & Testing
 The `lib65816` library includes a headless CPU simulator:
@@ -420,7 +416,7 @@ Python/PySide6 GUI for Apple IIgs ROM archaeology (~74,500 lines, ~1,260 tests):
 - **AI-assisted annotation** — connect to a local Ollama LLM for per-instruction annotations with accept/edit/reject review workflow. Chunks at function boundaries, uses 21 toolbox API reference docs as context
 - **ROM comparison** — component-aware side-by-side diffing with match percentages, IPS/BPS patch export
 - **Toolbox documentation** — 21 API reference files (Memory Manager, QuickDraw, Event Manager, Window Manager, etc.) with architecture diagrams and stack frame layouts
-- **Rosetta integration** — import listing files, validate assembled source against ROM binary, round-trip verification
+- **Rosetta Toolchain integration** — import listing files, validate assembled source against ROM binary, round-trip verification
 
 ### Disk Tools (`diskiigs`)
 Built-in ProDOS disk image support:
@@ -614,15 +610,14 @@ rosetta run build/main.sys16
 - `--validate` - Round-trip validation (disassemble + reassemble + compare)
 
 ### Helper Tools
-- **rosetta**: `rosetta [new|build|run|test] ...`
-- **testiigs**: `testiigs tests/*.s`
+- **rosetta**: `rosetta [new|asm|link|rez|disasm|cc|pc|disk|run|lsp] ...`
+- **CTest**: tests are registered in the build and run with `ctest`
 - **runiigs**: `rosetta run build/app.sys16`
 - **lspiigs**: `rosetta lsp` or `lspiigs`
-- **pkgiigs**: `rosetta pkg init` / `rosetta pkg install [path]`
 
 ## Configuration
 
-Rosetta resolves tool paths via `rosetta.toml` in the repo root. See
+Rosetta Toolchain resolves tool paths via `rosetta.toml` in the repo root. See
 `rosetta.toml.example` and [docs/REFERENCE.md](docs/REFERENCE.md)
 for precedence and cache behavior.
 
@@ -655,7 +650,7 @@ MIT License — see [LICENSE](LICENSE). Copyright (c) 2026 Brad Hawthorne <brad@
 
 ORCA is a trademark of its owner (Byte Works). Apple, APW (Apple Programmer's
 Workshop), and MPW (Macintosh Programmer's Workshop) are trademarks of Apple Inc.
-Rosetta is an independent implementation compatible with ORCA, MPW IIGS, and APW
+Rosetta Toolchain is an independent implementation compatible with ORCA, MPW IIGS, and APW
 syntax. It is not affiliated with or endorsed by Byte Works or Apple.
 
 See [`NOTICE.md`](NOTICE.md) and [`docs/legal/ORCA_MPW_APW_IP_AUDIT.md`](docs/legal/ORCA_MPW_APW_IP_AUDIT.md) for the full provenance and IP audit.

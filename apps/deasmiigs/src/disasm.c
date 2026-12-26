@@ -6519,6 +6519,18 @@ static void format_operand(char *buf, size_t buf_size,
                            disasm_context_t *ctx,
                            mnemonic_t mnemonic) {
     uint32_t target = 0;
+
+    /* Opus 5.6 audit (v3.0.1): a raw binary is not an OMF segment.  Its
+     * operands are absolute addresses, but the emitter passed the whole image
+     * as one segment range [base, base+size), so an operand below the load
+     * address was read as a segment OFFSET: 'sta $0400' in a program loaded
+     * at $6000 was named after whatever sat at $6400 and reassembled to the
+     * wrong bytes.  With no range, names are looked up at the operand's own
+     * address. */
+    if (!ctx || !ctx->omf) {
+        seg_base = 0;
+        seg_end = 0;
+    }
     char hw_name_buf[32];  /* Buffer for enhanced hardware symbol lookup */
     bool equate_mode = (ctx && ctx->options.emit_equates);
 

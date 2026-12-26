@@ -373,6 +373,23 @@ def main() -> int:
                 internal_broken += 1
     notes.append(f"broken relative links outside the public-facing set: {internal_broken}")
 
+    # Opus 5.6 audit (v3.0.1): apps/romiigs/assembled_serial.s (a disassembly of
+    # Apple IIgs firmware) and apps/rosetta-cli/src/main.c.pre_unicode_bak were
+    # tracked although .gitignore named an old path.  Refuse backup files and
+    # that disassembly by name, wherever they sit.
+    banned = []
+    for rel in files:
+        low = rel.lower()
+        base = low.rsplit("/", 1)[-1]
+        if base == "assembled_serial.s" or low.endswith(".bak") or ".bak." in base \
+                or low.endswith(".pre_unicode_bak") or base.endswith("~") \
+                or low.endswith(".orig"):
+            banned.append(rel)
+    if banned:
+        bad("no firmware disassembly or backup files are tracked", ", ".join(banned[:8]))
+    else:
+        ok(f"no firmware disassembly or backup files are tracked ({len(files)} listed)")
+
     print()
     for n in notes:
         print("  NOTE  " + n)

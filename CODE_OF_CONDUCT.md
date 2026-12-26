@@ -2,7 +2,7 @@
 
 ## This project is built with agentic AI
 
-Rosetta is developed primarily by AI coding assistants under the direction of its owner. This approach was chosen early and is an established part of the project.
+Rosetta Toolchain is developed primarily by AI coding assistants under the direction of its owner. This approach was chosen early and is an established part of the project.
 
 Our goal is a working cross-platform assembler, linker, disassembler and source-recovery toolchain for the Apple II, IIe/IIc and IIgs. We disclose how the project is developed so contributors know what to expect and can focus their efforts on improving it. General debate over whether AI should be used is outside this repository's scope.
 
@@ -10,7 +10,7 @@ Our goal is a working cross-platform assembler, linker, disassembler and source-
 
 The project's largest gap is expert human review. We welcome people who understand the relevant subsystems and can examine the code, question its assumptions, and identify what the tests have missed.
 
-Changes must be validated before acceptance: on the host, where the logic can be tested independently by the unit and regression tests (including Rosetta's built-in 65816 simulator, `runiigs`); by byte-for-byte comparison against reference toolchains where licensed references are available; on Apple II / IIgs emulators (such as GSSquared) within what they model; and on real Apple II / IIgs hardware whenever hardware-dependent behavior or boot and load claims are affected.
+Changes must be validated before acceptance: on the host, where the logic can be tested independently by the unit and regression tests (including Rosetta Toolchain's built-in 65816 simulator, `runiigs`); by byte-for-byte comparison against reference toolchains where licensed references are available; on Apple II / IIgs emulators (such as GSSquared) within what they model; and on real Apple II / IIgs hardware whenever hardware-dependent behavior or boot and load claims are affected.
 
 ### How changes are validated
 

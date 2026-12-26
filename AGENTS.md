@@ -2,13 +2,13 @@
 
 Guidance for contributors and coding agents working in this repository.
 
-Rosetta is a cross-platform development toolchain and source-recovery system for the Apple IIgs (65816), Apple IIe/IIc (65C02) and Apple II/II+ (6502). It is MIT licensed. The current version is **3.0.1**.
+Rosetta Toolchain is a cross-platform development toolchain and source-recovery system for the Apple IIgs (65816), Apple IIe/IIc (65C02) and Apple II/II+ (6502). It is MIT licensed. The current version is **3.0.1**.
 
-The toolchain has **13 command-line tools** and **4 shared libraries**. The documented test inventory is **967 CTest registrations**, including the two optional Python suites.
+The toolchain has **13 command-line tools** and **4 shared libraries**. The documented test inventory is **972 CTest registrations**, including the two optional Python suites.
 
-967 registered | 958 distinct commands | 2 optional Python suites
+972 registered | 963 distinct commands | 2 optional Python suites
 
-Linux configures 963 of those registrations. The other four are the two optional Python suites and two Windows-only platform tests. Some registered tests skip with a declared reason when an optional licensed input or the private oracle checkout is absent. A skip is not a pass.
+Linux configures 968 of those registrations. The other four are the two optional Python suites and two Windows-only platform tests. Some registered tests skip with a declared reason when an optional licensed input or the private oracle checkout is absent. A skip is not a pass.
 
 ## Build and test
 
@@ -44,10 +44,10 @@ Compiler warnings must stay at zero. Check a clean build log with `scripts/check
 
 ## Clean-room rule
 
-Rosetta is compatible with ORCA, MPW IIGS and APW syntax. Compatibility means it accepts and produces the documented syntax and formats. It does not mean the repository contains those products' source, comments or manual text.
+Rosetta Toolchain is compatible with ORCA, MPW IIGS and APW syntax. Compatibility means it accepts and produces the documented syntax and formats. It does not mean the repository contains those products' source, comments or manual text.
 
 - Do not paste source, comments, manuals or header text from Byte Works ORCA, Apple APW, Apple MPW IIGS, or Apple firmware and GS/OS sources.
-- Write compatibility behaviour from observed behaviour, published syntax documentation, and Rosetta's own tests.
+- Write compatibility behaviour from observed behaviour, published syntax documentation, and Rosetta Toolchain's own tests.
 - Do not add Apple or Byte Works reference material, binaries or extracted symbol dumps to this repository.
 - Record provenance in [NOTICE.md](NOTICE.md). The compatibility audit is [docs/legal/ORCA_MPW_APW_IP_AUDIT.md](docs/legal/ORCA_MPW_APW_IP_AUDIT.md).
 

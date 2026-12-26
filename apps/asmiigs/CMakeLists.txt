@@ -2552,3 +2552,12 @@ add_test(NAME asmiigs_macro_if_utf8_ne
             ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_macro_if_utf8_ne.py
             --asmiigs $<TARGET_FILE:asmiigs>)
 set_tests_properties(asmiigs_macro_if_utf8_ne PROPERTIES LABELS "asmiigs;mpw-compat;regression")
+
+# Opus 5.6 audit (v3.0.1): out-of-range DC values and operands are diagnosed.
+add_test(NAME asmiigs_opus_value_ranges
+    COMMAND ${ROSETTA_TEST_WRAP} ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_opus_ranges.py
+            --asmiigs $<TARGET_FILE:asmiigs>
+            --reziigs $<TARGET_FILE:reziigs>)
+set_tests_properties(asmiigs_opus_value_ranges PROPERTIES
+    LABELS "asmiigs;reziigs;regression" TIMEOUT 120)

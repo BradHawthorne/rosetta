@@ -772,7 +772,6 @@ int codegen_relax_branches_phase1(codegen_t *gen) {
             /* @-local relaxation: rebuild the scoped symtab name
              * `_s<seg>_l<outer_id>_@foo` from the outer_label_id captured at the
              * branch site.  Instrumented to compare against pass-2's resolution
-             * (ASM_RELAX_LOCALS_DBG dumps each @-site).  The ASM_RELAX_LOCALS=0
              * switch that turned it off was removed by ASM-184. */
             uint32_t target_val = 0;
             uint16_t target_seg = seg;   /* ASM-243 */
@@ -2692,8 +2691,17 @@ static void codegen_warn_implicit_import(codegen_t *gen, int line_number) {
  * 'ORG $FFF0; BRL $0002'), so it is always reachable.  Returns true when the
  * branch must be refused; the caller reports the error on the final pass. */
 static bool cg_rel_target_crosses_bank(uint32_t logical_pc, uint32_t target) {
-    uint32_t target_bank = (target >> 16) & 0xFFu;
+    uint32_t target_bank;
     uint32_t pc_bank = (logical_pc >> 16) & 0xFFu;
+    /* A negative expression value (for example the deassembler's
+     * 'per *-6019', which evaluates below address 0) arrives sign-extended
+     * above $7FFFFFFF.  It names no bank, so it keeps its old encoding. */
+    if (target > 0x7FFFFFFFu) return false;
+    /* Bits above the 24-bit address are not part of the program bank.
+     * Monitor.aii 'BRA MONZ2' evaluates to $01000041, whose low 24 bits are
+     * $000041, a 16-bit address inside the current bank. */
+    target &= 0xFFFFFFu;
+    target_bank = (target >> 16) & 0xFFu;
     if (target <= 0xFFFFu) return false;
     /* A negative expression value (for example the deassembler's
      * 'per *-6019', which evaluates below address 0) arrives sign-extended
@@ -4437,6 +4445,49 @@ emit_normal:
     /* Validate instruction for target CPU */
     if (!codegen_validate_cpu(gen, info->opcode, line->line_number)) {
         return -1;
+    }
+
+    /* Opus 5.6 audit (v3.0.1): values that do not fit the operand field were
+     * truncated silently, even with --strict-symbols --warn-mode.
+     *   LDA $123,S   stack-relative is one byte (0..$FF)
+     *   STX $12345   STX/LDX/LDY/CPX/CPY/STZ have no long addressing mode
+     * Only resolved, non-relocatable, non-external constants are checked; a
+     * relocatable value is range-checked by the linker.  A 16-bit field also
+     * accepts a negative constant in -32768..-1 (its two's complement). */
+    if (gen->pass == 2 && expr_result.is_resolved && !expr_result.is_relocatable &&
+        !expr_result.is_external && !expr_result.ext_in_expr) {
+        if ((mode == AM_STACK_RELATIVE || mode == AM_SR_INDIRECT_Y) && value > 0xFF) {
+            codegen_error(gen, line->line_number,
+                          "%s stack-relative operand $%X does not fit the one-byte field (0-$FF)",
+                          lib65816_mnemonic_str(mnemonic), value);
+            gen->fatal_errors++;
+            return -1;
+        }
+        if ((mode == AM_ABSOLUTE || mode == AM_ABSOLUTE_X || mode == AM_ABSOLUTE_Y ||
+             mode == AM_ABSOLUTE_INDIRECT || mode == AM_ABSOLUTE_INDIRECT_LONG ||
+             mode == AM_ABSOLUTE_X_INDIRECT) &&
+            value > 0xFFFF && value < 0xFFFF8000u) {
+            /* LDX/LDY/STX/STY/STZ/CPX/CPY have no long addressing mode, so a
+             * 24-bit constant cannot mean anything but a mistake: error.
+             * Other instructions do have long forms, and existing sources use
+             * a 24-bit constant in a forced 16-bit field as a bank-relative
+             * address ('pea #<$01A600', 'jsr |far'), and tests require those
+             * to assemble without a warning, so they are left alone. */
+            /* '|' / '!' (and ABSADDR) explicitly select the 16-bit absolute
+             * field, so a banked symbol such as GS/OS 'ldx |q6l+$60' or
+             * 'stz |OS_Kind' keeps its previous low-16-bit encoding. */
+            if (!line->operand.force_abs && !gen->force_absolute &&
+                (mnemonic == I_LDX || mnemonic == I_LDY || mnemonic == I_STX ||
+                 mnemonic == I_STY || mnemonic == I_STZ || mnemonic == I_CPX ||
+                 mnemonic == I_CPY)) {
+                codegen_error(gen, line->line_number,
+                              "%s operand $%X does not fit the 16-bit absolute field (0-$FFFF)",
+                              lib65816_mnemonic_str(mnemonic), value);
+                gen->fatal_errors++;
+                return -1;
+            }
+            /* No diagnostic for the others: see above. */
+        }
     }
 
     /* Encode instruction */

@@ -145,7 +145,8 @@ static void print_usage(void) {
  * explicit conversion the format now comes from the final extension of the
  * basename only, compared case-insensitively. */
 static disk_format_t format_for_path(const char *path) {
-    if (path && path_has_ext(basename_from_path(path), "2mg")) return DISK_FMT_2MG;
+    if (path && (path_has_ext(basename_from_path(path), "2mg") ||
+                 path_has_ext(basename_from_path(path), "2img"))) return DISK_FMT_2MG;
     return DISK_FMT_PO;
 }
 
@@ -2422,6 +2423,39 @@ static bool take_bootable_flag(int *argc, char *argv[]) {
     return want;
 }
 
+
+/* Opus 5.6 audit (v3.0.1): 'create d.po 800K' used atoi() and made 800
+ * blocks.  A plain integer is still a block count; a K or M suffix (case
+ * insensitive, optional trailing B) is a size in units of 1024 / 1048576
+ * bytes, converted to 512-byte blocks and rounded up. */
+static bool parse_block_count(const char *s, uint32_t *out) {
+    if (!s || !*s) return false;
+    char *end = NULL;
+    errno = 0;
+    unsigned long v = strtoul(s, &end, 10);
+    if (end == s || errno == ERANGE) return false;
+    unsigned long mult = 0;
+    if (*end == '\0') {
+        mult = 0;
+    } else {
+        char u = (char)toupper((unsigned char)end[0]);
+        if (u == 'K') mult = 1024;
+        else if (u == 'M') mult = 1024UL * 1024UL;
+        else return false;
+        end++;
+        if (*end == 'B' || *end == 'b') end++;
+        if (*end != '\0') return false;
+    }
+    if (mult) {
+        if (v > 0xFFFFFFFFUL / mult) return false;
+        unsigned long bytes = v * mult;
+        v = (bytes + 511) / 512;
+    }
+    if (v > 0xFFFFFFFFUL) return false;
+    *out = (uint32_t)v;
+    return true;
+}
+
 static int cmd_create(int argc, char *argv[]) {
     bool bootable = take_bootable_flag(&argc, argv);
     if (argc < 3) {
@@ -2431,7 +2465,10 @@ static int cmd_create(int argc, char *argv[]) {
     const char *path = argv[2];
     uint32_t blocks = 1600;
     const char *volume = "ROSETTA";
-    if (argc > 3) blocks = (uint32_t)atoi(argv[3]);
+    if (argc > 3 && !parse_block_count(argv[3], &blocks)) {
+        fprintf(stderr, "Invalid size '%s' (blocks, or a size such as 800K or 32M)\n", argv[3]);
+        return 1;
+    }
     if (argc > 4) volume = argv[4];
 
     disk_image_t *disk = libdisk_create(blocks, volume);
@@ -2467,7 +2504,10 @@ static int cmd_format(int argc, char *argv[]) {
     const char *path = argv[2];
     uint32_t blocks = 1600;
     const char *volume = "ROSETTA";
-    if (argc > 3) blocks = (uint32_t)atoi(argv[3]);
+    if (argc > 3 && !parse_block_count(argv[3], &blocks)) {
+        fprintf(stderr, "Invalid size '%s' (blocks, or a size such as 800K or 32M)\n", argv[3]);
+        return 1;
+    }
     if (argc > 4) volume = argv[4];
 
     disk_image_t *disk = libdisk_create(blocks, volume);
@@ -2538,13 +2578,17 @@ static int cmd_make(int argc, char *argv[]) {
         return 1;
     }
 
+    int make_failed = 0;
     for (int i = 3; i < argc; i++) {
         const char *file_path = argv[i];
 
         uint8_t *data = NULL;
         size_t size = 0;
         if (read_file(file_path, &data, &size) < 0) {
+            /* Opus 5.6 audit (v3.0.1): a missing input was skipped and make
+             * still wrote the disk and exited 0. */
             fprintf(stderr, "Cannot open %s\n", file_path);
+            make_failed = 1;
             continue;
         }
 
@@ -2552,6 +2596,7 @@ static int cmd_make(int argc, char *argv[]) {
         uint8_t ftype = infer_prodos_type(file_path, data, size);
         if (libdisk_add_file(disk, name, data, size, ftype, 0x0000) < 0) {
             fprintf(stderr, "Failed to add %s to disk\n", name);
+            make_failed = 1;
         } else {
             printf("Added %s (type $%02X)\n", name, ftype);
         }
@@ -2564,7 +2609,7 @@ static int cmd_make(int argc, char *argv[]) {
         return 1;
     }
     libdisk_free(disk);
-    return 0;
+    return make_failed ? 1 : 0;
 }
 
 static int cmd_convert(int argc, char *argv[]) {
@@ -2591,7 +2636,7 @@ static int cmd_convert(int argc, char *argv[]) {
     }
 
     disk_image_t *disk = libdisk_load(input);
-    if (disk) {
+    if (disk && libdisk_is_prodos(disk)) {
         if (save_disk(disk, output) < 0) {
             fprintf(stderr, "Failed to save disk\n");
             libdisk_free(disk);
@@ -2600,6 +2645,11 @@ static int cmd_convert(int argc, char *argv[]) {
         libdisk_free(disk);
         return 0;
     }
+    /* Opus 5.6 audit (v3.0.1): libdisk_load() also accepts a DOS 3.3 sector
+     * image (it only reorders sectors), so plain 'convert' copied the raw DOS
+     * bytes into the .po and exited 0.  A loaded image that is not a ProDOS
+     * volume falls through to the DOS 3.3 / 3.2 converters below. */
+    if (disk) libdisk_free(disk);
 
     disk_payload_t payload = {0};
     if (!load_disk_payload(input, &payload)) {
@@ -5019,6 +5069,8 @@ struct dos33_convert_ctx {
     disk_image_t *out_disk;
     const struct dos33_map *map;
     int failed;
+    char used[256][16];
+    size_t used_count;
 };
 
 static const int dos33_order[16] = {0,7,14,6,13,5,12,4,11,3,10,2,9,1,8,15};
@@ -5334,22 +5386,61 @@ static int dos33_map_load(const char *path, struct dos33_map *map) {
     return 0;
 }
 
-static void dos33_build_naps_name(const char *base, uint8_t type, uint16_t aux,
-                                  char *out, size_t out_size, bool limit15) {
-    if (!out || out_size == 0) return;
-    if (!base) base = "FILE";
 
-    char temp[64];
-    strncpy(temp, base, sizeof(temp) - 1);
-    temp[sizeof(temp) - 1] = '\0';
 
-    size_t len = strlen(temp);
-    if (limit15) {
-        size_t max_base = 15;
-        if (max_base > 7) max_base -= 7;
-        if (len > max_base) len = max_base;
+/* Opus 5.6 audit (v3.0.1): DOS 3.x -> ProDOS conversion used to append a
+ * NAPS-style "#TTAAAA" suffix, producing names such as HELLO#060800 that
+ * ProDOS cannot store (and that libdisk rejects).  The ProDOS name is now the
+ * DOS name made legal: upper case, letters/digits/'.' only (anything else
+ * becomes '.'), starting with a letter, at most 15 characters.  The DOS type
+ * and load address go into the ProDOS file_type and aux_type fields, which
+ * the caller already sets.  A name that collides with an earlier one gets a
+ * ".n" suffix. */
+static int dos_prodos_name(struct dos33_convert_ctx *c, const char *base,
+                           char *out, size_t out_size) {
+    char name[16];
+    size_t n = 0;
+    for (const unsigned char *p = (const unsigned char *)base; *p && n < 15; p++) {
+        unsigned char ch = *p;
+        if (ch >= 'a' && ch <= 'z') ch = (unsigned char)(ch - 'a' + 'A');
+        if (!((ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '.')) ch = '.';
+        name[n++] = (char)ch;
     }
-    snprintf(out, out_size, "%.*s#%02X%04X", (int)len, temp, type, aux);
+    name[n] = '\0';
+    if (n == 0) snprintf(name, sizeof(name), "FILE");
+    else if (!(name[0] >= 'A' && name[0] <= 'Z')) {
+        if (n < 15) {
+            memmove(name + 1, name, n + 1);
+            n++;
+        } else {
+            name[14] = '\0';
+            n = 14;
+        }
+        name[0] = 'A';
+    }
+    char candidate[16];
+    snprintf(candidate, sizeof(candidate), "%s", name);
+    for (unsigned suffix = 1; suffix < 1000; suffix++) {
+        bool clash = false;
+        for (size_t i = 0; i < c->used_count; i++) {
+            if (strcmp(c->used[i], candidate) == 0) { clash = true; break; }
+        }
+        if (!clash) {
+            if (c->used_count < 256) {
+                snprintf(c->used[c->used_count++], 16, "%s", candidate);
+            }
+            snprintf(out, out_size, "%s", candidate);
+            return 0;
+        }
+        char tail[8];
+        snprintf(tail, sizeof(tail), ".%u", suffix);
+        size_t tl = strlen(tail);
+        size_t keep = strlen(name);
+        if (keep + tl > 15) keep = 15 - tl;
+        snprintf(candidate, sizeof(candidate), "%.*s%s", (int)keep, name, tail);
+    }
+    fprintf(stderr, "DOS convert: cannot make a unique ProDOS name for '%s'\n", base);
+    return -1;
 }
 
 static int dos33_convert_cb(const struct dos33_entry *entry, void *vctx) {
@@ -5386,8 +5477,12 @@ static int dos33_convert_cb(const struct dos33_entry *entry, void *vctx) {
         safe_base[sizeof(safe_base) - 1] = '\0';
     }
 
-    char out_name[96];
-    dos33_build_naps_name(safe_base, prodos_type, aux, out_name, sizeof(out_name), true);
+    char out_name[16];
+    if (dos_prodos_name(c, safe_base, out_name, sizeof(out_name)) < 0) {
+        free(file_data);
+        c->failed = 1;
+        return 1;
+    }
 
     int res = libdisk_add_file(c->out_disk, out_name, file_data, file_size, prodos_type, aux);
     free(file_data);
@@ -5432,8 +5527,12 @@ static int dos32_convert_cb(const struct dos33_entry *entry, void *vctx) {
         safe_base[sizeof(safe_base) - 1] = '\0';
     }
 
-    char out_name[96];
-    dos33_build_naps_name(safe_base, prodos_type, aux, out_name, sizeof(out_name), true);
+    char out_name[16];
+    if (dos_prodos_name(c, safe_base, out_name, sizeof(out_name)) < 0) {
+        free(file_data);
+        c->failed = 1;
+        return 1;
+    }
 
     int res = libdisk_add_file(c->out_disk, out_name, file_data, file_size, prodos_type, aux);
     free(file_data);

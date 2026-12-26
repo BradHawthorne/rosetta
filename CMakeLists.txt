@@ -10547,3 +10547,29 @@ message(STATUS "  reziigs   - Resource compiler")
 message(STATUS "  cciigs    - C89 cross-compiler")
 message(STATUS "  pciigs    - Pascal cross-compiler")
 message(STATUS "")
+
+# Opus 5.6 audit (v3.0.1): shift result types, char parameters, parser recovery.
+if(Python3_Interpreter_FOUND)
+    add_test(NAME cciigs_opus_audit
+        COMMAND ${ROSETTA_TEST_WRAP} ${Python3_EXECUTABLE}
+                ${CMAKE_SOURCE_DIR}/apps/cciigs/tests/test_opus_cciigs.py
+                --cc $<TARGET_FILE:cciigs>
+                --as $<TARGET_FILE:asmiigs>
+                --ln $<TARGET_FILE:linkiigs>
+                --sim $<TARGET_FILE:sim_runner>
+                --rt ${CMAKE_BINARY_DIR}/stdlib/rt.omf)
+    set_tests_properties(cciigs_opus_audit PROPERTIES
+        SKIP_RETURN_CODE 77
+        LABELS "cciigs;regression" TIMEOUT 180)
+endif()
+
+# Opus 5.6 audit (v3.0.1): --incremental hashes input contents.
+if(Python3_Interpreter_FOUND)
+    add_test(NAME linkiigs_opus_incremental_content
+        COMMAND ${ROSETTA_TEST_WRAP} ${Python3_EXECUTABLE}
+                ${CMAKE_SOURCE_DIR}/apps/linkiigs/tests/test_opus_incremental.py
+                --linkiigs $<TARGET_FILE:linkiigs>
+                --asmiigs $<TARGET_FILE:asmiigs>)
+    set_tests_properties(linkiigs_opus_incremental_content PROPERTIES
+        LABELS "linkiigs;regression" TIMEOUT 120)
+endif()

@@ -2916,10 +2916,36 @@ static void emit_expression(sema_ctx_t *ctx, const cc_ast_t *node) {
             cg_type_t lt = lt_type ? cc_to_cg_type(lt_type) : CG_TYPE_WORD;
             cg_type_t rt = rt_type ? cc_to_cg_type(rt_type) : CG_TYPE_WORD;
             cg_type_t optype = common_cg_type(lt, rt);
+            /* Opus 5.6 audit (v3.0.1): a shift is performed in the promoted
+             * type of its left operand (ISO C 6.5.7).  Taking the common type
+             * made '-10 >> 2UL' an unsigned 32-bit logical shift. */
+            bool is_shift = (node->op == TOK_LSHIFT || node->op == TOK_RSHIFT) &&
+                            lt_type && cc_type_is_integer(lt_type);
+            cg_type_t shift_lt = lt;
+            if (is_shift) {
+                cc_type_t *pl = cc_type_promote(lt_type);
+                optype = pl ? cc_to_cg_type(pl) : lt;
+                if (optype == CG_TYPE_BYTE || optype == CG_TYPE_UBYTE)
+                    optype = (optype == CG_TYPE_BYTE) ? CG_TYPE_WORD : CG_TYPE_UWORD;
+            }
             emit_expression(ctx, node->left);
-            if (lt != optype) cg_emit_convert(ctx->builder, lt, optype);
+            if (is_shift) {
+                if (shift_lt != optype) cg_emit_convert(ctx->builder, shift_lt, optype);
+            } else if (lt != optype) {
+                cg_emit_convert(ctx->builder, lt, optype);
+            }
             emit_expression(ctx, node->right);
-            if (rt != optype) cg_emit_convert(ctx->builder, rt, optype);
+            if (is_shift) {
+                /* The count is converted to the operation width: a word shift
+                 * pops a word count, a long shift a long count. */
+                cg_type_t want = (optype == CG_TYPE_LONG || optype == CG_TYPE_ULONG ||
+                                  optype == CG_TYPE_POINTER) ? CG_TYPE_LONG : CG_TYPE_WORD;
+                if (optype == CG_TYPE_LLONG || optype == CG_TYPE_ULLONG) want = optype;
+                if (rt != want && !cg_type_is_float(rt))
+                    cg_emit_convert(ctx->builder, rt, want);
+            } else if (rt != optype) {
+                cg_emit_convert(ctx->builder, rt, optype);
+            }
             pcode_t pc = binop_pcode(node->op, optype);
             if (pc == PC_EQU || pc == PC_NEQ || pc == PC_LES ||
                 pc == PC_GRT || pc == PC_LEQ || pc == PC_GEQ) {

@@ -1,4 +1,4 @@
-# Rosetta Roadmap
+# Rosetta Toolchain Roadmap
 
 **Document Version**: 2.1.0
 **Created**: December 2025
@@ -8,7 +8,7 @@
 
 > This roadmap records the plan as it stood on 2026-07-14. It is retained for its
 > reasoning and its decision history, not as a description of the present. Its own closing
-> line already admits it "represents the vision for Rosetta v2.x development", and several
+> line already admits it "represents the vision for Rosetta Toolchain v2.x development", and several
 > of its currency notes have since been falsified — including the claim at the
 > *Deferred/Won't-do* entry that `testiigs` and `pkgiigs` "ship as `rosetta` sub-commands",
 > which is not true in either direction (they are not executables and there are no such
@@ -28,7 +28,7 @@ Public-prep. Toolchain baseline complete (13 CLI tools + 4 libraries); owned too
 
 ## Strategic direction
 
-Rosetta's development follows an empirical, validation-driven methodology.
+Rosetta Toolchain's development follows an empirical, validation-driven methodology.
 Rebuilt modules are held to byte-or-process-identical output against the
 original binaries; any intentional divergence must carry a documented evidence
 chain (original-is-buggy, fix-works-forward, fix-doesn't-break-backward, value
@@ -170,12 +170,12 @@ Use `docs/STATUS.md` for current state.
 
 ## Executive Summary
 
-This document outlines a roadmap to extend Rosetta from an MPW-compatible cross-assembler into a complete Apple IIGS development toolchain. The recommendations are based on:
+This document outlines a roadmap to extend Rosetta Toolchain from an MPW-compatible cross-assembler into a complete Apple IIGS development toolchain. The recommendations are based on:
 
 1. Comparative analysis with existing tools (Merlin32, cc65, ORCA/M, Calypsi, WDC)
 2. Modern development workflow expectations
 3. Apple IIGS ecosystem-specific requirements
-4. Current Rosetta architecture assessment
+4. Current Rosetta Toolchain architecture assessment
 
 **Goal**: A useful toolchain for Apple IIGS development, source preservation, and ROM analysis.
 
@@ -255,7 +255,7 @@ full CTest suite green (201/201 serial).
 
 ### Tool Comparison Matrix
 
-| Feature | Rosetta 2.3 | Merlin32 | cc65/ca65 | ORCA/M | Calypsi |
+| Feature | Rosetta Toolchain 2.3 | Merlin32 | cc65/ca65 | ORCA/M | Calypsi |
 |---------|------------|----------|-----------|--------|---------|
 | **Syntax** | MPW/ORCA-M-compatible | Merlin | ca65 | MPW | Custom |
 | **Cross-platform** | Yes | Yes | Yes | No | Yes |
@@ -272,7 +272,7 @@ full CTest suite green (201/201 serial).
 
 ### Competitive Positioning
 
-**Rosetta's Unique Value Propositions:**
+**Rosetta Toolchain's Unique Value Propositions:**
 
 1. **Only cross-platform MPW-compatible assembler** - Essential for historical source
 2. **Only toolchain with integrated decompiler** - Round-trip development
@@ -446,7 +446,7 @@ jobs:
 
 #### Overview
 
-IIGS applications require resources for UI elements, icons, version info, etc. No cross-platform resource compiler exists. Rosetta should fill this gap.
+IIGS applications require resources for UI elements, icons, version info, etc. No cross-platform resource compiler exists. Rosetta Toolchain should fill this gap.
 
 #### Rez Language Subset
 
@@ -638,7 +638,7 @@ static const EmulatorConfig EMULATORS[] = {
 
 #### Disk Image Creation
 
-For seamless testing, Rosetta should create bootable disk images:
+For seamless testing, Rosetta Toolchain should create bootable disk images:
 
 ```c
 /* disk.h */
@@ -1225,7 +1225,7 @@ FP_2PI          equ $0006487E       ; 6.28318...
 
 ## Tier 3: Advanced Features
 
-These features would further enhance Rosetta's capabilities.
+These features would further enhance Rosetta Toolchain's capabilities.
 
 ### 3.1 Language Server Protocol (LSP)
 
@@ -1853,7 +1853,7 @@ jobs:
 #### Features
 
 - Browser-based editor with syntax highlighting
-- Assemble and link in browser (WASM build of Rosetta)
+- Assemble and link in browser (WASM build of Rosetta Toolchain)
 - Run in JavaScript IIGS emulator
 - Share code via URL
 - Example library
@@ -2145,7 +2145,7 @@ RestoreRegs
 |--------|-----------------|
 | GitHub stars | 200+ |
 | Monthly downloads | 500+ |
-| Active projects using Rosetta | 20+ |
+| Active projects using Rosetta Toolchain | 20+ |
 | Community packages | 10+ |
 | Documentation pages | 50+ |
 
@@ -2173,7 +2173,7 @@ RestoreRegs
 
 ### Appendix A: Competitive Feature Matrix (Detailed)
 
-| Feature | Rosetta 2.3 | Rosetta+Plan | Merlin32 | cc65 | ORCA/M |
+| Feature | Rosetta Toolchain 2.3 | Rosetta Toolchain+Plan | Merlin32 | cc65 | ORCA/M |
 |---------|--------------|--------------|----------|------|--------|
 | MPW Syntax | ✅ | ✅ | ❌ | ❌ | ✅ |
 | Merlin Syntax | ❌ | ❌ | ✅ | ❌ | ❌ |
@@ -2196,7 +2196,7 @@ RestoreRegs
 
 ### Appendix B: Unified Compiler Backend (cciigs/pciigs)
 
-The Rosetta toolchain includes high-level language compilers that share a unified backend:
+The Rosetta Toolchain includes high-level language compilers that share a unified backend:
 
 | Compiler | Language | Status |
 |----------|----------|--------|
@@ -2242,10 +2242,10 @@ The unified backend was implemented independently. Its architecture was informed
 by studying the *published* ORCA compiler design — the three-stage CGI -> Gen ->
 Native code-generator structure that the ORCA-C and ORCA-Pascal compilers describe
 — rather than by reusing any ORCA code. Where ORCA writes OMF object files
-directly, Rosetta emits assembly text for asmiigs (`asm_emit`). The Pascal-specific
+directly, Rosetta Toolchain emits assembly text for asmiigs (`asm_emit`). The Pascal-specific
 opcodes (sets, ranges, nested procedures) follow the same published shape. **No
 ORCA source was copied or ported.** ORCA is a trademark of its respective owner;
-Rosetta is neither derived from nor affiliated with it.
+Rosetta Toolchain is neither derived from nor affiliated with it.
 
 #### Documentation
 
@@ -2261,13 +2261,13 @@ cmake --build . --target cciigs
 
 ### Appendix C: OMF v2.1 Reference
 
-Rosetta implements Apple's Object Module Format v2.1 end to end: `linkiigs` emits OMF v2.1
+Rosetta Toolchain implements Apple's Object Module Format v2.1 end to end: `linkiigs` emits OMF v2.1
 load files (segments, relocation dictionary, ExpressLoad), and `dumpiigs` is a record-level
 OMF dumper for inspection. The format codec lives in
 [`libs/lib65816/src/omf.c`](libs/lib65816/src/omf.c) (file I/O) and
 [`libs/lib65816/src/omf_records.c`](libs/lib65816/src/omf_records.c) (record-level codec),
 with public headers `lib65816_omf.h` / `lib65816_omf_records.h`. See the
-[Rosetta Reference](docs/REFERENCE.md) and [Architecture](docs/design/ARCHITECTURE.md) for
+[Rosetta Toolchain Reference](docs/REFERENCE.md) and [Architecture](docs/design/ARCHITECTURE.md) for
 the segment and relocation model.
 
 ### Appendix D: Rez Language Subset
@@ -2298,4 +2298,4 @@ a disassembly opcode table is specified in
 
 ---
 
-*This roadmap represents the vision for Rosetta v2.x development. Priorities and timelines may be adjusted based on community feedback and contributor availability.*
+*This roadmap represents the vision for Rosetta Toolchain v2.x development. Priorities and timelines may be adjusted based on community feedback and contributor availability.*

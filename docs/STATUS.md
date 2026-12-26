@@ -1,4 +1,4 @@
-# Rosetta Status
+# Rosetta Toolchain Status
 
 This is the canonical project status document. It reflects the repository state
 and test results as of the date in the snapshot below. When this file and the
@@ -6,7 +6,7 @@ source tree disagree, re-measure and correct this file — it must not drift.
 
 ## Strategic direction
 
-Rosetta is a cross-platform 65816 / Apple IIgs toolchain: an assembler, linker,
+Rosetta Toolchain is a cross-platform 65816 / Apple IIgs toolchain: an assembler, linker,
 C and Pascal compiler front-ends, a disassembler / source-recovery engine
 (CIDAR), a resource compiler, disk-image tools, a language server, and a ROM
 explorer. Development is organized around a single discipline: keep the toolchain
@@ -55,12 +55,10 @@ where an owned golden backs them.
 - **Toolset:** 13 command-line tools + 4 shared libraries (see the matrix below).
 - **Pipeline:** full C / Pascal → `.s` → `.omf` → linked S16 executable, exercised
   end-to-end by the compiler suites (integer, float, and fixed-point programs) **at the
-  default `-O0`**. `-O1` and `-O2` currently miscompile universally (**CG-02**).
-- **CIDAR:** byte-identical round-trip holds on the **6502 path** — 40 of 40 random
-  binaries verified through the documented invocation — and **does not hold on the 65816
-  path**, where six independent defects each turn a correct binary into different bytes
-  with exit 0 (**DSM-01**). The `--validate` gate that would catch them rejects every OMF
-  asmiigs produces and reports the rejection as a skip (**DSM-02**); no CTest exercises it.
+  default `-O0`**. `-O1` and `-O2` are covered by the value harness, which runs every C case again at `-O2` and requires the same values (**CG-02** is closed).
+- **CIDAR:** the **65816 OMF** round trip holds in 3.0.1 (`deasmiigs_roundtrip_65816` and
+  `deasmiigs_linked_roundtrip`). Raw binaries no longer rewrite low absolute addresses as
+  segment offsets; `deasmiigs_opus_raw_low_address` covers 6502, 65C02 and 65816.
 
 > **A full-tree audit on 2026-08-28 produced 192 findings, 50 of them severity-1.** The
 > active remediation ledger is

@@ -83,7 +83,7 @@ reference/
 docs/reference/rom4/
 
 # Generated assembly output
-romiigs/assembled_serial.s
+apps/romiigs/assembled_serial.s
 
 # Test runtime output
 asmiigs/tests/integration/rt_out/

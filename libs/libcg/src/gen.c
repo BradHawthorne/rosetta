@@ -6522,7 +6522,22 @@ static void gen_function_stack(cg_emitter_t *e, const gen_func_record_t *func,
              * garbage instead of the param. */
             cg_emit_comment(e, "load param at offset %d", n->q);
             int base = func->local_size + 4 + n->q;
-            if (cg_type_is_word_sized(n->optype)) {
+            if (n->optype == CG_TYPE_BYTE || n->optype == CG_TYPE_UBYTE) {
+                /* Opus 5.6 audit (v3.0.1): a char parameter occupies a word
+                 * slot, but a store to it writes only the low byte, so the
+                 * high byte keeps whatever the caller passed.  Loading the
+                 * word (PEI) after 'c &= 0x7F' pushed $FF41 instead of $0041.
+                 * Read the byte and widen it as the parameter's type says. */
+                emit_local_load_byte(e, base);
+                if (n->optype == CG_TYPE_BYTE) {
+                    cg_emit_immediate(e, "CMP", 0x0080);
+                { int sx = cg_lbl_id++;
+                  cg_emit_bcc_over(e, sx);
+                  cg_emit_immediate(e, "ORA", 0xFF00);
+                  cg_emit_lbl(e, "SX", sx); }
+                }
+                cg_emit_implied(e, "PHA");
+            } else if (cg_type_is_word_sized(n->optype)) {
                 emit_push_local_word(e, base);
             } else if (cg_type_is_float(n->optype)) {
                 /* A float parameter is loaded at its own width: the extended

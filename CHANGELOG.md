@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Project Rosetta will be documented in this file.
+All notable changes to Rosetta Toolchain will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -8,8 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [3.0.1] - 2026-12-25
 
 A correctness and data-integrity release.  It fixes the five defects reported
-by an external audit of the published 3.0.0 (d2f6d9a) and adds permanent
-regression tests for each of them.
+by the Astra audit of the published 3.0.0 (d2f6d9a), and the defects reported
+by the Opus 5.6 audit of the same release, and adds permanent regression tests
+for them.
 
 ### Fixed
 
@@ -64,6 +65,56 @@ regression tests for each of them.
   same in-memory change, which is saved as one transaction; a directory whose
   key block holds no subdirectory header is refused without changes.
 
+- **Opus 5.6 (deasmiigs): raw binaries rewrote low absolute addresses.**
+  `format_operand` treated a raw image as an OMF segment, so a program loaded
+  at `$6000` disassembled `STA $0400` as a store to `$6400`. The segment range
+  is cleared when the input is not OMF, for 6502, 65C02 and 65816.
+- **Opus 5.6 (libdisk): saving a multi-partition image dropped the trailing
+  partitions.** Loading clamped the image to the first volume's block count,
+  and the save wrote only that much. The full backing image is kept and
+  written back.
+- **Opus 5.6 (diskiigs): the `.2img` extension was not recognised for new
+  images.** `2img` is now accepted case-insensitively beside `2mg`, so
+  `game.2img` is written as a 2IMG container.
+- **Opus 5.6 (diskiigs): DOS 3.3 and DOS 3.2 conversion produced names ProDOS
+  rejects, and plain `convert` copied a DOS image unchanged.** Converted files
+  get valid ProDOS names (1 to 15 characters) and keep their DOS file type and
+  auxiliary type in the ProDOS metadata. Plain `convert` converts a DOS 3.3 or
+  DOS 3.2 image to ProDOS instead of copying the raw sectors.
+- **Opus 5.6 (cciigs): a shift took the type of its count.** `x >> n` and
+  `x << n` now have the promoted type of the left operand, so `-10 >> 2UL`
+  stays negative.
+- **Opus 5.6 (cciigs): a `char` parameter could keep a stale high byte.**
+  After `c &= 0x7F`, passing `c` from a function that uses the stack generator
+  could pass `$FF41` instead of `$0041`. Byte parameters are loaded as bytes
+  and sign-extended when the parameter is signed.
+- **Opus 5.6 (asmiigs, reziigs): values that do not fit were truncated
+  silently.** `DC.W 70000`, `DC.B` outside -128..255, `LDA $123,S` and
+  `STX $12345` are errors. Signed 16-bit values such as `DC.W -1` stay valid,
+  and `PEA`/`JSR` forms that legitimately name a 24-bit constant in a 16-bit
+  field are unchanged. `reziigs` reports an out-of-range scalar and a missing
+  required field instead of truncating or zero-filling it.
+- **Opus 5.6 (linkiigs): `--incremental` could keep old output.** An object
+  rebuilt within the same second at the same size was treated as unchanged.
+  The incremental signature now includes an FNV-1a 64-bit hash of each input's
+  contents.
+- **Opus 5.6 (diskiigs): `make` exited 0 when an input file was missing**,
+  `create d.po 800K` treated `800K` as 800 blocks, and locked ProDOS files
+  could be deleted or renamed. A missing input is an error. A `K` or `M`
+  suffix is a byte size (`800K` is 1600 blocks); a plain integer is still a
+  block count. Delete and rename refuse a file whose destroy or rename access
+  bit is clear.
+- **Opus 5.6 (cciigs): `unsigned short(unsigned` crashed and
+  `n(struct{return` did not terminate.** Both now report a syntax error and
+  exit.
+- **Opus 5.6 (repository): a disassembly of Apple IIgs serial firmware and a
+  backup copy of the wrapper source were tracked.**
+  `apps/romiigs/assembled_serial.s` and
+  `apps/rosetta-cli/src/main.c.pre_unicode_bak` are removed from the tree, the
+  ignore rule names the current path, and `check_public_hygiene.py` rejects
+  those names if they are tracked again. `check_package.py` removes cache
+  files written by its smoke run and fails if any remain under the prefix.
+
 ### Tests
 
 - `diskiigs_audit_integrity`: negative cases for ROS-001 (delete, recursive
@@ -80,6 +131,24 @@ regression tests for each of them.
   boundaries, forward-referenced EQUs and labels, relaxation on and off,
   `--no-branch-expand`, and flat binary and OMF output.
 
+- `deasmiigs_opus_raw_low_address`: raw-binary disassembly and reassembly at
+  load addresses `$2000`, `$6000` and `$8000` for 6502, 65C02 and 65816,
+  including `LDA $0200` and `STA $0400`.
+- `diskiigs_opus_audit`: a two-partition image keeps its size and the second
+  partition byte-for-byte after a directory is added to the first; `.2img`
+  output keeps the 2IMG header; `dos33-convert`, `dos32-convert` and
+  `convert` produce valid ProDOS names and preserve contents and types;
+  `make` fails on a missing input; `K`/`M` size suffixes; locked files are
+  not deleted or renamed.
+- `asmiigs_opus_value_ranges`: out-of-range `DC.B`, `DC.W`, stack-relative
+  and index-register operands are rejected, and `DC.W -1` is accepted;
+  `reziigs` rejects out-of-range and missing required fields.
+- `linkiigs_opus_incremental_content`: an object rebuilt with the same size
+  and the same modification time is linked again.
+- `cciigs_opus_audit`: shift result types and `char` parameters under the
+  stack, accumulator and default generators, and the two malformed
+  declarations that previously crashed or hung.
+
 ## [3.0.0] - Unreleased (tag planned for 2026-12-25)
 
 The first **tagged** release.  The entry below dated 2026-07-15 described a
@@ -95,7 +164,7 @@ issues and the local oracle release gate are in
 - Full ORCA, MPW IIGS, and APW IP audit recorded in
   [`docs/legal/ORCA_MPW_APW_IP_AUDIT.md`](docs/legal/ORCA_MPW_APW_IP_AUDIT.md).
 - Replaced 704 verbatim/vendor-typo notes in `data/equates.tsv` with owned
-  Rosetta factual labels and regenerated `interfaces/owned/orca/`,
+  Rosetta Toolchain factual labels and regenerated `interfaces/owned/orca/`,
   `apps/cciigs/include/`, and `apps/pciigs/include/` (0 verbatim vendor
   comments >=18 chars remain in shipped compatibility layers).
 - Updated `scripts/gen_orca_compat.py` to discard vendor comments, omit raw
@@ -149,7 +218,7 @@ run has reached it), and the graphics/game macro libraries outside
 - `scripts/omf_load_records.py` checks that a load file holds only the records
   the System Loader takes, with a parser independent of liblink.
 - The Christmas 2026 showcase (`validation/xmas2026`): one bootable 800K GS/OS
-  disk built only with Rosetta -- the Finder with a custom icon and a floating
+  disk built only with Rosetta Toolchain -- the Finder with a custom icon and a floating
   Telemetry NDA, a 640-mode Telemetry Dashboard with resource-fork menus,
   QuickDraw II against a bare-metal blitter, a 320-mode demoscene in a user
   tool set (TOOL061), and Ensoniq DOC music.  It runs in GSSquared (ROM 3) and
@@ -271,7 +340,7 @@ check that runs everywhere.
 > now says what it was, a development baseline; the text below is unchanged.  The
 > first tagged release is the 3.0.0 entry above, which includes this work.
 
-**Project Rosetta's first public release**, marking the full-tree "v3"
+**Rosetta Toolchain's first public release**, marking the full-tree "v3"
 reorganization: the `apps/` + `libs/` layout, an owned interface layer
 (re-authored ORCA/toolbox facts) replacing any vendor SDK, 13 command-line tools
 + 4 shared libraries, `dumpiigs` / `fesextract` added, and a 126/126 (serial)
