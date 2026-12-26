@@ -1431,17 +1431,24 @@ int libdisk_save(disk_image_t *disk, const char *path, disk_format_t fmt) {
     /* A process file-size limit (RLIMIT_FSIZE) or a full disk makes write()
      * fail, but exceeding RLIMIT_FSIZE also raises SIGXFSZ, whose default
      * action kills the process before the temporary file can be removed.
-     * Block SIGXFSZ for this thread while the image is written, unless the
-     * caller installed its own handler, and drop the signal we caused. */
-    bool xfsz_blocked = false;
-    sigset_t xfsz_set, xfsz_prev;
+     * Ignore SIGXFSZ while the image is written, unless the caller installed
+     * its own handler, and restore the previous disposition afterwards.
+     * With SIGXFSZ ignored, write()/fflush()/fclose() simply fail with EFBIG
+     * and no signal is left pending.  This is plain POSIX and works on both
+     * Linux and macOS (macOS has no sigtimedwait(), which the earlier
+     * block-and-drain approach relied on). */
+    bool xfsz_ignored = false;
+    struct sigaction xfsz_prev;
     {
         struct sigaction sa;
         if (sigaction(SIGXFSZ, NULL, &sa) == 0 && sa.sa_handler == SIG_DFL) {
-            sigemptyset(&xfsz_set);
-            sigaddset(&xfsz_set, SIGXFSZ);
-            if (pthread_sigmask(SIG_BLOCK, &xfsz_set, &xfsz_prev) == 0) {
-                xfsz_blocked = !sigismember(&xfsz_prev, SIGXFSZ);
+            struct sigaction ign;
+            memset(&ign, 0, sizeof(ign));
+            ign.sa_handler = SIG_IGN;
+            sigemptyset(&ign.sa_mask);
+            ign.sa_flags = 0;
+            if (sigaction(SIGXFSZ, &ign, &xfsz_prev) == 0) {
+                xfsz_ignored = true;
             }
         }
     }
@@ -1576,10 +1583,8 @@ int libdisk_save(disk_image_t *disk, const char *path, disk_format_t fmt) {
         remove(tmp_path);
         free(tmp_path);
 #ifndef _WIN32
-        if (xfsz_blocked) {
-            struct timespec zero = {0, 0};
-            while (sigtimedwait(&xfsz_set, NULL, &zero) >= 0) { }
-            pthread_sigmask(SIG_SETMASK, &xfsz_prev, NULL);
+        if (xfsz_ignored) {
+            (void)sigaction(SIGXFSZ, &xfsz_prev, NULL);
         }
 #endif
         return -1;
@@ -1590,20 +1595,16 @@ int libdisk_save(disk_image_t *disk, const char *path, disk_format_t fmt) {
         remove(tmp_path);
         free(tmp_path);
 #ifndef _WIN32
-        if (xfsz_blocked) {
-            struct timespec zero = {0, 0};
-            while (sigtimedwait(&xfsz_set, NULL, &zero) >= 0) { }
-            pthread_sigmask(SIG_SETMASK, &xfsz_prev, NULL);
+        if (xfsz_ignored) {
+            (void)sigaction(SIGXFSZ, &xfsz_prev, NULL);
         }
 #endif
         return -1;
     }
     free(tmp_path);
 #ifndef _WIN32
-    if (xfsz_blocked) {
-        struct timespec zero = {0, 0};
-        while (sigtimedwait(&xfsz_set, NULL, &zero) >= 0) { }
-        pthread_sigmask(SIG_SETMASK, &xfsz_prev, NULL);
+    if (xfsz_ignored) {
+        (void)sigaction(SIGXFSZ, &xfsz_prev, NULL);
     }
 #endif
     return 0;
