@@ -82,7 +82,7 @@ Dated measurement log, newest first. The table above is the 3.0.0 summary; older
   and which are experimental, the known issues and the local oracle release gate are in
   [`docs/RELEASE_3.0.md`](docs/RELEASE_3.0.md); first steps in
   [`docs/guides/QUICKSTART.md`](docs/guides/QUICKSTART.md). Linux Release CTest: 961
-  registered, 961 passed, 32 skipped with declared reasons (licensed corpora absent).
+  registered, 961 passed, 35 skipped with declared reasons (licensed corpora and the private oracle checkout absent).
   Local oracle release gate (GS/OS 6.0.1 source and ORCA libraries present): 14 of 14
   required gates passed, including `deasmiigs_linked_roundtrip` (DSM-140 fixed). The
   2026-11-20 bullet below is kept as measured then; its two failures are fixed.

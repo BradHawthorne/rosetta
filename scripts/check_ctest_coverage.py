@@ -84,8 +84,25 @@ DECLARED_SKIPS = {
          "synthetic differing-byte and re-bless controls, then a skip until "
          "a re-measured budget exists.  Historical byte budgets are not copied."),
     "byte_diff_ad35driver":
-        ("FIRMWARE_SRC_ROOT",
+        ("FIRMWARE_SRC_ROOT, or the private oracle checkout (ROSETTA_ORACLE_DIR)",
          "byte comparison against a golden this toolchain produced"),
+    # Clean-slate public tree: the Apple reference files under
+    # validation/references/ are kept in a private oracle checkout.  These
+    # three gates stay registered and scripts/oracle_gate.py exits 77 when
+    # neither that checkout (ROSETTA_ORACLE_DIR) nor validation/references/
+    # is present.  With the references present they run and must pass.
+    "linkiigs_regression_minimal":
+        ("the private oracle checkout (ROSETTA_ORACLE_DIR)",
+         "linked-OMF bytes of the minimal linker fixture compared with the "
+         "captured reference"),
+    "byte_diff_atalk_port7":
+        ("the private oracle checkout (ROSETTA_ORACLE_DIR)",
+         "loaded-memory image identity of Port7 against the Apple-built "
+         "reference"),
+    "byte_diff_serial":
+        ("the private oracle checkout (ROSETTA_ORACLE_DIR)",
+         "SERIAL driver image compared with Apple's shipped serial.bin slice, "
+         "within the MAX_DIFFS ratchet"),
     "gssquared_coverage_mapping":
         ("a runnable GSSquared-fork (ROSETTA_EMULATOR_GSSQUARED)",
          "actual independently relocated CPU execution, bound coverage and overlay controls"),

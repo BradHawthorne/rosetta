@@ -276,7 +276,7 @@ jobs:
               echo "### Oracle gates NOT run"
               echo ""
               echo "This job is green only because it was skipped: the licensed GS/OS 6.0.1 and ORCA AInclude trees are not on this runner."
-              echo "The corpus and round-trip gates are run locally against those trees and recorded in docs/internal/HANDOFF.md."
+              echo "The corpus and round-trip gates are run locally against those trees and recorded in the private development repository."
             } >> "$GITHUB_STEP_SUMMARY"
           fi
 

@@ -46,9 +46,9 @@ the tree and in history, plus internal documents and local machine paths.
 | Compliance and IP | 7 | 10 | The four class (d) oracle paths are absent from the tree and from the new history. Maintainer-only agent files are absent. Local machine paths were removed from tracked files. |
 
 Total: 23/30 on the polished private tree, 28/30 on this clean-slate public
-tree. The remaining points are owner actions outside the tree: GitHub
-description, topics, wiki and projects settings, and the decision to replace
-the private remote history. Those are not done by this repository.
+tree. The GitHub description, topics, and wiki and projects settings were
+applied afterwards (see the metadata table below). The remaining points are
+the final visibility flip and the `v3.0.0` tag.
 
 ## Checks
 
@@ -63,21 +63,31 @@ the private remote history. Those are not done by this repository.
   still copies only the install tree, the top-level license and notice files,
   and `interfaces/`.
 
-## GitHub metadata still waiting on the owner
+## GitHub metadata
 
-Read-only state observed on 2026-12-25, before any publish step:
+State observed on 2026-12-25, after the clean-slate history replaced `main`
+and the metadata was applied:
 
 | Item | Current |
 |---|---|
-| Visibility | PRIVATE |
-| Description | empty |
-| Topics | none |
+| Visibility | PRIVATE (held until the final flip to public) |
+| Description | Cross-platform assembler, linker, disassembler and source-recovery toolchain for the Apple II, IIe/IIc and IIgs. |
+| Topics | `6502`, `65816`, `apple-ii`, `apple-iigs`, `assembler`, `disassembler`, `linker`, `mpw`, `orca`, `retrocomputing` |
 | License detected by GitHub | MIT |
-| Wiki | enabled |
-| Projects | enabled |
-| Default branch | main |
-| `ranches | `main` only |
+| Wiki | disabled |
+| Projects | disabled |
+| Default branch | `main` |
+| Branches | `main` only |
 | Releases | none |
 | Tags | none |
 
-No push, force-push, tag, or GitHub settings change is part of this audit.
+## CI on the clean-slate root commit
+
+CI run 51886487651 on `8afc0b53` built and ran every test with 0 failures on
+Ubuntu, macOS and Windows, but the coverage assertion failed on each of those
+jobs: `linkiigs_regression_minimal`, `byte_diff_atalk_port7` and
+`byte_diff_serial` skipped with exit 77 because the private oracle is absent,
+and those three skips were not yet listed in `DECLARED_SKIPS`
+(`byte_diff_ad35driver` was already listed). The fix declares the three skips
+with their reason. No test was disabled and no ratchet was lowered; the skip
+count on a checkout without the oracle is 35, all declared.

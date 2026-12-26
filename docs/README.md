@@ -35,7 +35,6 @@ These fill gaps the audit found — behaviour that was specified nowhere:
 | **3.0.0 release: production vs experimental, known issues, release gate** | [RELEASE_3.0.md](RELEASE_3.0.md) |
 | Quick start (install, first program, disk image) | [guides/QUICKSTART.md](guides/QUICKSTART.md) |
 | `legal/` | Provenance and IP audits ([ORCA / MPW IIGS / APW IP audit](legal/ORCA_MPW_APW_IP_AUDIT.md), [public release audit](legal/PUBLIC_RELEASE_AUDIT.md)). |
-| **Active remediation ledger (2026-08-28)** | AUDIT_2026-08-28_LEDGER.md |
 | Expression language & precedence | [reference/EXPRESSIONS.md](reference/EXPRESSIONS.md) |
 | Environment variables (incl. byte-affecting) | [reference/ENVIRONMENT.md](reference/ENVIRONMENT.md) |
 | Runtime calling contract | [design/RUNTIME_ABI.md](design/RUNTIME_ABI.md) |
@@ -43,7 +42,6 @@ These fill gaps the audit found — behaviour that was specified nowhere:
 | ROM address/symbol lookup | [rom/](rom/) |
 | Hardware registers | [hardware/](hardware/) |
 | How-to guides | [guides/](guides/) |
-| Historical remediation ledger | AUDIT_REMEDIATION.md |
 | Assembler / linker / tool CLI reference | [REFERENCE.md](REFERENCE.md) |
 | Reassembly pipeline, end to end | [REASSEMBLY_PIPELINE.md](REASSEMBLY_PIPELINE.md) |
 | Contributor guide (repo layout, conventions) | [AGENTS.md](AGENTS.md) |

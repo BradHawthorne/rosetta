@@ -1,83 +1,66 @@
-# Contributor Covenant Code of Conduct
+# Code of conduct
 
-## Our Pledge
+## This project is built with agentic AI
 
-We as members, contributors, and leaders pledge to make participation in our community a harassment-free experience for everyone, regardless of age, body size, visible or invisible disability, ethnicity, sex characteristics, gender identity and expression, level of experience, education, socio-economic status, nationality, personal appearance, race, caste, color, religion, or sexual identity and orientation.
+Rosetta is developed primarily by AI coding assistants under the direction of its owner. This approach was chosen early and is an established part of the project.
 
-We pledge to act and interact in ways that contribute to an open, welcoming, diverse, inclusive, and healthy community.
+Our goal is a working cross-platform assembler, linker, disassembler and source-recovery toolchain for the Apple II, IIe/IIc and IIgs. We disclose how the project is developed so contributors know what to expect and can focus their efforts on improving it. General debate over whether AI should be used is outside this repository's scope.
 
-## Our Standards
+## What we need from contributors
 
-Examples of behavior that contributes to a positive environment for our community include:
+The project's largest gap is expert human review. We welcome people who understand the relevant subsystems and can examine the code, question its assumptions, and identify what the tests have missed.
 
-* Demonstrating empathy and kindness toward other people
-* Being respectful of differing opinions, viewpoints, and experiences
-* Giving and gracefully accepting constructive feedback
-* Accepting responsibility and apologizing to those affected by our mistakes, and learning from the experience
-* Focusing on what is best not just for us as individuals, but for the overall community
+Changes must be validated before acceptance: on the host, where the logic can be tested independently by the unit and regression tests (including Rosetta's built-in 65816 simulator, `runiigs`); by byte-for-byte comparison against reference toolchains where licensed references are available; on Apple II / IIgs emulators (such as GSSquared) within what they model; and on real Apple II / IIgs hardware whenever hardware-dependent behavior or boot and load claims are affected.
 
-Examples of unacceptable behavior include:
+### How changes are validated
 
-* The use of sexualized language or imagery, and sexual attention or advances of any kind
-* Trolling, insulting or derogatory comments, and personal or political attacks
-* Public or private harassment
-* Publishing others' private information, such as a physical or email address, without their explicit permission
-* Other conduct which could reasonably be considered inappropriate in a professional setting
+1. **Prediction first.** Before running a test, record the expected outcome and the result that would disprove the claim being tested. These criteria remain part of the record.
+2. **A meaningful baseline.** For a bug fix, first run the reproducer without the fix and demonstrate the failure. Repeat that negative control whenever the test harness changes. For new features and optimizations, establish a baseline and explicit acceptance criteria. Tests that pass both before and after remain useful as regression checks.
+3. **Before and after.** Run the same test against the toolchain without the change and with it. Emulator comparisons use one test per boot, and emulator results are limited to the hardware the emulator actually models.
+4. **The exact version that ships.** Test the patch or source revision intended for merge or release on its intended base. Record the revision, configuration, and tested artifact. Released binaries must match the tested artifacts byte for byte. Changes after validation require the affected checks to be repeated.
+5. **Adversarial review.** Changes to code generation, object and load-file formats, and release candidates receive a separate review, kept apart from the implementation work, that attempts to break the code and challenge its supporting claims. Findings are addressed, and affected tests are repeated. This review may itself use AI; the record must identify how it was performed.
+6. **Measured hardware claims.** Support hardware claims with measurements from real Apple II / IIgs hardware. Otherwise, label them as hypotheses and identify the measurement needed to resolve them.
+7. **A safe way back.** Before each hardware test, document how to restore a known-good disk image, and record its checksum. End the test by restoring that image and verifying its checksum.
+8. **Preserved evidence.** Keep predictions, logs, and results unchanged. Add corrections as dated notes rather than rewriting the original record.
 
-## Enforcement Responsibilities
+Tests establish behavior under the conditions exercised. Expert review can uncover missing cases, faulty assumptions, unnecessary complexity, and better designs.
 
-Community leaders are responsible for clarifying and enforcing our standards of acceptable behavior and will take appropriate and fair corrective action in response to any behavior that they deem inappropriate, threatening, offensive, or harmful.
+Useful contributions include:
 
-Community leaders have the right and responsibility to remove, edit, or reject comments, commits, code, wiki edits, issues, and other contributions that are not aligned to this Code of Conduct, and will communicate reasons for moderation decisions when appropriate.
+- identifying incorrect, unclear, or unnecessarily complicated code and explaining the problem;
+- submitting fixes, tests, or documentation corrections;
+- identifying claims whose supporting evidence is insufficient.
 
-## Scope
+A clear defect report is valuable on its own. You do not need to provide replacement code to raise a technical concern.
 
-This Code of Conduct applies within all community spaces, and also applies when an individual is officially representing the community in public spaces. Examples of representing our community include using an official e-mail address, posting via an official social media account, or acting as an appointed representative at an online or offline event.
+Human review and contributions are welcome throughout the project. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Enforcement
+## Critics are welcome
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the community leaders responsible for enforcement at [brad@aii.gs](mailto:brad@aii.gs). All complaints will be reviewed and investigated promptly and fairly.
+Even the strongest critics of AI-written code are welcome here, provided they follow this code of conduct and work toward the same goal: a viable Apple II / IIgs development toolchain.
 
-All community leaders are obligated to respect the privacy and security of the reporter of any incident.
+Specific criticism helps us improve. Better implementations are welcome regardless of who or what wrote the existing code. Improvements may include lower memory use, faster execution, smaller code, corrected behavior, broader test coverage, or clearer design.
 
-## Enforcement Guidelines
+Contributions are evaluated under the same validation standards. Support performance claims with measurements, correctness claims with evidence, and maintainability claims with a clear technical explanation. A human contribution that measurably improves on AI-written code replaces it: that is how critics can reduce the project's reliance on AI.
 
-Community leaders will follow these Community Impact Guidelines in determining the consequences for any action they deem in violation of this Code of Conduct:
+## Not a soapbox
 
-### 1. Correction
+This repository is not a soapbox for opinion or politics. The only considerations of merit are substance: building, testing, documenting, and improving a viable Apple II / IIgs development toolchain. General arguments about AI, political debates, and personal disputes are outside its scope.
 
-**Community Impact**: Use of inappropriate language or other behavior deemed unprofessional or unwelcome in the community.
+Comments whose sole purpose is to object to the use of AI will be closed or moderated. Specific technical criticism of AI-written code is encouraged.
 
-**Consequence**: A private, written warning from community leaders, providing clarity around the nature of the violation and an explanation of why the behavior was inappropriate. A public apology may be requested.
+## How we work together
 
-### 2. Warning
+- Ground technical discussion in code, measurements, evidence, and clear reasoning.
+- Make criticism specific. Identify the file, line, test, behavior, or claim at issue and explain the concern. Suggest a remedy where you can.
+- Explain defects rather than applying labels such as "AI slop." A label alone gives contributors nothing they can investigate or fix.
+- Be patient with questions and differing levels of experience.
+- Do not harass, insult, or personally attack others.
 
-**Community Impact**: A violation through a single incident or series of actions.
+Maintainers decide what is on topic and how these rules are applied. They may close discussions or pull requests, remove comments, or restrict participation when necessary. These are project moderation decisions and do not require continued debate.
 
-**Consequence**: A warning with consequences for continued behavior. No interaction with the people involved, including unsolicited interaction with those enforcing the Code of Conduct, for a specified period of time. This includes avoiding interactions in community spaces as well as external channels like social media. Violating these terms may lead to a temporary or permanent ban.
+Repeating a closed argument elsewhere without new technical evidence may be treated as a continuation of the same discussion. New evidence about a technical issue remains welcome.
 
-### 3. Temporary Ban
+## Contact
 
-**Community Impact**: A serious violation of community standards, including sustained inappropriate behavior.
-
-**Consequence**: A temporary ban from any sort of interaction or public communication with the community for a specified period of time. No public or private interaction with the people involved, including unsolicited interaction with those enforcing the Code of Conduct, is allowed during this period. Violating these terms may lead to a permanent ban.
-
-### 4. Permanent Ban
-
-**Community Impact**: Demonstrating a pattern of violation of community standards, including sustained inappropriate behavior, harassment of an individual, or aggression toward or disparagement of classes of individuals.
-
-**Consequence**: A permanent ban from any sort of public interaction within the community.
-
-## Attribution
-
-This Code of Conduct is adapted from the [Contributor Covenant][homepage], version 2.1, available at [https://www.contributor-covenant.org/version/2/1/code_of_conduct.html][v2.1].
-
-Community Impact Guidelines were inspired by [Mozilla's code of conduct enforcement ladder][Mozilla CoC].
-
-For answers to common questions about this code of conduct, see the FAQ at [https://www.contributor-covenant.org/faq][FAQ]. Translations are available at [https://www.contributor-covenant.org/translations][translations].
-
-[homepage]: https://www.contributor-covenant.org
-[v2.1]: https://www.contributor-covenant.org/version/2/1/code_of_conduct.html
-[Mozilla CoC]: https://github.com/mozilla/diversity
-[FAQ]: https://www.contributor-covenant.org/faq
-[translations]: https://www.contributor-covenant.org/translations
+Raise conduct concerns with the project owner, Brad Hawthorne, at [brad@aii.gs](mailto:brad@aii.gs).

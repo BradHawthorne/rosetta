@@ -68,8 +68,6 @@ Which kind of regression does this look like?
 - [ ] **Logic regression** — same function, different side effects / error codes / register state
 - [ ] **Not sure** (that's fine; we'll classify during triage)
 
-See `docs/design/CLOSED_LOOP_METHODOLOGY.md` §Leg 7 for definitions.
-
 ## Anything else
 
 <!-- License considerations for the software, notes on environment, other context -->
