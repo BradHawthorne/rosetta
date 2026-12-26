@@ -38,7 +38,7 @@ jobs:
         include:
           # Windows x64 (MSVC)
           - name: windows-x64
-            os: windows-latest
+            os: windows-2022
             compiler: msvc
             generator: "Visual Studio 17 2022"
             arch: x64
@@ -111,22 +111,22 @@ jobs:
         run: python scripts/check_package.py --prefix dist
 
       - name: Create archive (Windows)
-        if: matrix.os == 'windows-latest'
+        if: runner.os == 'Windows'
         run: Compress-Archive -Path dist\* -DestinationPath rosetta-${{ matrix.name }}.zip
 
       - name: Create archive (Unix)
-        if: matrix.os != 'windows-latest'
+        if: runner.os != 'Windows'
         run: tar -czvf rosetta-${{ matrix.name }}.tar.gz -C dist .
 
       - name: Upload artifact (Windows)
-        if: matrix.os == 'windows-latest'
+        if: runner.os == 'Windows'
         uses: actions/upload-artifact@v7
         with:
           name: rosetta-${{ matrix.name }}
           path: rosetta-${{ matrix.name }}.zip
 
       - name: Upload artifact (Unix)
-        if: matrix.os != 'windows-latest'
+        if: runner.os != 'Windows'
         uses: actions/upload-artifact@v7
         with:
           name: rosetta-${{ matrix.name }}
