@@ -1,0 +1,1367 @@
+{
+  "bank_id": "FC",
+  "bank_name": "System Managers (Bank $FC)",
+  "description": "Apple IIGS ROM 03 Bank $FC - Memory Manager, SANE, Dialog, Font, Sound, ADB, and Scheduler. IDENTICAL to ROM 04.",
+  "address": "0xFC0000",
+  "size_bytes": 65536,
+  "components": [
+    {
+      "id": "MEMORY_MANAGER",
+      "name": "Memory Manager",
+      "tool_number": "0x02",
+      "address": "0xFC0000",
+      "size": 8192,
+      "color": "#E91E63",
+      "description": "Heap management, handle/pointer allocation, memory purging",
+      "source_files": [
+        "mm/mm.asm",
+        "mm/peeker.asm"
+      ],
+      "entry_points": [
+        {
+          "address": "0xE10200",
+          "name": "MM_DISPATCH",
+          "description": "Memory Manager dispatch vector"
+        }
+      ],
+      "functions": [
+        {
+          "number": "0x0102",
+          "name": "MMBootInit",
+          "description": "Boot initialization"
+        },
+        {
+          "number": "0x0202",
+          "name": "MMStartup",
+          "description": "Start Memory Manager"
+        },
+        {
+          "number": "0x0302",
+          "name": "MMShutDown",
+          "description": "Shut down Memory Manager"
+        },
+        {
+          "number": "0x0402",
+          "name": "MMVersion",
+          "description": "Get version number"
+        },
+        {
+          "number": "0x0502",
+          "name": "MMReset",
+          "description": "Reset Memory Manager"
+        },
+        {
+          "number": "0x0902",
+          "name": "NewHandle",
+          "description": "Allocate relocatable block"
+        },
+        {
+          "number": "0x0A02",
+          "name": "ReAllocHandle",
+          "description": "Reallocate handle"
+        },
+        {
+          "number": "0x0B02",
+          "name": "RestoreHandle",
+          "description": "Restore purged handle"
+        },
+        {
+          "number": "0x0C02",
+          "name": "AddToOOMQueue",
+          "description": "Add to out-of-memory queue"
+        },
+        {
+          "number": "0x0D02",
+          "name": "RemoveFromOOMQueue",
+          "description": "Remove from OOM queue"
+        },
+        {
+          "number": "0x1002",
+          "name": "DisposeHandle",
+          "description": "Dispose relocatable block"
+        },
+        {
+          "number": "0x1102",
+          "name": "DisposeAll",
+          "description": "Dispose all handles"
+        },
+        {
+          "number": "0x1202",
+          "name": "PurgeHandle",
+          "description": "Purge handle"
+        },
+        {
+          "number": "0x1302",
+          "name": "PurgeAll",
+          "description": "Purge all purgeable handles"
+        },
+        {
+          "number": "0x1802",
+          "name": "GetHandleSize",
+          "description": "Get handle size"
+        },
+        {
+          "number": "0x1902",
+          "name": "SetHandleSize",
+          "description": "Set handle size"
+        },
+        {
+          "number": "0x1A02",
+          "name": "FindHandle",
+          "description": "Find handle for pointer"
+        },
+        {
+          "number": "0x1B02",
+          "name": "FreeMem",
+          "description": "Get free memory size"
+        },
+        {
+          "number": "0x1C02",
+          "name": "MaxBlock",
+          "description": "Get largest block size"
+        },
+        {
+          "number": "0x1D02",
+          "name": "TotalMem",
+          "description": "Get total memory"
+        },
+        {
+          "number": "0x1E02",
+          "name": "CheckHandle",
+          "description": "Validate handle"
+        },
+        {
+          "number": "0x1F02",
+          "name": "CompactMem",
+          "description": "Compact memory"
+        },
+        {
+          "number": "0x2002",
+          "name": "HLock",
+          "description": "Lock handle"
+        },
+        {
+          "number": "0x2102",
+          "name": "HLockAll",
+          "description": "Lock all handles"
+        },
+        {
+          "number": "0x2202",
+          "name": "HUnlock",
+          "description": "Unlock handle"
+        },
+        {
+          "number": "0x2302",
+          "name": "HUnlockAll",
+          "description": "Unlock all handles"
+        },
+        {
+          "number": "0x2402",
+          "name": "SetPurge",
+          "description": "Set purge level"
+        },
+        {
+          "number": "0x2502",
+          "name": "SetPurgeAll",
+          "description": "Set purge level for all"
+        },
+        {
+          "number": "0x2802",
+          "name": "PtrToHand",
+          "description": "Pointer to handle"
+        },
+        {
+          "number": "0x2902",
+          "name": "HandToPtr",
+          "description": "Handle to pointer"
+        },
+        {
+          "number": "0x2A02",
+          "name": "HandToHand",
+          "description": "Duplicate handle"
+        },
+        {
+          "number": "0x2B02",
+          "name": "BlockMove",
+          "description": "Move memory block"
+        },
+        {
+          "number": "0x2E02",
+          "name": "SetHandleID",
+          "description": "Set handle owner ID"
+        },
+        {
+          "number": "0x2F02",
+          "name": "RealFreeMem",
+          "description": "Get real free memory"
+        }
+      ],
+      "doc_ref": "MM/MM.md"
+    },
+    {
+      "id": "SANE",
+      "name": "SANE (Standard Apple Numerics)",
+      "tool_number": "0x0A",
+      "address": "0xFC2000",
+      "size": 12288,
+      "color": "#9C27B0",
+      "description": "IEEE floating-point math, transcendental functions, decimal conversion",
+      "source_files": [
+        "sane/sane.asm",
+        "sane/elems.asm"
+      ],
+      "entry_points": [
+        {
+          "address": "0xE10A00",
+          "name": "SANE_DISPATCH",
+          "description": "SANE dispatch vector"
+        }
+      ],
+      "functions": [
+        {
+          "number": "0x010A",
+          "name": "SANEBootInit",
+          "description": "Boot initialization"
+        },
+        {
+          "number": "0x020A",
+          "name": "SANEStartup",
+          "description": "Start SANE"
+        },
+        {
+          "number": "0x030A",
+          "name": "SANEShutDown",
+          "description": "Shut down SANE"
+        },
+        {
+          "number": "0x040A",
+          "name": "SANEVersion",
+          "description": "Get version number"
+        },
+        {
+          "number": "0x050A",
+          "name": "SANEReset",
+          "description": "Reset SANE"
+        },
+        {
+          "number": "0x090A",
+          "name": "FPNum",
+          "description": "Floating-point operations"
+        },
+        {
+          "number": "0x0A0A",
+          "name": "DecStr",
+          "description": "Decimal string conversion"
+        },
+        {
+          "number": "0x0B0A",
+          "name": "Elems",
+          "description": "Transcendental functions"
+        }
+      ],
+      "doc_ref": "SANE/SANE.md"
+    },
+    {
+      "id": "LINEEDIT",
+      "name": "LineEdit",
+      "tool_number": "0x14",
+      "address": "0xFC5000",
+      "size": 4096,
+      "color": "#00BCD4",
+      "description": "Single-line text editing with clipboard support",
+      "source_files": [
+        "lineedit/le.asm",
+        "lineedit/LineEditProc.asm"
+      ],
+      "entry_points": [
+        {
+          "address": "0xE11400",
+          "name": "LE_DISPATCH",
+          "description": "LineEdit dispatch vector"
+        }
+      ],
+      "functions": [
+        {
+          "number": "0x0114",
+          "name": "LEBootInit",
+          "description": "Boot initialization"
+        },
+        {
+          "number": "0x0214",
+          "name": "LEStartup",
+          "description": "Start LineEdit"
+        },
+        {
+          "number": "0x0314",
+          "name": "LEShutDown",
+          "description": "Shut down LineEdit"
+        },
+        {
+          "number": "0x0414",
+          "name": "LEVersion",
+          "description": "Get version number"
+        },
+        {
+          "number": "0x0914",
+          "name": "LENew",
+          "description": "Create new edit record"
+        },
+        {
+          "number": "0x0A14",
+          "name": "LEDispose",
+          "description": "Dispose edit record"
+        },
+        {
+          "number": "0x0B14",
+          "name": "LESetText",
+          "description": "Set text content"
+        },
+        {
+          "number": "0x0C14",
+          "name": "LEGetText",
+          "description": "Get text content"
+        },
+        {
+          "number": "0x0D14",
+          "name": "LEGetTextLen",
+          "description": "Get text length"
+        },
+        {
+          "number": "0x0E14",
+          "name": "LEGetTextHand",
+          "description": "Get text handle"
+        },
+        {
+          "number": "0x0F14",
+          "name": "LEUpdate",
+          "description": "Update display"
+        },
+        {
+          "number": "0x1014",
+          "name": "LEActivate",
+          "description": "Activate edit record"
+        },
+        {
+          "number": "0x1114",
+          "name": "LEDeactivate",
+          "description": "Deactivate edit record"
+        },
+        {
+          "number": "0x1214",
+          "name": "LEClick",
+          "description": "Handle mouse click"
+        },
+        {
+          "number": "0x1314",
+          "name": "LEKey",
+          "description": "Handle key press"
+        },
+        {
+          "number": "0x1414",
+          "name": "LECut",
+          "description": "Cut selection"
+        },
+        {
+          "number": "0x1514",
+          "name": "LECopy",
+          "description": "Copy selection"
+        },
+        {
+          "number": "0x1614",
+          "name": "LEPaste",
+          "description": "Paste from clipboard"
+        },
+        {
+          "number": "0x1714",
+          "name": "LEDelete",
+          "description": "Delete selection"
+        },
+        {
+          "number": "0x1814",
+          "name": "LEInsert",
+          "description": "Insert text"
+        },
+        {
+          "number": "0x1914",
+          "name": "LESetSelect",
+          "description": "Set selection range"
+        },
+        {
+          "number": "0x1A14",
+          "name": "LESetJust",
+          "description": "Set justification"
+        },
+        {
+          "number": "0x1B14",
+          "name": "LEFromScrap",
+          "description": "Load from scrap"
+        },
+        {
+          "number": "0x1C14",
+          "name": "LEToScrap",
+          "description": "Save to scrap"
+        },
+        {
+          "number": "0x1D14",
+          "name": "LEIdle",
+          "description": "Handle idle time"
+        },
+        {
+          "number": "0x1E14",
+          "name": "LEScroll",
+          "description": "Scroll text"
+        },
+        {
+          "number": "0x1F14",
+          "name": "LETextBox",
+          "description": "Draw text in box"
+        }
+      ],
+      "doc_ref": "LINEEDIT/LineEdit.md"
+    },
+    {
+      "id": "DIALOG_MANAGER",
+      "name": "Dialog Manager",
+      "tool_number": "0x15",
+      "address": "0xFC6000",
+      "size": 8192,
+      "color": "#FF5722",
+      "description": "Modal and modeless dialog box management",
+      "source_files": [
+        "dialogmgr/dialog.asm"
+      ],
+      "entry_points": [
+        {
+          "address": "0xE11500",
+          "name": "DIALOG_DISPATCH",
+          "description": "Dialog Manager dispatch vector"
+        }
+      ],
+      "functions": [
+        {
+          "number": "0x0115",
+          "name": "DialogBootInit",
+          "description": "Boot initialization"
+        },
+        {
+          "number": "0x0215",
+          "name": "DialogStartup",
+          "description": "Start Dialog Manager"
+        },
+        {
+          "number": "0x0315",
+          "name": "DialogShutDown",
+          "description": "Shut down Dialog Manager"
+        },
+        {
+          "number": "0x0415",
+          "name": "DialogVersion",
+          "description": "Get version number"
+        },
+        {
+          "number": "0x0915",
+          "name": "ErrorSound",
+          "description": "Play error sound"
+        },
+        {
+          "number": "0x0A15",
+          "name": "GetNewModalDialog",
+          "description": "Create modal dialog from resource"
+        },
+        {
+          "number": "0x0B15",
+          "name": "NewModalDialog",
+          "description": "Create modal dialog"
+        },
+        {
+          "number": "0x0C15",
+          "name": "CloseDialog",
+          "description": "Close dialog"
+        },
+        {
+          "number": "0x0D15",
+          "name": "ModalDialog",
+          "description": "Run modal dialog loop"
+        },
+        {
+          "number": "0x0E15",
+          "name": "IsDialogEvent",
+          "description": "Check if event is for dialog"
+        },
+        {
+          "number": "0x0F15",
+          "name": "DialogSelect",
+          "description": "Handle dialog event"
+        },
+        {
+          "number": "0x1015",
+          "name": "DlgCut",
+          "description": "Cut from dialog"
+        },
+        {
+          "number": "0x1115",
+          "name": "DlgCopy",
+          "description": "Copy from dialog"
+        },
+        {
+          "number": "0x1215",
+          "name": "DlgPaste",
+          "description": "Paste to dialog"
+        },
+        {
+          "number": "0x1315",
+          "name": "DlgDelete",
+          "description": "Delete from dialog"
+        },
+        {
+          "number": "0x1415",
+          "name": "DrawDialog",
+          "description": "Draw dialog"
+        },
+        {
+          "number": "0x1515",
+          "name": "GetFirstDlogItem",
+          "description": "Get first item"
+        },
+        {
+          "number": "0x1615",
+          "name": "GetNextDlogItem",
+          "description": "Get next item"
+        },
+        {
+          "number": "0x1715",
+          "name": "FindDlogItem",
+          "description": "Find item at point"
+        },
+        {
+          "number": "0x1815",
+          "name": "GetDlogItemValue",
+          "description": "Get item value"
+        },
+        {
+          "number": "0x1915",
+          "name": "SetDlogItemValue",
+          "description": "Set item value"
+        },
+        {
+          "number": "0x1A15",
+          "name": "ToggleDlogCheckBox",
+          "description": "Toggle checkbox"
+        },
+        {
+          "number": "0x1B15",
+          "name": "SelectDlogRadioBtn",
+          "description": "Select radio button"
+        },
+        {
+          "number": "0x1C15",
+          "name": "GetDlogItemText",
+          "description": "Get item text"
+        },
+        {
+          "number": "0x1D15",
+          "name": "SetDlogItemText",
+          "description": "Set item text"
+        },
+        {
+          "number": "0x1E15",
+          "name": "SelectDlogItemText",
+          "description": "Select item text"
+        },
+        {
+          "number": "0x1F15",
+          "name": "HideDlogItem",
+          "description": "Hide item"
+        },
+        {
+          "number": "0x2015",
+          "name": "ShowDlogItem",
+          "description": "Show item"
+        },
+        {
+          "number": "0x2115",
+          "name": "EnableDlogItem",
+          "description": "Enable item"
+        },
+        {
+          "number": "0x2215",
+          "name": "DisableDlogItem",
+          "description": "Disable item"
+        },
+        {
+          "number": "0x2315",
+          "name": "SetDefDlogItem",
+          "description": "Set default item"
+        },
+        {
+          "number": "0x2615",
+          "name": "Alert",
+          "description": "Display alert"
+        },
+        {
+          "number": "0x2715",
+          "name": "StopAlert",
+          "description": "Display stop alert"
+        },
+        {
+          "number": "0x2815",
+          "name": "NoteAlert",
+          "description": "Display note alert"
+        },
+        {
+          "number": "0x2915",
+          "name": "CautionAlert",
+          "description": "Display caution alert"
+        },
+        {
+          "number": "0x2A15",
+          "name": "GetNewDlogItem",
+          "description": "Create item from template"
+        },
+        {
+          "number": "0x2B15",
+          "name": "NewDlogItem",
+          "description": "Create new item"
+        },
+        {
+          "number": "0x2C15",
+          "name": "RemoveDlogItem",
+          "description": "Remove item"
+        },
+        {
+          "number": "0x2D15",
+          "name": "GetAlertStage",
+          "description": "Get alert stage"
+        },
+        {
+          "number": "0x2E15",
+          "name": "ResetAlertStage",
+          "description": "Reset alert stage"
+        }
+      ],
+      "doc_ref": "DialogMgr/DialogMgr.md"
+    },
+    {
+      "id": "SCRAP_MANAGER",
+      "name": "Scrap Manager",
+      "tool_number": "0x16",
+      "address": "0xFC8000",
+      "size": 2048,
+      "color": "#795548",
+      "description": "System-wide clipboard management",
+      "source_files": [
+        "scrap/scrap.asm"
+      ],
+      "entry_points": [
+        {
+          "address": "0xE11600",
+          "name": "SCRAP_DISPATCH",
+          "description": "Scrap Manager dispatch vector"
+        }
+      ],
+      "functions": [
+        {
+          "number": "0x0116",
+          "name": "ScrapBootInit",
+          "description": "Boot initialization"
+        },
+        {
+          "number": "0x0216",
+          "name": "ScrapStartup",
+          "description": "Start Scrap Manager"
+        },
+        {
+          "number": "0x0316",
+          "name": "ScrapShutDown",
+          "description": "Shut down Scrap Manager"
+        },
+        {
+          "number": "0x0416",
+          "name": "ScrapVersion",
+          "description": "Get version number"
+        },
+        {
+          "number": "0x0916",
+          "name": "UnloadScrap",
+          "description": "Unload scrap to disk"
+        },
+        {
+          "number": "0x0A16",
+          "name": "LoadScrap",
+          "description": "Load scrap from disk"
+        },
+        {
+          "number": "0x0B16",
+          "name": "ZeroScrap",
+          "description": "Clear scrap"
+        },
+        {
+          "number": "0x0C16",
+          "name": "PutScrap",
+          "description": "Put data on scrap"
+        },
+        {
+          "number": "0x0D16",
+          "name": "GetScrap",
+          "description": "Get data from scrap"
+        },
+        {
+          "number": "0x0E16",
+          "name": "GetScrapHandle",
+          "description": "Get scrap handle"
+        },
+        {
+          "number": "0x0F16",
+          "name": "GetScrapSize",
+          "description": "Get scrap size"
+        },
+        {
+          "number": "0x1016",
+          "name": "GetScrapPath",
+          "description": "Get scrap file path"
+        },
+        {
+          "number": "0x1116",
+          "name": "SetScrapPath",
+          "description": "Set scrap file path"
+        },
+        {
+          "number": "0x1216",
+          "name": "GetScrapCount",
+          "description": "Get scrap count"
+        },
+        {
+          "number": "0x1316",
+          "name": "GetScrapState",
+          "description": "Get scrap state"
+        },
+        {
+          "number": "0x1416",
+          "name": "SetScrapState",
+          "description": "Set scrap state"
+        }
+      ],
+      "doc_ref": "SCRAP/Scrap.md"
+    },
+    {
+      "id": "FONT_MANAGER",
+      "name": "Font Manager",
+      "tool_number": "0x1B",
+      "address": "0xFC8800",
+      "size": 8192,
+      "color": "#3F51B5",
+      "description": "Font loading, scaling, and rendering",
+      "source_files": [
+        "fontmgr/fm.asm",
+        "fontmgr/scale.asm"
+      ],
+      "entry_points": [
+        {
+          "address": "0xE11B00",
+          "name": "FM_DISPATCH",
+          "description": "Font Manager dispatch vector"
+        }
+      ],
+      "functions": [
+        {
+          "number": "0x011B",
+          "name": "FMBootInit",
+          "description": "Boot initialization"
+        },
+        {
+          "number": "0x021B",
+          "name": "FMStartup",
+          "description": "Start Font Manager"
+        },
+        {
+          "number": "0x031B",
+          "name": "FMShutDown",
+          "description": "Shut down Font Manager"
+        },
+        {
+          "number": "0x041B",
+          "name": "FMVersion",
+          "description": "Get version number"
+        },
+        {
+          "number": "0x091B",
+          "name": "CountFamilies",
+          "description": "Count font families"
+        },
+        {
+          "number": "0x0A1B",
+          "name": "FindFamily",
+          "description": "Find font family"
+        },
+        {
+          "number": "0x0B1B",
+          "name": "GetFamilyName",
+          "description": "Get family name"
+        },
+        {
+          "number": "0x0C1B",
+          "name": "GetFamilyInfo",
+          "description": "Get family info"
+        },
+        {
+          "number": "0x0D1B",
+          "name": "CountFonts",
+          "description": "Count fonts"
+        },
+        {
+          "number": "0x0E1B",
+          "name": "FindFontStats",
+          "description": "Find font statistics"
+        },
+        {
+          "number": "0x0F1B",
+          "name": "LoadFont",
+          "description": "Load font"
+        },
+        {
+          "number": "0x101B",
+          "name": "LoadSysFont",
+          "description": "Load system font"
+        },
+        {
+          "number": "0x111B",
+          "name": "InstallFont",
+          "description": "Install font"
+        },
+        {
+          "number": "0x121B",
+          "name": "SetPurgeStat",
+          "description": "Set purge status"
+        },
+        {
+          "number": "0x131B",
+          "name": "ChooseFont",
+          "description": "Display font chooser"
+        },
+        {
+          "number": "0x141B",
+          "name": "ItemID2FamNum",
+          "description": "Item ID to family number"
+        },
+        {
+          "number": "0x151B",
+          "name": "FMGetCurFID",
+          "description": "Get current font ID"
+        },
+        {
+          "number": "0x161B",
+          "name": "FMGetSysFID",
+          "description": "Get system font ID"
+        },
+        {
+          "number": "0x171B",
+          "name": "FMSetSysFont",
+          "description": "Set system font"
+        },
+        {
+          "number": "0x181B",
+          "name": "AddFamily",
+          "description": "Add font family"
+        },
+        {
+          "number": "0x191B",
+          "name": "AddFontVar",
+          "description": "Add font variation"
+        },
+        {
+          "number": "0x1A1B",
+          "name": "FixFontMenu",
+          "description": "Fix font menu"
+        },
+        {
+          "number": "0x1B1B",
+          "name": "FamNum2ItemID",
+          "description": "Family number to item ID"
+        },
+        {
+          "number": "0x1C1B",
+          "name": "GetRealFamNum",
+          "description": "Get real family number"
+        },
+        {
+          "number": "0x1D1B",
+          "name": "GetRealFamLst",
+          "description": "Get real family list"
+        }
+      ],
+      "doc_ref": "FONTMGR/FontMgr.md"
+    },
+    {
+      "id": "SOUND_MANAGER",
+      "name": "Sound Manager",
+      "tool_number": "0x08",
+      "address": "0xFCA800",
+      "size": 6144,
+      "color": "#4CAF50",
+      "description": "Sound output, DOC chip management, waveform synthesis",
+      "source_files": [
+        "sound/sound.aii",
+        "sound/StartSound.aii",
+        "sound/ServeGen.aii"
+      ],
+      "entry_points": [
+        {
+          "address": "0xE10800",
+          "name": "SOUND_DISPATCH",
+          "description": "Sound Manager dispatch vector"
+        }
+      ],
+      "functions": [
+        {
+          "number": "0x0108",
+          "name": "SoundBootInit",
+          "description": "Boot initialization"
+        },
+        {
+          "number": "0x0208",
+          "name": "SoundStartup",
+          "description": "Start Sound Manager"
+        },
+        {
+          "number": "0x0308",
+          "name": "SoundShutDown",
+          "description": "Shut down Sound Manager"
+        },
+        {
+          "number": "0x0408",
+          "name": "SoundVersion",
+          "description": "Get version number"
+        },
+        {
+          "number": "0x0508",
+          "name": "SoundReset",
+          "description": "Reset Sound Manager"
+        },
+        {
+          "number": "0x0908",
+          "name": "FFGeneratorStatus",
+          "description": "Free-form generator status"
+        },
+        {
+          "number": "0x0A08",
+          "name": "FFSoundDoneStatus",
+          "description": "Sound completion status"
+        },
+        {
+          "number": "0x0B08",
+          "name": "FFSoundStatus",
+          "description": "Sound status"
+        },
+        {
+          "number": "0x0C08",
+          "name": "FFStartSound",
+          "description": "Start free-form sound"
+        },
+        {
+          "number": "0x0D08",
+          "name": "FFStopSound",
+          "description": "Stop free-form sound"
+        },
+        {
+          "number": "0x0E08",
+          "name": "GetSoundVolume",
+          "description": "Get volume level"
+        },
+        {
+          "number": "0x0F08",
+          "name": "GetTableAddress",
+          "description": "Get waveform table address"
+        },
+        {
+          "number": "0x1008",
+          "name": "ReadRamBlock",
+          "description": "Read DOC RAM"
+        },
+        {
+          "number": "0x1108",
+          "name": "SetSoundMIRQV",
+          "description": "Set sound IRQ vector"
+        },
+        {
+          "number": "0x1208",
+          "name": "SetSoundVolume",
+          "description": "Set volume level"
+        },
+        {
+          "number": "0x1308",
+          "name": "SetUserSoundIRQV",
+          "description": "Set user sound IRQ"
+        },
+        {
+          "number": "0x1408",
+          "name": "WriteRamBlock",
+          "description": "Write DOC RAM"
+        }
+      ],
+      "doc_ref": "SOUND/Sound.md"
+    },
+    {
+      "id": "ADB_MANAGER",
+      "name": "ADB Manager",
+      "tool_number": "0x09",
+      "address": "0xFCC000",
+      "size": 4096,
+      "color": "#FF9800",
+      "description": "Apple Desktop Bus device management",
+      "source_files": [
+        "adb/adb.asm"
+      ],
+      "entry_points": [
+        {
+          "address": "0xE10900",
+          "name": "ADB_DISPATCH",
+          "description": "ADB Manager dispatch vector"
+        }
+      ],
+      "functions": [
+        {
+          "number": "0x0109",
+          "name": "ADBBootInit",
+          "description": "Boot initialization"
+        },
+        {
+          "number": "0x0209",
+          "name": "ADBStartup",
+          "description": "Start ADB Manager"
+        },
+        {
+          "number": "0x0309",
+          "name": "ADBShutDown",
+          "description": "Shut down ADB Manager"
+        },
+        {
+          "number": "0x0409",
+          "name": "ADBVersion",
+          "description": "Get version number"
+        },
+        {
+          "number": "0x0509",
+          "name": "ADBReset",
+          "description": "Reset ADB"
+        },
+        {
+          "number": "0x0909",
+          "name": "SendInfo",
+          "description": "Send info to device"
+        },
+        {
+          "number": "0x0A09",
+          "name": "AsyncADBReceive",
+          "description": "Async receive from ADB"
+        },
+        {
+          "number": "0x0B09",
+          "name": "SyncADBReceive",
+          "description": "Sync receive from ADB"
+        },
+        {
+          "number": "0x0C09",
+          "name": "AbsOn",
+          "description": "Absolute positioning on"
+        },
+        {
+          "number": "0x0D09",
+          "name": "AbsOff",
+          "description": "Absolute positioning off"
+        },
+        {
+          "number": "0x0E09",
+          "name": "ReadAbs",
+          "description": "Read absolute position"
+        },
+        {
+          "number": "0x0F09",
+          "name": "SetAbsScale",
+          "description": "Set absolute scale"
+        },
+        {
+          "number": "0x1009",
+          "name": "GetAbsScale",
+          "description": "Get absolute scale"
+        },
+        {
+          "number": "0x1109",
+          "name": "SRQPoll",
+          "description": "Poll for service requests"
+        },
+        {
+          "number": "0x1209",
+          "name": "SRQRemove",
+          "description": "Remove SRQ handler"
+        },
+        {
+          "number": "0x1309",
+          "name": "ClearSRQTable",
+          "description": "Clear SRQ table"
+        },
+        {
+          "number": "0x1409",
+          "name": "ReadKeyMicroData",
+          "description": "Read keyboard micro data"
+        },
+        {
+          "number": "0x1509",
+          "name": "ReadKeyMicroMem",
+          "description": "Read keyboard micro memory"
+        },
+        {
+          "number": "0x1609",
+          "name": "GetABSCData",
+          "description": "Get absolute cursor data"
+        }
+      ],
+      "doc_ref": "ADB/ADB.md"
+    },
+    {
+      "id": "SCHEDULER",
+      "name": "Scheduler",
+      "tool_number": "0x07",
+      "address": "0xFCD000",
+      "size": 2048,
+      "color": "#607D8B",
+      "description": "Task scheduling and VBL queue management",
+      "source_files": [
+        "scheduler/scheduler.asm"
+      ],
+      "entry_points": [
+        {
+          "address": "0xE10700",
+          "name": "SCHED_DISPATCH",
+          "description": "Scheduler dispatch vector"
+        }
+      ],
+      "functions": [
+        {
+          "number": "0x0107",
+          "name": "SchBootInit",
+          "description": "Boot initialization"
+        },
+        {
+          "number": "0x0207",
+          "name": "SchStartup",
+          "description": "Start Scheduler"
+        },
+        {
+          "number": "0x0307",
+          "name": "SchShutDown",
+          "description": "Shut down Scheduler"
+        },
+        {
+          "number": "0x0407",
+          "name": "SchVersion",
+          "description": "Get version number"
+        },
+        {
+          "number": "0x0507",
+          "name": "SchReset",
+          "description": "Reset Scheduler"
+        },
+        {
+          "number": "0x0907",
+          "name": "SchAddTask",
+          "description": "Add task to queue"
+        },
+        {
+          "number": "0x0A07",
+          "name": "SchFlush",
+          "description": "Flush task queue"
+        }
+      ],
+      "doc_ref": "SCHEDULER/Scheduler.md"
+    },
+    {
+      "id": "QD_FONT",
+      "name": "QuickDraw Font Support",
+      "address": "0xFCD800",
+      "size": 4096,
+      "color": "#2196F3",
+      "description": "QuickDraw font rendering and caching routines",
+      "source_files": [
+        "qd/font.asm"
+      ],
+      "doc_ref": "QD/font.asm.md"
+    },
+    {
+      "id": "KIDDING",
+      "name": "QuickDraw Extensions (Kidding)",
+      "address": "0xFCE800",
+      "size": 2048,
+      "color": "#00BCD4",
+      "description": "Extended QuickDraw routines and optimizations",
+      "source_files": [
+        "kidding/kidding.asm",
+        "kidding/morekidding.asm"
+      ],
+      "doc_ref": "KIDDING.md"
+    },
+    {
+      "id": "LIST_MANAGER",
+      "name": "List Manager",
+      "tool_number": "0x1C",
+      "address": "0xFCF000",
+      "size": 4096,
+      "color": "#9E9E9E",
+      "description": "Scrollable list box management",
+      "source_files": [
+        "ListMgr/ListMgr.asm"
+      ],
+      "entry_points": [
+        {
+          "address": "0xE11C00",
+          "name": "LIST_DISPATCH",
+          "description": "List Manager dispatch vector"
+        }
+      ],
+      "functions": [
+        {
+          "number": "0x011C",
+          "name": "ListBootInit",
+          "description": "Boot initialization"
+        },
+        {
+          "number": "0x021C",
+          "name": "ListStartup",
+          "description": "Start List Manager"
+        },
+        {
+          "number": "0x031C",
+          "name": "ListShutDown",
+          "description": "Shut down List Manager"
+        },
+        {
+          "number": "0x041C",
+          "name": "ListVersion",
+          "description": "Get version number"
+        },
+        {
+          "number": "0x091C",
+          "name": "CreateList",
+          "description": "Create new list"
+        },
+        {
+          "number": "0x0A1C",
+          "name": "SortList",
+          "description": "Sort list"
+        },
+        {
+          "number": "0x0B1C",
+          "name": "NextMember",
+          "description": "Get next member"
+        },
+        {
+          "number": "0x0C1C",
+          "name": "DrawMember",
+          "description": "Draw list member"
+        },
+        {
+          "number": "0x0D1C",
+          "name": "SelectMember",
+          "description": "Select member"
+        },
+        {
+          "number": "0x0E1C",
+          "name": "GetListDefProc",
+          "description": "Get list definition proc"
+        },
+        {
+          "number": "0x0F1C",
+          "name": "ResetMember",
+          "description": "Reset member selection"
+        },
+        {
+          "number": "0x101C",
+          "name": "NewList",
+          "description": "Create list structure"
+        },
+        {
+          "number": "0x111C",
+          "name": "DrawList",
+          "description": "Draw entire list"
+        },
+        {
+          "number": "0x121C",
+          "name": "ListClick",
+          "description": "Handle list click"
+        },
+        {
+          "number": "0x131C",
+          "name": "ListKey",
+          "description": "Handle list key"
+        },
+        {
+          "number": "0x141C",
+          "name": "ListNextCell",
+          "description": "Get next cell"
+        },
+        {
+          "number": "0x151C",
+          "name": "CompareStrings",
+          "description": "Compare strings"
+        },
+        {
+          "number": "0x161C",
+          "name": "SortList2",
+          "description": "Sort list (alternate)"
+        },
+        {
+          "number": "0x171C",
+          "name": "NewList2",
+          "description": "Create list (alternate)"
+        },
+        {
+          "number": "0x181C",
+          "name": "DisposeList",
+          "description": "Dispose list"
+        }
+      ],
+      "doc_ref": "LISTMGR/ListMgr.md"
+    },
+    {
+      "id": "QD_CALLTABLE",
+      "name": "QuickDraw Call Table",
+      "address": "0xFD0000",
+      "size": 512,
+      "color": "#2196F3",
+      "description": "QuickDraw function dispatch table",
+      "source_files": [
+        "qd/CallTable.asm"
+      ],
+      "doc_ref": "QD/CallTable.asm.md"
+    },
+    {
+      "id": "MISC_TOOLS_EXT",
+      "name": "Misc Tools Extensions",
+      "address": "0xFCFF00",
+      "size": 256,
+      "color": "#BDBDBD",
+      "description": "Additional utility routines (Converter, InterruptState) - extension code for Tool $03",
+      "source_files": [
+        "misc.tools/Converter.asm",
+        "misc.tools/InterruptState.asm"
+      ],
+      "doc_ref": "MISC.TOOLS/MiscTools.md"
+    }
+  ],
+  "vectors": {
+    "mm_dispatch": "0xE10200",
+    "sane_dispatch": "0xE10A00",
+    "sound_dispatch": "0xE10800",
+    "adb_dispatch": "0xE10900",
+    "scheduler_dispatch": "0xE10700"
+  },
+  "generation_info": {
+    "method": "direct_copy",
+    "source": "rom04_bank_fc.json",
+    "confidence": 1.0,
+    "verified": true,
+    "verification_method": "MD5 fingerprint match (dbe41a805acef4f4)",
+    "generated_date": "2026-01-31",
+    "notes": "Bank $FC is byte-for-byte identical between ROM 03 and ROM 04"
+  },
+  "checksum": "dbe41a805acef4f4"
+}

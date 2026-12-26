@@ -1,0 +1,131 @@
+{
+  "bank_id": "FF",
+  "bank_name": "Firmware (Bank $FF)",
+  "description": "Apple IIGS Alpha ROM 2.0 Bank $FF - Earliest known IIGS firmware (1986-03-10). Only 21.3% similar to ROM 04.",
+  "address": "0xFF0000",
+  "size_bytes": 65536,
+  "checksum": "22af41422ef9165c",
+  "components": [
+    {
+      "id": "SERIAL_ALPHA",
+      "name": "Serial Driver (Alpha)",
+      "address": "0xFF0000",
+      "size": 7174,
+      "color": "#4CAF50",
+      "description": "Early SCC serial driver - only 4% similar to ROM 04",
+      "entry_points": [
+        {"address": "0xFF0000", "name": "SerialEntry", "description": "Main entry point"}
+      ]
+    },
+    {
+      "id": "AD35_ALPHA",
+      "name": "AD 3.5\" Driver (Alpha)",
+      "address": "0xFF3400",
+      "size": 8704,
+      "color": "#FF9800",
+      "description": "Early 3.5\" floppy driver - only 3% similar to ROM 04",
+      "entry_points": [
+        {"address": "0xFF3400", "name": "AD35Entry", "description": "Main entry point"}
+      ]
+    },
+    {
+      "id": "SMARTPORT_ALPHA",
+      "name": "SmartPort (Alpha)",
+      "address": "0xFF5600",
+      "size": 3584,
+      "color": "#2196F3",
+      "description": "Early SmartPort driver - only 2% similar to ROM 04",
+      "entry_points": [
+        {"address": "0xFF5600", "name": "SmartPortEntry", "description": "Main entry point"}
+      ]
+    },
+    {
+      "id": "DIAG_ALPHA",
+      "name": "Diagnostics (Alpha)",
+      "address": "0xFF6400",
+      "size": 4608,
+      "color": "#F44336",
+      "description": "Early power-on diagnostics - only 2% similar to ROM 04",
+      "entry_points": [
+        {"address": "0xFF6400", "name": "DiagEntry", "description": "Diagnostics entry"}
+      ]
+    },
+    {
+      "id": "MONITOR_ALPHA",
+      "name": "Monitor (Alpha)",
+      "address": "0xFF7600",
+      "size": 18944,
+      "color": "#607D8B",
+      "description": "Early system monitor - only 2% similar to ROM 04",
+      "entry_points": [
+        {"address": "0xFF7600", "name": "MonitorEntry", "description": "Monitor entry"}
+      ]
+    },
+    {
+      "id": "SLOTROMS_ALPHA",
+      "name": "Slot ROMs (Alpha)",
+      "address": "0xFFC000",
+      "size": 2048,
+      "color": "#9E9E9E",
+      "description": "Early slot firmware - 30% similar to ROM 04"
+    },
+    {
+      "id": "VIDEOFW_ALPHA",
+      "name": "Video Firmware (Alpha)",
+      "address": "0xFFC800",
+      "size": 2048,
+      "color": "#607D8B",
+      "description": "Early 80-column firmware - 31% similar to ROM 04"
+    },
+    {
+      "id": "APPLESOFT_ALPHA",
+      "name": "Applesoft BASIC (Alpha)",
+      "address": "0xFFD000",
+      "size": 12288,
+      "color": "#795548",
+      "description": "Applesoft interpreter - 93% similar to ROM 04 (core is stable)",
+      "entry_points": [
+        {"address": "0xFFD000", "name": "ApplesoftCold", "description": "Cold start"},
+        {"address": "0xFFD003", "name": "ApplesoftWarm", "description": "Warm start"}
+      ]
+    },
+    {
+      "id": "VECTORS_ALPHA",
+      "name": "CPU Vectors",
+      "address": "0xFFFFE0",
+      "size": 32,
+      "color": "#F44336",
+      "description": "6502/65816 interrupt vectors",
+      "region_type": "DATA_WORD"
+    }
+  ],
+  "vectors": {
+    "reset": "0xFA62",
+    "irq": "0xFA40",
+    "nmi": "0xFA43"
+  },
+  "notes": [
+    "Alpha ROM 2.0 firmware from March 10, 1986",
+    "Most components completely different from production ROMs",
+    "Applesoft BASIC is 93% similar - core interpreter was stable early",
+    "No JMP $000C Serial signature (ROM 03+ feature)"
+  ],
+  "generation_info": {
+    "method": "differential_analysis",
+    "source": "Component-by-component comparison with ROM 04",
+    "confidence": 0.70,
+    "verified": false,
+    "generated_date": "2026-01-31",
+    "similarity_to_rom04": 0.213,
+    "component_similarity": {
+      "Serial": 0.04,
+      "AD35": 0.03,
+      "SmartPort": 0.02,
+      "Diagnostics": 0.02,
+      "Monitor": 0.02,
+      "SlotROMs": 0.30,
+      "VideoFW": 0.31,
+      "Applesoft": 0.93
+    }
+  }
+}

@@ -1,0 +1,34 @@
+=== TAB STRUCTURE AUDIT ===
+
+LEFT PANEL:
+  0: ◀
+  1: ROM
+  2: Entry
+  3: Funcs
+  4: Deps
+  5: Calls
+  6: Info
+
+CENTER PANEL:
+  0: ◀
+  1: Hex
+  2: Disasm
+  3: Source
+
+RIGHT PANEL:
+  0: ◀
+  1: Progress
+  2: Src
+  3: Docs
+  4: Struct
+  5: AI
+  6: Valid
+  7: Patch
+  8: Constr
+  9: Var
+  10: Build
+  11: Pack
+  12: Layout
+
+Total: Left=7, Center=4, Right=13
+Memory map: Always visible above center tabs

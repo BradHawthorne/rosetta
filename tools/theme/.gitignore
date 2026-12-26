@@ -1,0 +1,20 @@
+# tools/theme outputs are NOT source. The decoded raw asset trees
+# (themes/*_appearance_assets/) and the bulk per-theme .theme files are produced
+# by running the decoders over Kaleidoscope/Appearance schemes — they are
+# regeneratable tool OUTPUT, not work to track. Keep the tools (decoders,
+# importers, host renderer, format docs, catalog specimens) + a few default
+# themes that represent the tool's output.
+
+# decoded raw asset trees (each is dozens-to-hundreds of extracted PICT/clut/scen
+# files: *_appearance_assets/, luminary_assets/, etc.)
+themes/*_assets/
+
+# bulk decoded .theme outputs — keep only a couple representative defaults
+themes/*-appearance.theme
+!themes/aqua-appearance.theme
+!themes/system-7-appearance.theme
+
+# local build / cache artifacts
+__pycache__/
+build/
+*.dll

@@ -1,0 +1,24 @@
+Re-bless of the asmiigs masters corpus baseline for ledger ASM-78 (a PROC ORG/TEMPORG attribute takes an
+expression), 2026-11-04.  Base: rosetta_v3 fb3fddc.
+
+Change: `name PROC ORG expr` evaluated the address with strtoul, so a leading identifier gave ORG 0 and the segment
+became relocatable.  Apple's GSFirmware/Applesoft: `ROMLOC EQU $D000` / `ROMASOFT PROC ORG ROMLOC`, and Apple's
+Applesoft.obj has segment ROMASOFT ORG $D000.  The expression is now evaluated; unresolved on the final pass is an
+error.  (A PROC inside a SEG already evaluated it.)
+
+Measured by assembling every module of the three corpus scopes with the pre-change asmiigs (fb3fddc, built in a
+scratch worktree) and this one, comparing segment headers and dumpiigs record listings:
+  toolbox .asm and toolbox .a/.aii: no module moved.
+  masters (GSOS_CORPUS_SCOPE=gsos): 6 of 96 moved, 90 identical.
+
+Every moved module changes only segment-header ORG values.  Per segment, BYTECNT and LENGTH are unchanged, and the
+dumpiigs record listings are identical line for line (no record, value, relocation or code byte moved):
+  GS.OS/OS/CacheManager/Cache.Src   cashseg_dummy PROC org cashseg_org             ORG 0 -> $A280
+  GS.OS/OS/InitManager/Init1.Src    init_1_header/init_1_start PROC org init_1_org(-header_length)
+                                    and a third segment                      ORG 0 -> $B1D0, $B200, $B300
+  GS.OS/OS/InitManager/Init2.Src    same shape                               ORG 0 -> $D3D0, $D400, $E000
+  GS.OS/OS/InitManager/Init3.Src    same shape                               ORG 0 -> $1CFD0, $1D000, $1E000
+  GS.OS/OS/InitManager/Init4.Src    same shape                               ORG 0 -> $E0D3D0, $E0D400, $E0E000
+  GS.OS/P8/MliSrc.aii               four segments                            ORG 0 -> $2000, $BF00, $DE00, $FF9B
+The P8 origins are the ProDOS 8 load layout (loader at $2000, global page $BF00, MLI at $DE00, vectors at $FF9B).
+Not covered: no Apple object of these modules is in the tree to compare the ORGs with.

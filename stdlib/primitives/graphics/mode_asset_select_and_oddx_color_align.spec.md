@@ -1,0 +1,36 @@
+# prim.graphics.mode_asset_select_and_oddx_color_align — CANONICAL SPEC
+
+**CANONICAL PRIMITIVE:** `prim.graphics.mode_asset_select_and_oddx_color_align`
+**TAGS:** `{level: manager, form: spec-only}`  **DOMAIN:** `graphics/`
+
+> MODE-S owned-redrawn distillation (GS/OS 6.0.1 Dialog Manager). No Apple code copied.
+> ROLE: The alert/dialog icon pipeline's resolution-and-color-phase reconciler — pick the correct-resolution asset for the live Super-Hi-Res mode, then place and blit it so its colors survive the 640-mode column-parity color model. Three cooperating steps: (1) test the SHR SCB mode bit (bit 7: 0=320, 1=640) and index one of two parallel 3-entry pointer tables (Stop/Note/Caution) so the icon shape matches the pixel geometry of the active mode; (2) in 640 mode, if the dialog's global left edge is at an ODD column, nudge the icon's item rect one pixel left (20→19) so the colored bitmap lands on the same absolute-column parity it was authored for — color fidelity, not layout; (3) at draw time re-read the master SCB, stamp the mode into the blit's LocInfo, and derive rowBytes as width/2 (320, 4bpp) or width/4 (640, 2bpp) from the icon's own bounds before a single `_PPToPort`. One asset, two resolutions, one parity-correct render.
+
+## ALGORITHM
+`AddIcon` computes the asset index from the 1-based alert icon ID: `IconID-1`, then `*4` (two ASLs) because each table slot is a 32-bit (long) pointer. It ASSUMES 640 first — copies `Icon640Table[index]` into a fake handle struct that points at the chosen icon record — then reads the dialog's PortSCB (`[theDialog]` offset 0), masks bit 7 (`and #$0080`; 0=320, 1=640), and only if that is ZERO overwrites the handle with `Icon320Table[index]`. So the 640 asset is the default and 320 is the corrected case.
+
+`CreateIcon` builds a 24-byte icon item template on the stack (item ID −32768, type IconItem+ItemDisable, the fake handle as its descriptor) with a bounds rect of {top=5, left=L, bottom=23, right=60}. L is the odd-X color-alignment result: test PortSCB bit 7 again; in 320 mode L=20 unconditionally (the `php`/`lda #20`/`plp` preserves the mode Z-flag across the load — the 13-Oct-91 fix that guarantees 320 keeps 20); in 640 mode read the port's boundsRect.x1 (offset 10), shift its low bit into carry (`lsr a`), and set L=20 if the origin is even, L=19 (`dec a`) if it is odd. It then `_GetNewDItem`s the template into the dialog.
+
+`DrawIconItem` (the IconItem defproc's draw message, reached both on the draw command and as the new-value fall-through in `CmdTable`) locks and dereferences the icon handle, builds a 16-byte QuickDraw LocInfo on the stack, and calls `_PPToPort`. It calls `_GetMasterSCB`, masks bit 7, stamps that mode word into the LocInfo's SCB field, sets ImagePtr = IconPtr+8 (pixel data follows the 4-word bounds header), and computes rowBytes from the icon's own src rect: `width = rect.x2 - rect.x1`, `width/2` for 320, a SECOND `/2` (=width/4) for 640. The icon's 4-word bounds rect becomes the LocInfo boundsRect. One `_PPToPort` renders it.
+
+## DATA MODEL
+- Icon320Table / Icon640Table: two parallel 3-entry arrays of 32-bit pointers to icon records — slot 0 Stop, 1 Note, 2 Caution — selected by index `(IconID-1)*4`.
+- Icon record: a 4-word bounds rect {y1,x1,y2,x2} header followed by packed SHR pixel data at +8; interpreted 4bpp in 320 and 2bpp in 640 (same record layout, mode-dependent stride).
+- PortSCB (dialog/grafPort offset 0) and the master SCB (`_GetMasterSCB`): both carry the resolution in bit 7 ($0080 mask; 0=320, 1=640). AddIcon/CreateIcon read the PORT SCB (the dialog's own resolution); DrawIconItem reads the MASTER SCB (the live scanout mode).
+- Icon item rect: {top=5, left∈{20,19}, bottom=23, right=60}; left=19 only in 640-mode + odd global x1.
+- LocInfo (16 bytes): {SCB/mode word, ImagePtr(long), rowBytes/width word, boundsRect(4 words)} passed to `_PPToPort`.
+
+## INVARIANTS
+- MODE-KEYED ASSET SWAP, 640-DEFAULT: the icon pointer is chosen by SCB bit 7 from one of two 3-entry tables sharing the same {Stop,Note,Caution} order and the same `(IconID-1)*4` index; the 640 table is written first and 320 overwrites it only when bit 7 is clear. [channel: input (SCB mode bit) -> output (asset choice)]
+- ODD-X IS A COLOR CORRECTION, NOT A LAYOUT ONE: in 640 mode the reachable color of a pixel is a function of its ABSOLUTE column parity (the SHR 640 dithered-color model), so the colored icon must begin on the parity it was drawn for; when the dialog's global x1 is odd the item's left edge is decremented 20→19 to restore that parity. In 320 mode the left edge is always 20 (no parity dependence). [channel: HW-bus]
+- ROWBYTES DERIVED FROM MODE, NOT STORED: the same icon record yields a different byte stride per mode — width/2 in 320 (4bpp, 2px/byte) and width/4 in 640 (2bpp, 4px/byte) — computed from the record's own bounds rect at draw time, never baked into the asset. [channel: internal]
+- BLIT MODE RE-SAMPLED AT DRAW: DrawIconItem stamps the LIVE master SCB mode into the LocInfo immediately before `_PPToPort`, so the pixel interpretation tracks the current scanout mode independently of which asset AddIcon selected. [channel: side-effect (rendered pixels)]
+
+## IMPROVEMENT
+none
+
+## EVIDENCE
+`dialog.asm` (Alert.asm section): `Icon320Table`/`Icon640Table` — each three `DC.L` (StopIcon/NoteIcon/CautionIcon) 320 and 640 variants. `AddIcon` (label `AddIcon`, ~2789): `lda <IconID` zero-guard, `dec a; asl a; asl a; tax` index, `lda >Icon640Table,x` default-640 fill of `IconHandleStruct`, `lda [<theDialog]; and #$0080; bne CreateIcon` PortSCB bit-7 test, `lda >Icon320Table,x` 320-override. `CreateIcon` (label `CreateIcon`, ~2821): 24-byte stack template, rect y1=5; the odd-X block `lda [<theDialog]; and #$0080` + `php; lda #20; plp` (13-Oct-91 DAL fix) + `beq @1` (320→20) + `ldy #10; lda [<theDialog],y; lsr a; lda #20; bcc @1; dec a` (640 odd→19, 26-Aug-91 DAL) + `sta iconitemRect+1+2,s`; rect y2=23, x2=60; `_GetNewDItem`. `CmdTable`/`DrawIconItem` (labels `CmdTable`, `DrawIconItem`): CmdTable routes both draw (slot 0) and new-value (slot 9) to `DrawIconItem`; `_HLock`+deref → IconPtr; `_GetMasterSCB; and #$0080` stamped into LocInfo SCB; ImagePtr=IconPtr+8; `width = [IconPtr+6]-[IconPtr+2]; lsr a` then `beq ModeIs320; lsr a` (width/2 or width/4) into rowBytes; icon bounds copied into LocInfo boundsRect; `_PPToPort`; `_HUnlock`. Source header note (~L226): "Added check in CreateIcon for dialog at odd X position. If odd, ...". Verified against `GSToolbox/DialogMgr/dialog.asm` (CR-terminated; cited by label, not line).
+
+## PROVENANCE
+GS/OS 6.0.1 Dialog Manager (GSToolbox/DialogMgr/dialog.asm — Alert.asm / AlertIconDatas section + the IconItem defproc). Apple 1988-92 (Alert.asm attributed in-source to Jean-Charles Mourey; the odd-X color-alignment fix credited DAL, 26-Aug-91 and 13-Oct-91). occ. 1 (NEW; PASS-2 Toolbox DEPTH re-walk 2026-07-07 — the alert icon's mode-keyed asset table + 640-mode odd-X color-phase correction + mode-derived rowBytes blit, recovered as one primitive; the sparse first pass did not capture the color-fidelity nudge). Cross-refs: `prim.hi.window_from_template` (the `_GetNewDItem` template-instantiation sibling), `prim.graphics.icon_font_glyph_chrome` (a different mode-aware chrome-glyph path).

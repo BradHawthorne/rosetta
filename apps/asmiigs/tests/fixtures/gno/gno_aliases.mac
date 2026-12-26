@@ -1,0 +1,16 @@
+* GNO macro-name aliases for corpus regression testing.
+*
+* A few files in the GNO tree (notably bin/gsh/oldorca.asm) reference
+* macros whose names were changed between GNO 2.0.5 and 2.0.6.  The
+* .asm sources were never updated to match the new macro names in
+* m/*.mac, so strict name lookup fails.  Pre-including this file
+* provides thin shims that forward the old name to the new one.
+*
+* This file only defines name-for-name aliases.  If a macro's semantics
+* changed along with its name, fixing it would need real work — none
+* of the cases here fall into that category.
+
+ MACRO
+&lab Set_LInfo &p
+&lab SetLInfoGS &p
+ mend

@@ -1,0 +1,127 @@
+{
+  "bank_id": "FF",
+  "bank_name": "Firmware (Bank $FF)",
+  "description": "Apple IIGS ROM 01 (342-0077-A) Bank $FF - Early production firmware. Only 23.8% similar to ROM 04, and only 32.9% similar to PVT92/ROM01 variant.",
+  "address": "0xFF0000",
+  "size_bytes": 65536,
+  "checksum": "6c475f3b12f95bae",
+  "components": [
+    {
+      "id": "SERIAL_ROM01A",
+      "name": "Serial Driver (ROM01-A)",
+      "address": "0xFF0000",
+      "size": 7174,
+      "color": "#4CAF50",
+      "description": "Early SCC serial driver - only 1% similar to ROM 04",
+      "entry_points": [
+        {"address": "0xFF0000", "name": "SerialEntry", "description": "Main entry point"}
+      ]
+    },
+    {
+      "id": "AD35_ROM01A",
+      "name": "AD 3.5\" Driver (ROM01-A)",
+      "address": "0xFF3400",
+      "size": 8704,
+      "color": "#FF9800",
+      "description": "Early 3.5\" floppy driver - only 2% similar to ROM 04",
+      "entry_points": [
+        {"address": "0xFF3400", "name": "AD35Entry", "description": "Main entry point"}
+      ]
+    },
+    {
+      "id": "SMARTPORT_ROM01A",
+      "name": "SmartPort (ROM01-A)",
+      "address": "0xFF5600",
+      "size": 3584,
+      "color": "#2196F3",
+      "description": "Early SmartPort driver - only 2% similar to ROM 04",
+      "entry_points": [
+        {"address": "0xFF5600", "name": "SmartPortEntry", "description": "Main entry point"}
+      ]
+    },
+    {
+      "id": "DIAG_ROM01A",
+      "name": "Diagnostics (ROM01-A)",
+      "address": "0xFF6400",
+      "size": 4608,
+      "color": "#F44336",
+      "description": "Early power-on diagnostics",
+      "entry_points": [
+        {"address": "0xFF6400", "name": "DiagEntry", "description": "Diagnostics entry"}
+      ]
+    },
+    {
+      "id": "MONITOR_ROM01A",
+      "name": "Monitor (ROM01-A)",
+      "address": "0xFF7600",
+      "size": 18944,
+      "color": "#607D8B",
+      "description": "Early system monitor",
+      "entry_points": [
+        {"address": "0xFF7600", "name": "MonitorEntry", "description": "Monitor entry"}
+      ]
+    },
+    {
+      "id": "SLOTROMS_ROM01A",
+      "name": "Slot ROMs (ROM01-A)",
+      "address": "0xFFC000",
+      "size": 2048,
+      "color": "#9E9E9E",
+      "description": "Slot firmware - 52% similar to ROM 04"
+    },
+    {
+      "id": "VIDEOFW_ROM01A",
+      "name": "Video Firmware (ROM01-A)",
+      "address": "0xFFC800",
+      "size": 2048,
+      "color": "#607D8B",
+      "description": "80-column firmware - 99% similar to ROM 04",
+      "entry_points": [
+        {"address": "0xFFC800", "name": "PINIT1_0", "description": "Pascal 1.0 video init"},
+        {"address": "0xFFC803", "name": "BASICINIT", "description": "BASIC video initialization"}
+      ]
+    },
+    {
+      "id": "APPLESOFT_ROM01A",
+      "name": "Applesoft BASIC (ROM01-A)",
+      "address": "0xFFD000",
+      "size": 12288,
+      "color": "#795548",
+      "description": "Applesoft interpreter - 96% similar to ROM 04",
+      "entry_points": [
+        {"address": "0xFFD000", "name": "ApplesoftCold", "description": "Cold start"},
+        {"address": "0xFFD003", "name": "ApplesoftWarm", "description": "Warm start"}
+      ]
+    },
+    {
+      "id": "VECTORS_ROM01A",
+      "name": "CPU Vectors",
+      "address": "0xFFFFE0",
+      "size": 32,
+      "color": "#F44336",
+      "description": "6502/65816 interrupt vectors",
+      "region_type": "DATA_WORD"
+    }
+  ],
+  "vectors": {
+    "reset": "0xFA62",
+    "irq": "0xFA40",
+    "nmi": "0xFA43"
+  },
+  "notes": [
+    "ROM 01 variant from 342-0077-A chip",
+    "Only 23.8% similar to ROM 04",
+    "Only 32.9% similar to PVT92/ROM01 variant (d7e1242f)",
+    "Significantly different firmware from the PVT92 version",
+    "Video Firmware and Applesoft are stable (96-99% similar to ROM 04)"
+  ],
+  "generation_info": {
+    "method": "differential_analysis",
+    "source": "Comparison with ROM 04 and PVT92 variants",
+    "confidence": 0.75,
+    "verified": false,
+    "generated_date": "2026-01-31",
+    "similarity_to_rom04": 0.238,
+    "similarity_to_pvt92_variant": 0.329
+  }
+}

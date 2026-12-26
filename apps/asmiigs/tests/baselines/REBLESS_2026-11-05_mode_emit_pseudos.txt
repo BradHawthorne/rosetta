@@ -1,0 +1,17 @@
+Re-bless of the masters corpus baseline for ledger ASM-89 (the SEP/REP pseudo-instructions emit their bytes and set
+the width), 2026-11-05.  Base: rosetta_v3 2836265.  The toolbox and toolbox_a baselines are unchanged.
+
+Change: LONGMX/SHORTMX, LONGAX/SHORTAX, LONGM/SHORTM, DATA8/DATA16, MEM8/MEM16, IND8/IND16 and ORCA `short` advanced
+the location counter by two and emitted nothing (their emitting bodies were only in the uncompiled dir_disabled.c),
+and never changed LONGA/LONGI.  Each now emits its SEP/REP and sets the width, as the M16.Util2 macros they stand
+for do (`longmx` = `rep #%00110000 / longa on / longi on`).
+
+Measured over R6 (981 objects): 6 change, all growing by the bytes now emitted, no status changes.  Five are masters:
+  GS.OS/Drivers/SCSI.Drivers/SCSI Driver Mgmt          13145 -> 13280  (longmx; later routines now 16-bit)
+  GS.OS/Drivers/SCSI.Drivers/SCSI Filter startup        2384 ->  2406
+  GS.OS/Drivers/SCSI.Drivers/SCSI Main Driver           2702 ->  2718
+  GS.OS/SupervisoryDrivers/SCSI.Manager(1meg)/SCSIM.Mgmnt  11673 -> 11686
+  GS.OS/SupervisoryDrivers/SCSI.Manager(1meg)/SCSIM.Misc    9648 ->  9652
+(the sixth, GSFirmware/Diagnostics/DIAG.TESTS.aii 7511 -> 7693, is not a master).
+Baseline entries changed: masters 5.
+Gate: asmiigs_mode_emit_pseudos.

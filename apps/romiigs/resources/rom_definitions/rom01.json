@@ -1,0 +1,105 @@
+{
+  "rom_id": "ROM01",
+  "rom_name": "ROM 01",
+  "description": "Original 128KB Apple IIGS ROM (1987). Contains banks $FE (Toolbox) and $FF (Firmware). Limited toolbox - many tools must be loaded from System disk.",
+  "version": "01",
+  "release_date": "1987",
+  "size_bytes": 131072,
+  "banks": ["FE", "FF"],
+  "checksum": "20a0334c447cb069",
+  "bank_checksums": {
+    "FE": "43ebac058a1cdb68",
+    "FF": "6c475f3b12f95bae"
+  },
+  "components": [
+    {
+      "id": "SERIAL",
+      "name": "Serial Driver",
+      "address": "0xFF0000",
+      "size": 7168,
+      "color": "#4CAF50",
+      "description": "SCC serial port driver for slots 1 and 2 (ROM 01)",
+      "entry_points": [
+        {"address": "0xFF0000", "name": "SerialEntry", "description": "Main entry point"},
+        {"address": "0xFF0003", "name": "SerialPascal", "description": "Pascal entry"}
+      ]
+    },
+    {
+      "id": "SMARTPORT",
+      "name": "SmartPort",
+      "address": "0xFF5600",
+      "size": 3584,
+      "color": "#2196F3",
+      "description": "SmartPort block device protocol driver (ROM 01)",
+      "entry_points": [
+        {"address": "0xFF5600", "name": "SmartPortEntry", "description": "Main entry point"}
+      ]
+    },
+    {
+      "id": "DIAG",
+      "name": "Diagnostics",
+      "address": "0xFF6400",
+      "size": 4608,
+      "color": "#F44336",
+      "description": "Power-on self-test diagnostics (ROM 01)",
+      "entry_points": [
+        {"address": "0xFF6400", "name": "DiagEntry", "description": "Diagnostics entry"}
+      ]
+    },
+    {
+      "id": "MONITOR",
+      "name": "Monitor",
+      "address": "0xFF7600",
+      "size": 18944,
+      "color": "#607D8B",
+      "description": "System monitor, control panel, 80-col firmware (ROM 01)",
+      "entry_points": [
+        {"address": "0xFF7600", "name": "MonitorEntry", "description": "Monitor entry"},
+        {"address": "0xFFF800", "name": "AutoStart", "description": "Reset vector handler"}
+      ]
+    },
+    {
+      "id": "APPLESOFT",
+      "name": "Applesoft BASIC",
+      "address": "0xFFD000",
+      "size": 12288,
+      "color": "#795548",
+      "description": "Applesoft BASIC interpreter",
+      "entry_points": [
+        {"address": "0xFFD000", "name": "ApplesoftCold", "description": "Cold start"},
+        {"address": "0xFFD003", "name": "ApplesoftWarm", "description": "Warm start"}
+      ]
+    }
+  ],
+  "vectors": {
+    "reset": "0xFFFFFC",
+    "irq": "0xFFFFFE",
+    "nmi": "0xFFFFA"
+  },
+  "signatures": [
+    {
+      "name": "ROM 01 Reset Vector",
+      "offset": "0x1FFFC",
+      "bytes": "62 FA",
+      "description": "Reset vector pointing to $FA62"
+    }
+  ],
+  "notes": [
+    "128KB ROM - banks $FC and $FD not present",
+    "Tool Locator, QuickDraw, Event Manager, and core tools in ROM",
+    "Most tools (Menu, Window, Control, Dialog, etc.) loaded from disk",
+    "Some chip dumps have banks flipped ($FF at offset 0, $FE at offset 64K)",
+    "Bank $FE shared with BT ROM (development version)"
+  ],
+  "related_roms": [
+    {"id": "ROM00", "description": "Earlier prototype ROM"},
+    {"id": "BT", "description": "BT ROM development version (1986-06-26)"},
+    {"id": "PVT92", "description": "PVT92 variant with same Bank $FE"}
+  ],
+  "generation_info": {
+    "method": "catalog_analysis",
+    "source": "bank_catalog.json",
+    "confidence": 0.90,
+    "generated_date": "2026-01-31"
+  }
+}

@@ -1,0 +1,35 @@
+# prim.hi.draw_state_marshal — CANONICAL SPEC
+
+**CANONICAL PRIMITIVE:** `prim.hi.draw_state_marshal`
+**TAGS:** `{level: hi-behavior, form: spec-only}`  **DOMAIN:** `hi/`
+
+> MODE-S owned-redrawn distillation (GS/OS 6.0.1 Control Manager, `set2drawCtl`). No Apple code copied.
+> ROLE: The Control Manager's pre-draw visual-state MARSHALLER — before a control is handed to its draw defproc, it derives the control's visual state from two upstream facts (its owner window's activation and its own hilite byte) and PUBLISHES that state into the two channels a defproc reads: the manager global data area (built-in defprocs) AND the hi-word of the draw parameter (custom defprocs). It resolves three axes in one pass — active vs inactive(dimmed), unhighlighted vs highlighted, whole-control vs single-part — then normalizes the port (enclosing rect + normal pen + vertical-line pen size) so every defproc starts from an identical draw state. It is the state-derivation half that runs just before `prim.hi.defproc_handoff` carries the marshalled param into the drawCntl(0) call.
+
+## ALGORITHM
+Input is the manager's current control (its handle on the direct page). (1) DEREFERENCE the handle to a control-record pointer. (2) SEED the optimistic defaults: write `active = 0` (enabled) and `state = 0` (unhighlighted) into the manager global data area, and zero the hi-word of the draw param (`param+2`) to mean "not inactive" — so the common "active / unhighlighted / whole control" case needs no further stores. (3) READ the owner WINDOW's frame-flags word and mask it with (F_HIGHLT OR F_Ctl_TIE): if the result is zero the control is inactive (the window is not highlighted AND the control is tied to the window's highlight state); if either bit is set the control may be active (F_Ctl_TIE lets a control opt OUT of window-tied dimming and stay active even when the window is not front). (4) When the window test allows active, READ the control-record HILITE byte (as a byte): a value of 255 means inactive/dimmed → take the inactive path; a value of 0 means draw the WHOLE control unhighlighted → fall through to common setup; any other value 1..254 is a PART code → store it into the draw param (draw just that part) and set `state = 2` (highlighted). (5) INACTIVE path: write `active = $FFFF` into BOTH the global data area and `param+2`, and zero the low word of the draw param (draw the entire control, dimmed). (6) COMMON SETUP (reached by every path): put the control's enclosing rectangle into the manager `rect`, issue a normal-pen reset, then set the pen size to {width = vert_pen, height = 1}. Control then returns to the caller, which sets the task/message number (drawCntl=0, or newValue / setParams / an arbitrary message) and dispatches to the defproc.
+
+## DATA MODEL
+- control handle -> control-record pointer (`Ctlptr`, dereferenced from `Ctlhand`).
+- control-record field `CtlHilite` (1 byte): 0 = whole control unhighlighted; 255 = inactive/dimmed; 1..254 = the part code to highlight.
+- owner-window frame-flags word `owFrame` (window-record offset $D2): bit `F_HIGHLT` ($0001, frame highlighted) and bit `F_Ctl_TIE` ($0008, control state tied to the window's highlight when CLEAR).
+- manager global data area (via the `data` direct-page pointer): word `#active` (0 = active, $FFFF = inactive) and word `#state` (0 = normal/unhighlighted, 2 = selected/highlighted).
+- draw parameter long `param`: low word = part code (0 = whole control); hi-word `param+2` = a MIRROR of the active flag ($0000 active / $FFFF inactive).
+- output side-state: manager `rect` (the control's enclosing rectangle) and the grafport pen (normal pen, size vert_pen x 1).
+
+## INVARIANTS
+- DUAL-SINK ACTIVE FLAG: the derived active value is written to BOTH the manager global data area (`#active`, read by built-in defprocs) AND the hi-word of the draw param (`param+2`, read by custom defprocs) — the 06 Oct 88 change so a custom defproc can do the right thing without the global. [channel: side-effect (global data area + param frame)]
+- ACTIVE = window-active AND not-dimmed: a control is active iff (owFrame masked by F_HIGHLT|F_Ctl_TIE) is nonzero AND CtlHilite != 255; the F_Ctl_TIE bit lets a control stay active while its window is not highlighted. [channel: internal]
+- HILITE ENCODES THREE OUTCOMES: CtlHilite 255 -> inactive (whole control drawn dimmed); 0 -> whole control unhighlighted; 1..254 -> that PART highlighted (param = part, state = 2). [channel: input -> output]
+- INACTIVE FORCES WHOLE-CONTROL: on the inactive path the low word of param is zeroed (draw the entire control), so a stale part code can never survive into a dimmed redraw. [channel: internal]
+- OPTIMISTIC DEFAULTS FIRST: active/state are seeded to 0 and param+2 zeroed BEFORE the window/hilite tests, so the common active-unhighlighted-whole case reaches common setup with no per-axis store. [channel: internal]
+- UNIFORM PORT HANDOFF: every path converges on the same draw setup (enclosing rect into `rect`, normal pen, pen size vert_pen x 1) before the defproc runs, so all defprocs inherit one starting port state. [channel: side-effect (grafport pen/rect)]
+
+## IMPROVEMENT
+none
+
+## EVIDENCE
+ControlMgr.asm `set2drawCtl PROC EXPORT` (header comment "06 Oct 88 Steven Glass" documenting that the active flag is ALSO placed in the hi-word of the draw param for custom defprocs): `jsr dereference` -> Ctlptr; seed `lda #0` stored to `[data],#active` and `[data],#state`, `stz <param+2`; `jsr get_wptr` then `ldy #owFrame / lda [<windptr],y / and #F_HIGHLT+F_Ctl_TIE / beq inactive`; `ldy #CtlHilite / lda [<Ctlptr],y / and #$00FF / cmp #255 / bne skip`; label `inactive` writes `lda #$FFFF` to `[data],#active` and `<param+2` then `stz <param`; label `Skip` `sta <param` (part) then `#2 -> [data],#state`; label `Ready` `jsr CMsetrect / _PenNormal / bra setvertpen`. The immediate caller dispatches drawCntl: `ok2 jsr set2drawCtl / ldx #drawCntl / brl CMDispatch2`. Other callers bracket it with pushPort/popPort and dispatch other messages: SetCtlValue (`jsr set2drawCtl ... ldx #newValue / jsr CMDispatch`), SetCtlParams (`ldx #setParams`), and the generic CallCtlDefProc-style entry (`ldx <TheMessage`). Equates verified: `owFrame equ $D2`, `F_Ctl_TIE equ $0008`, `F_HIGHLT equ $0001`, `active`/`state` word fields, `drawCntl equ 0`, `newValue equ 9`, `setParams equ 10` (ControlMgr/equates.asm); `ctlHilite ds.b 1` (ControlMgr/CtlCustomEqus.asm). Source is CR-terminated — cited by LABEL, algorithm and each invariant verified against the routine body.
+
+## PROVENANCE
+GS/OS 6.0.1 Control Manager (ControlMgr.asm, `set2drawCtl`; the 06 Oct 88 dual-sink change credited to Steven Glass). Apple 1988-92. occ. 1 (NEW; PASS-2 Toolbox DEPTH re-walk 2026-07-07). Cross-refs: `prim.hi.defproc_handoff` (the manager->defproc handoff that carries this marshalled param), `prim.hi.cdef_dispatch` / `prim.hi.defproc_dispatch` (the defproc-side switch that consumes {active, state, param}), `prim.hi.control_record` (the CtlHilite / owner-window fields this reads).

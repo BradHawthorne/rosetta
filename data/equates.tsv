@@ -1,0 +1,2030 @@
+# equates.tsv -- Rosetta OWNED interface-equate FACT TABLE.
+#
+# One row per named interface constant that an ORCA/M assembly interface unit
+# publishes as a GEQU. These are FACTS (call/error numbers, arithmetic limits,
+# record-field byte offsets), not creative expression. Each row records a
+# provenance tag so the fact can be re-derived / audited without opening any
+# copyrighted original:
+#
+#   src=SIGDB   value equals the same-named constant already owned in
+#               data/sigdb.tsv's C-derived const table (apps/asmiigs/include/
+#               sigdb_gen.h). Cross-owned; no new fact introduced here.
+#   src=STRUCT  value is a byte offset of a field in an owned sigdb struct
+#               record (sig_structs[] in sigdb_gen.h). Re-derivable from the
+#               record layout; the equate name is the ORCA offset-naming
+#               convention ("o" + record abbrev + field).
+#   src=APWC    value as the GS/OS 6.0.1 source archive's own C interface header
+#               has it (named in the note); a fact, no declaration text copied.
+#   src=PUB     value is a published public fact (Apple IIgs Toolbox Reference)
+#               that the sigdb C-parser does not currently capture (e.g. an
+#               L-suffixed #define it skips). Cross-source, not vendor-unique.
+#
+# Columns: unit <TAB> name <TAB> value <TAB> width_bytes <TAB> src <TAB> note
+# value is written 0x.. (hex bit pattern) or a decimal offset; the generator
+# re-emits it in ORCA/M "$" hex or decimal as appropriate.
+#
+# NOTE: notes below are Rosetta's own factual annotations, NOT vendor comment
+# prose. This is the owned expression; the numbers match because they are facts.
+#
+# ---- unit: IntMath (Integer Math tool set, toolset $0B) --------------------
+IntMath	imBadInptParam	0x0B01	2	SIGDB	tool error: input parameter out of range
+IntMath	imIllegalChar	0x0B02	2	SIGDB	tool error: non-convertible char in string
+IntMath	imOverflow	0x0B03	2	SIGDB	tool error: integer/long result overflow
+IntMath	imStrOverflow	0x0B04	2	SIGDB	tool error: output string too small
+IntMath	minLongint	0x80000000	4	SIGDB	least signed 32-bit value (-2^31)
+IntMath	minFrac	0x80000000	4	SIGDB	Frac saturation floor (same bit pattern)
+IntMath	minFixed	0x80000000	4	SIGDB	Fixed saturation floor (same bit pattern)
+IntMath	minInt	0x8000	2	SIGDB	least signed 16-bit value (-2^15)
+IntMath	maxInt	0x7FFF	2	SIGDB	greatest signed 16-bit value (2^15-1)
+IntMath	maxUInt	0xFFFF	2	SIGDB	greatest unsigned 16-bit value (2^16-1)
+IntMath	maxLongint	0x7FFFFFFF	4	SIGDB	greatest signed 32-bit value (2^31-1)
+IntMath	maxFrac	0x7FFFFFFF	4	SIGDB	Frac saturation ceiling (same bit pattern)
+IntMath	maxFixed	0x7FFFFFFF	4	SIGDB	Fixed saturation ceiling (same bit pattern)
+IntMath	maxULong	0xFFFFFFFF	4	PUB	greatest unsigned 32-bit value (2^32-1)
+IntMath	oidquotient	0	2	STRUCT	IntDivRec: quotient field byte offset
+IntMath	oidremainder	2	2	STRUCT	IntDivRec: remainder field byte offset
+IntMath	oldquotient	0	4	STRUCT	LongDivRec: quotient field byte offset
+IntMath	oldremainder	4	4	STRUCT	LongDivRec: remainder field byte offset
+IntMath	olsResult	0	4	STRUCT	LongMulRec: low-order result byte offset
+IntMath	omsResult	4	4	STRUCT	LongMulRec: high-order result byte offset
+IntMath	owdquotient	0	2	STRUCT	WordDivRec: quotient field byte offset
+IntMath	owdremainder	2	2	STRUCT	WordDivRec: remainder field byte offset
+ToolLocator	tlBadRecFlag	0x0103	2	SIGDB	Tool Locator / Message Center error code
+ToolLocator	tlCantLoad	0x0104	2	SIGDB	Tool Locator / Message Center error code
+ToolLocator	toolVersionErr	0x0110	2	SIGDB	Tool Locator / Message Center error code
+ToolLocator	messNotFoundErr	0x0111	2	SIGDB	Tool Locator / Message Center error code
+ToolLocator	messageOvfl	0x0112	2	SIGDB	Tool Locator / Message Center error code
+ToolLocator	nameTooLong	0x0113	2	SIGDB	Tool Locator / Message Center error code
+ToolLocator	reqNotAccepted	0x0120	2	SIGDB	Tool Locator / Message Center error code
+ToolLocator	duplicateName	0x0121	2	SIGDB	Tool Locator / Message Center error code
+ToolLocator	invalidSendRequest	0x0122	2	SIGDB	Tool Locator / Message Center error code
+MemoryMgr	memErr	0x0201	2	SIGDB	Memory Manager error code
+MemoryMgr	emptyErr	0x0202	2	SIGDB	Memory Manager error code
+MemoryMgr	notEmptyErr	0x0203	2	SIGDB	Memory Manager error code
+MemoryMgr	lockErr	0x0204	2	SIGDB	Memory Manager error code
+MemoryMgr	purgeErr	0x0205	2	SIGDB	Memory Manager error code
+MemoryMgr	handleErr	0x0206	2	SIGDB	Memory Manager error code
+MemoryMgr	idErr	0x0207	2	SIGDB	Memory Manager error code
+MemoryMgr	attrErr	0x0208	2	SIGDB	Memory Manager error code
+MiscTools	badInputErr	0x0301	2	SIGDB	Miscellaneous Tool Set error code
+MiscTools	noDevParamErr	0x0302	2	SIGDB	Miscellaneous Tool Set error code
+MiscTools	taskInstlErr	0x0303	2	SIGDB	Miscellaneous Tool Set error code
+MiscTools	noSigTaskErr	0x0304	2	SIGDB	Miscellaneous Tool Set error code
+MiscTools	queueDmgdErr	0x0305	2	SIGDB	Miscellaneous Tool Set error code
+MiscTools	taskNtFdErr	0x0306	2	SIGDB	Miscellaneous Tool Set error code
+MiscTools	firmTaskErr	0x0307	2	SIGDB	Miscellaneous Tool Set error code
+MiscTools	hbQueueBadErr	0x0308	2	SIGDB	Miscellaneous Tool Set error code
+MiscTools	unCnctdDevErr	0x0309	2	SIGDB	Miscellaneous Tool Set error code
+MiscTools	idTagNtAvlErr	0x030B	2	SIGDB	Miscellaneous Tool Set error code
+QuickDraw	alreadyInitialized	0x0401	2	SIGDB	QuickDraw II error code
+QuickDraw	cannotReset	0x0402	2	SIGDB	QuickDraw II error code
+QuickDraw	notInitialized	0x0403	2	SIGDB	QuickDraw II error code
+QuickDraw	screenReserved	0x0410	2	SIGDB	QuickDraw II error code
+QuickDraw	badRect	0x0411	2	SIGDB	QuickDraw II error code
+QuickDraw	notEqualChunkiness	0x0420	2	SIGDB	QuickDraw II error code
+QuickDraw	rgnAlreadyOpen	0x0430	2	SIGDB	QuickDraw II error code
+QuickDraw	rgnNotOpen	0x0431	2	SIGDB	QuickDraw II error code
+QuickDraw	rgnScanOverflow	0x0432	2	SIGDB	QuickDraw II error code
+QuickDraw	rgnFull	0x0433	2	SIGDB	QuickDraw II error code
+QuickDraw	polyAlreadyOpen	0x0440	2	SIGDB	QuickDraw II error code
+QuickDraw	polyNotOpen	0x0441	2	SIGDB	QuickDraw II error code
+QuickDraw	polyTooBig	0x0442	2	SIGDB	QuickDraw II error code
+QuickDraw	badTableNum	0x0450	2	SIGDB	QuickDraw II error code
+QuickDraw	badColorNum	0x0451	2	SIGDB	QuickDraw II error code
+QuickDraw	badScanLine	0x0452	2	SIGDB	QuickDraw II error code
+EventMgr	emDupStrtUpErr	0x0601	2	SIGDB	Event Manager error code
+EventMgr	emResetErr	0x0602	2	SIGDB	Event Manager error code
+EventMgr	emNotActErr	0x0603	2	SIGDB	Event Manager error code
+EventMgr	emBadEvtCodeErr	0x0604	2	SIGDB	Event Manager error code
+EventMgr	emBadBttnNoErr	0x0605	2	SIGDB	Event Manager error code
+EventMgr	emQSiz2LrgErr	0x0606	2	SIGDB	Event Manager error code
+EventMgr	emNoMemQueueErr	0x0607	2	SIGDB	Event Manager error code
+WindowMgr	paramLenErr	0x0E01	2	SIGDB	Window Manager error code
+WindowMgr	allocateErr	0x0E02	2	SIGDB	Window Manager error code
+WindowMgr	taskMaskErr	0x0E03	2	SIGDB	Window Manager error code
+WindowMgr	compileTooLarge	0x0E04	2	SIGDB	Window Manager error code
+WindowMgr	cantUpdateErr	0x0E05	2	SIGDB	Window Manager error code
+MenuMgr	menuStarted	0x0F01	2	SIGDB	Menu Manager error code
+MenuMgr	menuItemNotFound	0x0F02	2	SIGDB	Menu Manager error code
+MenuMgr	menuNoStruct	0x0F03	2	SIGDB	Menu Manager error code
+MenuMgr	dupMenuID	0x0F04	2	SIGDB	Menu Manager error code
+ControlMgr	wmNotStartedUp	0x1001	2	SIGDB	Control Manager error code
+ControlMgr	cmNotInitialized	0x1002	2	SIGDB	Control Manager error code
+ControlMgr	noCtlInList	0x1003	2	SIGDB	Control Manager error code
+ControlMgr	noCtlError	0x1004	2	SIGDB	Control Manager error code
+ControlMgr	noSuperCtlError	0x1005	2	SIGDB	Control Manager error code
+ControlMgr	noCtlTargetError	0x1006	2	SIGDB	Control Manager error code
+ControlMgr	notSuperCtlError	0x1007	2	SIGDB	Control Manager error code
+ControlMgr	canNotBeTargetError	0x1008	2	SIGDB	Control Manager error code
+ControlMgr	noSuchIDError	0x1009	2	SIGDB	Control Manager error code
+ControlMgr	tooFewParmsError	0x100A	2	SIGDB	Control Manager error code
+ControlMgr	noCtlToBeTargetError	0x100B	2	SIGDB	Control Manager error code
+ControlMgr	noFrontWindowError	0x100C	2	SIGDB	Control Manager error code
+LineEdit	leDupStrtUpErr	0x1401	2	SIGDB	LineEdit Tool Set error code
+LineEdit	leResetError	0x1402	2	SIGDB	LineEdit Tool Set error code
+LineEdit	leNotActiveErr	0x1403	2	SIGDB	LineEdit Tool Set error code
+LineEdit	leScrapErr	0x1404	2	SIGDB	LineEdit Tool Set error code
+DialogMgr	badItemType	0x150A	2	SIGDB	Dialog Manager error code
+DialogMgr	newItemFailed	0x150B	2	SIGDB	Dialog Manager error code
+DialogMgr	itemNotFound	0x150C	2	SIGDB	Dialog Manager error code
+DialogMgr	notModalDialog	0x150D	2	SIGDB	Dialog Manager error code
+GSOS	noError	0x0000	2	SIGDB	GS/OS error code
+GSOS	badSystemCall	0x0001	2	SIGDB	GS/OS error code
+GSOS	invalidPcount	0x0004	2	SIGDB	GS/OS error code
+GSOS	gsosActive	0x0007	2	SIGDB	GS/OS error code
+GSOS	devNotFound	0x0010	2	SIGDB	GS/OS error code
+GSOS	invalidDevNum	0x0011	2	SIGDB	GS/OS error code
+GSOS	drvrBadReq	0x0020	2	SIGDB	GS/OS error code
+GSOS	drvrBadCode	0x0021	2	SIGDB	GS/OS error code
+GSOS	drvrBadParm	0x0022	2	SIGDB	GS/OS error code
+GSOS	drvrNotOpen	0x0023	2	SIGDB	GS/OS error code
+GSOS	drvrPriorOpen	0x0024	2	SIGDB	GS/OS error code
+GSOS	irqTableFull	0x0025	2	SIGDB	GS/OS error code
+GSOS	drvrNoResrc	0x0026	2	SIGDB	GS/OS error code
+GSOS	drvrIOError	0x0027	2	SIGDB	GS/OS error code
+GSOS	drvrNoDevice	0x0028	2	SIGDB	GS/OS error code
+GSOS	drvrBusy	0x0029	2	SIGDB	GS/OS error code
+GSOS	drvrWrtProt	0x002B	2	SIGDB	GS/OS error code
+GSOS	drvrBadCount	0x002C	2	SIGDB	GS/OS error code
+GSOS	drvrBadBlock	0x002D	2	SIGDB	GS/OS error code
+GSOS	drvrDiskSwitch	0x002E	2	SIGDB	GS/OS error code
+GSOS	drvrOffLine	0x002F	2	SIGDB	GS/OS error code
+GSOS	badPathSyntax	0x0040	2	SIGDB	GS/OS error code
+GSOS	tooManyFilesOpen	0x0042	2	SIGDB	GS/OS error code
+GSOS	invalidRefNum	0x0043	2	SIGDB	GS/OS error code
+GSOS	pathNotFound	0x0044	2	SIGDB	GS/OS error code
+GSOS	volNotFound	0x0045	2	SIGDB	GS/OS error code
+GSOS	fileNotFound	0x0046	2	SIGDB	GS/OS error code
+GSOS	dupPathname	0x0047	2	SIGDB	GS/OS error code
+GSOS	volumeFull	0x0048	2	SIGDB	GS/OS error code
+GSOS	volDirFull	0x0049	2	SIGDB	GS/OS error code
+GSOS	badFileFormat	0x004A	2	SIGDB	GS/OS error code
+GSOS	badStoreType	0x004B	2	SIGDB	GS/OS error code
+GSOS	eofEncountered	0x004C	2	SIGDB	GS/OS error code
+GSOS	outOfRange	0x004D	2	SIGDB	GS/OS error code
+GSOS	invalidAccess	0x004E	2	SIGDB	GS/OS error code
+GSOS	buffTooSmall	0x004F	2	SIGDB	GS/OS error code
+GSOS	fileBusy	0x0050	2	SIGDB	GS/OS error code
+GSOS	dirError	0x0051	2	SIGDB	GS/OS error code
+GSOS	unknownVol	0x0052	2	SIGDB	GS/OS error code
+GSOS	paramRangeErr	0x0053	2	SIGDB	GS/OS error code
+GSOS	outOfMem	0x0054	2	SIGDB	GS/OS error code
+GSOS	dupVolume	0x0057	2	SIGDB	GS/OS error code
+GSOS	notBlockDev	0x0058	2	SIGDB	GS/OS error code
+GSOS	invalidLevel	0x0059	2	SIGDB	GS/OS error code
+GSOS	damagedBitMap	0x005A	2	SIGDB	GS/OS error code
+GSOS	badPathNames	0x005B	2	SIGDB	GS/OS error code
+GSOS	notSystemFile	0x005C	2	SIGDB	GS/OS error code
+GSOS	stackOverflow	0x005F	2	SIGDB	GS/OS error code
+GSOS	dataUnavail	0x0060	2	SIGDB	GS/OS error code
+GSOS	endOfDir	0x0061	2	SIGDB	GS/OS error code
+GSOS	invalidClass	0x0062	2	SIGDB	GS/OS error code
+GSOS	resForkNotFound	0x0063	2	SIGDB	GS/OS error code
+GSOS	invalidFSTID	0x0064	2	SIGDB	GS/OS error code
+GSOS	invalidFSTop	0x0065	2	SIGDB	GS/OS error code
+GSOS	fstCaution	0x0066	2	SIGDB	GS/OS error code
+GSOS	devNameErr	0x0067	2	SIGDB	GS/OS error code
+GSOS	resExistsErr	0x0070	2	SIGDB	GS/OS error code
+GSOS	networkError	0x0088	2	SIGDB	GS/OS error code
+ACE	aceBadDP	0x1D02	2	SIGDB	ACE interface constant
+ACE	aceBadDest	0x1D07	2	SIGDB	ACE interface constant
+ACE	aceBadMethod	0x1D05	2	SIGDB	ACE interface constant
+ACE	aceBadSrc	0x1D06	2	SIGDB	ACE interface constant
+ACE	aceDataOverlap	0x1D08	2	SIGDB	ACE interface constant
+ACE	aceIsActive	0x1D01	2	SIGDB	ACE interface constant
+ACE	aceNoError	0x0000	2	SIGDB	ACE interface constant
+ACE	aceNoSuchParam	0x1D04	2	SIGDB	ACE interface constant
+ACE	aceNotActive	0x1D03	2	SIGDB	ACE interface constant
+ACE	aceNotImplemented	0x1DFF	2	SIGDB	ACE interface constant
+ADB	abortKbd	0x0001	2	SIGDB	ADB interface constant
+ADB	adbBusy	0x0982	2	SIGDB	ADB error code (adbBusy)
+ADB	cantSync	0x0911	2	SIGDB	ADB error code (cantSync)
+ADB	clearModes	0x0005	2	SIGDB	ADB constant (clearModes)
+ADB	cmndIncomplete	0x0910	2	SIGDB	ADB constant (cmndIncomplete)
+ADB	devNotAtAddr	0x0983	2	SIGDB	ADB constant (devNotAtAddr)
+ADB	disableSRQ	0x0070	2	SIGDB	ADB constant (disableSRQ)
+ADB	enableSRQ	0x0050	2	SIGDB	ADB constant (enableSRQ)
+ADB	flushADBDevBuf	0x0060	2	SIGDB	ADB constant (flushADBDevBuf)
+ADB	flushKbd	0x0003	2	SIGDB	ADB interface constant
+ADB	keyCode	0x0011	2	SIGDB	ADB constant (keyCode)
+ADB	listen	0x0080	2	SIGDB	ADB constant (listen)
+ADB	readADBError	0x000C	2	SIGDB	ADB interface constant
+ADB	readAvailCharSet	0x000E	2	SIGDB	ADB interface constant
+ADB	readAvailLayout	0x000F	2	SIGDB	ADB interface constant
+ADB	readConfig	0x000B	2	SIGDB	ADB interface constant
+ADB	readMicroMem	0x0009	2	SIGDB	ADB interface constant
+ADB	readModes	0x000A	2	SIGDB	ADB interface constant
+ADB	readVersionNum	0x000D	2	SIGDB	ADB interface constant
+ADB	resetADB	0x0040	2	SIGDB	ADB interface constant
+ADB	resetKbd	0x0002	2	SIGDB	ADB interface constant
+ADB	resetSys	0x0010	2	SIGDB	ADB interface constant
+ADB	setConfig	0x0006	2	SIGDB	ADB constant (setConfig)
+ADB	setModes	0x0004	2	SIGDB	ADB constant (setModes)
+ADB	srqListFull	0x0984	2	SIGDB	ADB error code (srqListFull)
+ADB	synch	0x0007	2	SIGDB	ADB constant (synch)
+ADB	talk	0x00C0	2	SIGDB	ADB constant (talk)
+ADB	transmit2ADBBytes	0x0080	2	SIGDB	ADB constant (transmit2ADBBytes)
+ADB	transmitADBBytes	0x0047	2	SIGDB	ADB constant (transmitADBBytes)
+ADB	writeMicroMem	0x0008	2	SIGDB	ADB constant (writeMicroMem)
+AppleShare	ASBufferControl	0x0001	2	SIGDB	AppleShare interface constant
+AppleShare	ASByteRangeLock	0x0002	2	SIGDB	AppleShare interface constant
+AppleShare	ASCloseDesktop	0x000A	2	SIGDB	AppleShare interface constant
+AppleShare	ASCopyFile	0x0007	2	SIGDB	AppleShare interface constant
+AppleShare	ASGetComment	0x000B	2	SIGDB	AppleShare interface constant
+AppleShare	ASGetPrivileges	0x0004	2	SIGDB	AppleShare interface constant
+AppleShare	ASGetSrvrName	0x000D	2	SIGDB	AppleShare interface constant
+AppleShare	ASGetUserPath	0x0008	2	SIGDB	AppleShare interface constant
+AppleShare	ASOpenDesktop	0x0009	2	SIGDB	AppleShare interface constant
+AppleShare	ASSetComment	0x000C	2	SIGDB	AppleShare interface constant
+AppleShare	ASSetPrivileges	0x0005	2	SIGDB	AppleShare interface constant
+AppleShare	ASSpecialOpenFork	0x0003	2	SIGDB	AppleShare interface constant
+AppleShare	ASUserInfo	0x0006	2	SIGDB	AppleShare interface constant
+AppleShare	appleShareNetError	0x8888	2	SIGDB	AppleShare error code (appleShareNetError)
+AppleShare	bFAlways	0x0020	2	SIGDB	AppleShare constant (bFAlways)
+AppleShare	bFNever	0x0010	2	SIGDB	AppleShare constant (bFNever)
+AppleShare	bFOwnAppl	0x0002	2	SIGDB	AppleShare constant (bFOwnAppl)
+AppleShare	dataForkNum	0x0000	2	SIGDB	AppleShare interface constant
+AppleShare	denyReadAccess	0x0010	2	SIGDB	AppleShare interface constant
+AppleShare	denyWriteAccess	0x0020	2	SIGDB	AppleShare interface constant
+AppleShare	disableBuffering	0x8000	2	SIGDB	AppleShare interface constant
+AppleShare	enableBuffering	0x0000	2	SIGDB	AppleShare interface constant
+AppleShare	fileHasBundle	0x2000	2	SIGDB	AppleShare interface constant
+AppleShare	fileHasChanged	0x0200	2	SIGDB	AppleShare constant (fileHasChanged)
+AppleShare	fileIsBusy	0x0400	2	SIGDB	AppleShare error code (fileIsBusy)
+AppleShare	fileIsInited	0x0100	2	SIGDB	AppleShare constant (fileIsInited)
+AppleShare	fileIsInvisible	0x4000	2	SIGDB	AppleShare interface constant
+AppleShare	fileIsLocked	0x8000	2	SIGDB	AppleShare interface constant
+AppleShare	fileIsSystem	0x1000	2	SIGDB	AppleShare constant (fileIsSystem)
+AppleShare	fileNoCopy	0x0800	2	SIGDB	AppleShare constant (fileNoCopy)
+AppleShare	folderOwner	0x0080	2	SIGDB	AppleShare interface constant
+AppleShare	inDesktopWindow	0xFFFE	2	SIGDB	AppleShare interface constant
+AppleShare	inDiskWindow	0x0000	2	SIGDB	AppleShare interface constant
+AppleShare	inTrashWindow	0xFFFD	2	SIGDB	AppleShare interface constant
+AppleShare	lockRange	0x8000	2	SIGDB	AppleShare interface constant
+AppleShare	makeChanges	0x0004	2	SIGDB	AppleShare interface constant
+AppleShare	onDesktop	0x0001	2	SIGDB	AppleShare interface constant
+AppleShare	relativeToEOF	0x4000	2	SIGDB	AppleShare interface constant
+AppleShare	requestReadAccess	0x0001	2	SIGDB	AppleShare interface constant
+AppleShare	requestWriteAccess	0x0002	2	SIGDB	AppleShare interface constant
+AppleShare	resourceForkNum	0x0001	2	SIGDB	AppleShare interface constant
+AppleShare	seeFiles	0x0002	2	SIGDB	AppleShare interface constant
+AppleShare	seeFolders	0x0001	2	SIGDB	AppleShare interface constant
+AppleShare	shareApplication	0x0040	2	SIGDB	AppleShare constant (shareApplication)
+AppleShare	unknownGroup	0x007F	2	SIGDB	AppleShare constant (unknownGroup)
+AppleShare	unknownUser	0x007E	2	SIGDB	AppleShare constant (unknownUser)
+ControlMgr	autoTrack	0x0008	2	SIGDB	ControlMgr constant (autoTrack)
+ControlMgr	boldButton	0x0001	2	SIGDB	ControlMgr constant (boldButton)
+ControlMgr	calcCRect	0x0001	2	SIGDB	ControlMgr constant (calcCRect)
+ControlMgr	checkBox	0x0003	2	SIGDB	ControlMgr interface constant
+ControlMgr	colorDescriptor	0x000C	2	SIGDB	ControlMgr constant (colorDescriptor)
+ControlMgr	colorTableIsHandle	0x0004	2	SIGDB	ControlMgr interface constant
+ControlMgr	colorTableIsPtr	0x0000	2	SIGDB	ControlMgr interface constant
+ControlMgr	colorTableIsResource	0x0008	2	SIGDB	ControlMgr interface constant
+ControlMgr	ctlChangeBounds	0x000F	2	SIGDB	ControlMgr constant (ctlChangeBounds)
+ControlMgr	ctlChangeTarget	0x000E	2	SIGDB	ControlMgr constant (ctlChangeTarget)
+ControlMgr	ctlHandleEvent	0x000D	2	SIGDB	ControlMgr constant (ctlHandleEvent)
+ControlMgr	ctlHandleTab	0x0011	2	SIGDB	ControlMgr constant (ctlHandleTab)
+ControlMgr	ctlHideCtl	0x0012	2	SIGDB	ControlMgr interface constant
+ControlMgr	ctlInVis	0x0080	2	SIGDB	ControlMgr constant (ctlInVis)
+ControlMgr	ctlNotifyMultiPart	0x0012	2	SIGDB	ControlMgr constant (ctlNotifyMultiPart)
+ControlMgr	ctlWinStateChange	0x0013	2	SIGDB	ControlMgr constant (ctlWinStateChange)
+ControlMgr	ctlWindChangeSize	0x0010	2	SIGDB	ControlMgr size constant (ctlWindChangeSize)
+ControlMgr	dirScroll	0x0010	2	SIGDB	ControlMgr constant (dirScroll)
+ControlMgr	dispCtl	0x0004	2	SIGDB	ControlMgr constant (dispCtl)
+ControlMgr	downArrow	0x0006	2	SIGDB	ControlMgr interface constant
+ControlMgr	downFlag	0x0002	2	SIGDB	ControlMgr flag/mask (downFlag)
+ControlMgr	dragCtl	0x0007	2	SIGDB	ControlMgr constant (dragCtl)
+ControlMgr	drawCtl	0x0000	2	SIGDB	ControlMgr constant (drawCtl)
+ControlMgr	fBlastText	0x0004	2	SIGDB	ControlMgr constant (fBlastText)
+ControlMgr	fCallWindowMgr	0x0001	2	SIGDB	ControlMgr constant (fCallWindowMgr)
+ControlMgr	fCtlCanBeTarget	0x4000	2	SIGDB	ControlMgr constant (fCtlCanBeTarget)
+ControlMgr	fCtlIsMultiPart	0x0400	2	SIGDB	ControlMgr constant (fCtlIsMultiPart)
+ControlMgr	fCtlProcRefNotPtr	0x1000	2	SIGDB	ControlMgr constant (fCtlProcRefNotPtr)
+ControlMgr	fCtlTarget	0x8000	2	SIGDB	ControlMgr constant (fCtlTarget)
+ControlMgr	fCtlTellAboutSize	0x0800	2	SIGDB	ControlMgr size constant (fCtlTellAboutSize)
+ControlMgr	fCtlWantEvent	0x2000	2	SIGDB	ControlMgr constant (fCtlWantEvent)
+ControlMgr	fCtlWantEvents	0x2000	2	SIGDB	ControlMgr constant (fCtlWantEvents)
+ControlMgr	fCtlWantsEvent	0x2000	2	SIGDB	ControlMgr constant (fCtlWantsEvent)
+ControlMgr	fCtlWantsEvents	0x2000	2	SIGDB	ControlMgr constant (fCtlWantsEvents)
+ControlMgr	fDontDrawResult	0x0008	2	SIGDB	ControlMgr interface constant
+ControlMgr	fDontDrawTitle	0x0010	2	SIGDB	ControlMgr interface constant
+ControlMgr	fDontHiliteTitle	0x0020	2	SIGDB	ControlMgr interface constant
+ControlMgr	fDrawIconInResult	0x0020	2	SIGDB	ControlMgr interface constant
+ControlMgr	fDrawPopDownIcon	0x0080	2	SIGDB	ControlMgr interface constant
+ControlMgr	fInWindowOnly	0x0004	2	SIGDB	ControlMgr interface constant
+ControlMgr	fListScrollBar	0x0004	2	SIGDB	ControlMgr interface constant
+ControlMgr	fListSelect	0x0002	2	SIGDB	ControlMgr interface constant
+ControlMgr	fListString	0x0001	2	SIGDB	ControlMgr interface constant
+ControlMgr	fMenuDefIsText	0x0004	2	SIGDB	ControlMgr interface constant
+ControlMgr	fNoTrackIcon	0x0008	2	SIGDB	ControlMgr constant (fNoTrackIcon)
+ControlMgr	fRightJustifyResult	0x0001	2	SIGDB	ControlMgr interface constant
+ControlMgr	fRightJustifyTitle	0x0002	2	SIGDB	ControlMgr interface constant
+ControlMgr	fSquishText	0x0010	2	SIGDB	ControlMgr constant (fSquishText)
+ControlMgr	fSubTextType	0x0001	2	SIGDB	ControlMgr interface constant
+ControlMgr	fSubstituteText	0x0002	2	SIGDB	ControlMgr interface constant
+ControlMgr	fTextCanDim	0x0008	2	SIGDB	ControlMgr constant (fTextCanDim)
+ControlMgr	fType2PopUp	0x0040	2	SIGDB	ControlMgr interface constant
+ControlMgr	family	0x007F	2	SIGDB	ControlMgr constant (family)
+ControlMgr	growBox	0x000A	2	SIGDB	ControlMgr interface constant
+ControlMgr	hAxisOnly	0x0001	2	SIGDB	ControlMgr constant (hAxisOnly)
+ControlMgr	handleToHandle	0x0007	2	SIGDB	ControlMgr interface constant
+ControlMgr	handleToPtr	0x0006	2	SIGDB	ControlMgr interface constant
+ControlMgr	handleToResource	0x0008	2	SIGDB	ControlMgr interface constant
+ControlMgr	horScroll	0x0010	2	SIGDB	ControlMgr constant (horScroll)
+ControlMgr	inListBox	0x0088	2	SIGDB	ControlMgr interface constant
+ControlMgr	inactiveHilite	0x00FF	2	SIGDB	ControlMgr constant (inactiveHilite)
+ControlMgr	initCtl	0x0003	2	SIGDB	ControlMgr constant (initCtl)
+ControlMgr	leftFlag	0x0004	2	SIGDB	ControlMgr flag/mask (leftFlag)
+ControlMgr	moveCtl	0x000B	2	SIGDB	ControlMgr constant (moveCtl)
+ControlMgr	newValue	0x0009	2	SIGDB	ControlMgr constant (newValue)
+ControlMgr	noConstraint	0x0000	2	SIGDB	ControlMgr error code (noConstraint)
+ControlMgr	noHilite	0x0000	2	SIGDB	ControlMgr error code (noHilite)
+ControlMgr	noPart	0x0000	2	SIGDB	ControlMgr interface constant
+ControlMgr	offline	0x0004	2	SIGDB	ControlMgr interface constant
+ControlMgr	openIcon	0x0002	2	SIGDB	ControlMgr interface constant
+ControlMgr	pageDown	0x0008	2	SIGDB	ControlMgr interface constant
+ControlMgr	pageUp	0x0007	2	SIGDB	ControlMgr interface constant
+ControlMgr	posCtl	0x0005	2	SIGDB	ControlMgr constant (posCtl)
+ControlMgr	ptrToHandle	0x0004	2	SIGDB	ControlMgr interface constant
+ControlMgr	ptrToPtr	0x0003	2	SIGDB	ControlMgr interface constant
+ControlMgr	ptrToResource	0x0005	2	SIGDB	ControlMgr interface constant
+ControlMgr	radioButton	0x0004	2	SIGDB	ControlMgr interface constant
+ControlMgr	recSize	0x000C	2	SIGDB	ControlMgr size constant (recSize)
+ControlMgr	resourceToResource	0x0009	2	SIGDB	ControlMgr interface constant
+ControlMgr	rightFlag	0x0008	2	SIGDB	ControlMgr flag/mask (rightFlag)
+ControlMgr	selectedIcon	0x0001	2	SIGDB	ControlMgr interface constant
+ControlMgr	setParams	0x000A	2	SIGDB	ControlMgr constant (setParams)
+ControlMgr	simpBRound	0x0001	2	SIGDB	ControlMgr constant (simpBRound)
+ControlMgr	simpDropSquare	0x0003	2	SIGDB	ControlMgr constant (simpDropSquare)
+ControlMgr	simpRound	0x0000	2	SIGDB	ControlMgr constant (simpRound)
+ControlMgr	simpSquare	0x0002	2	SIGDB	ControlMgr constant (simpSquare)
+ControlMgr	simpleButton	0x0002	2	SIGDB	ControlMgr interface constant
+ControlMgr	singleHandle	0x0001	2	SIGDB	ControlMgr interface constant
+ControlMgr	singlePtr	0x0000	2	SIGDB	ControlMgr interface constant
+ControlMgr	singleResource	0x0002	2	SIGDB	ControlMgr interface constant
+ControlMgr	styleDescriptor	0x0003	2	SIGDB	ControlMgr constant (styleDescriptor)
+ControlMgr	testCtl	0x0002	2	SIGDB	ControlMgr constant (testCtl)
+ControlMgr	thumb	0x0081	2	SIGDB	ControlMgr interface constant
+ControlMgr	thumbCtl	0x0006	2	SIGDB	ControlMgr constant (thumbCtl)
+ControlMgr	titleIsHandle	0x0001	2	SIGDB	ControlMgr interface constant
+ControlMgr	titleIsPtr	0x0000	2	SIGDB	ControlMgr interface constant
+ControlMgr	titleIsResource	0x0002	2	SIGDB	ControlMgr interface constant
+ControlMgr	upArrow	0x0005	2	SIGDB	ControlMgr interface constant
+ControlMgr	upFlag	0x0001	2	SIGDB	ControlMgr flag/mask (upFlag)
+ControlMgr	vAxisOnly	0x0002	2	SIGDB	ControlMgr constant (vAxisOnly)
+ControlMgr	simpleButtonControl	0x80000000	4	APWC	NewControl2 procRef (A.U.G/CtlPanel/CtlPanelIntfs/NewControls.h)
+ControlMgr	statTextControl	0x81000000	4	APWC	NewControl2 procRef (A.U.G/CtlPanel/CtlPanelIntfs/NewControls.h)
+ControlMgr	checkControl	0x82000000	4	APWC	NewControl2 procRef (A.U.G/CtlPanel/CtlPanelIntfs/NewControls.h)
+ControlMgr	editLineControl	0x83000000	4	APWC	NewControl2 procRef (A.U.G/CtlPanel/CtlPanelIntfs/NewControls.h)
+ControlMgr	radioControl	0x84000000	4	APWC	NewControl2 procRef (A.U.G/CtlPanel/CtlPanelIntfs/NewControls.h)
+ControlMgr	editTextControl	0x85000000	4	APWC	NewControl2 procRef (A.U.G/CtlPanel/CtlPanelIntfs/NewControls.h)
+ControlMgr	popUpControl	0x87000000	4	APWC	NewControl2 procRef (A.U.G/CtlPanel/CtlPanelIntfs/NewControls.h)
+ControlMgr	scrollBarControl	0x88000000	4	APWC	NewControl2 procRef (A.U.G/CtlPanel/CtlPanelIntfs/NewControls.h)
+ControlMgr	listControl	0x89000000	4	APWC	NewControl2 procRef (A.U.G/CtlPanel/CtlPanelIntfs/NewControls.h)
+ControlMgr	growControl	0x8A000000	4	APWC	NewControl2 procRef (A.U.G/CtlPanel/CtlPanelIntfs/NewControls.h)
+ControlMgr	iconButtonControl	0x8B000000	4	APWC	NewControl2 procRef (A.U.G/CtlPanel/CtlPanelIntfs/NewControls.h)
+ControlMgr	pictureControl	0x8D000000	4	APWC	NewControl2 procRef (A.U.G/CtlPanel/CtlPanelIntfs/NewControls.h)
+DeskMgr	clearAction	0x0009	2	SIGDB	DeskMgr interface constant
+DeskMgr	clearEdit	0x0005	2	SIGDB	DeskMgr interface constant
+DeskMgr	copyAction	0x0007	2	SIGDB	DeskMgr interface constant
+DeskMgr	copyEdit	0x0003	2	SIGDB	DeskMgr interface constant
+DeskMgr	cursorAction	0x0003	2	SIGDB	DeskMgr interface constant
+DeskMgr	cutAction	0x0006	2	SIGDB	DeskMgr interface constant
+DeskMgr	cutEdit	0x0002	2	SIGDB	DeskMgr interface constant
+DeskMgr	daCallAction	0x0000	2	SIGDB	DeskMgr interface constant
+DeskMgr	daCallCDA	0x8000	2	SIGDB	DeskMgr interface constant
+DeskMgr	daCallInit	0x0002	2	SIGDB	DeskMgr interface constant
+DeskMgr	daCallNDA	0x0000	2	SIGDB	DeskMgr interface constant
+DeskMgr	daNotFound	0x0510	2	SIGDB	DeskMgr constant (daNotFound)
+DeskMgr	daRefIsIndex	0x0000	2	SIGDB	DeskMgr interface constant
+DeskMgr	daRefIsWindPtr	0x0001	2	SIGDB	DeskMgr interface constant
+DeskMgr	deskBadSelector	0x0520	2	SIGDB	DeskMgr constant (deskBadSelector)
+DeskMgr	deskGlobalWindow	0x0000	2	SIGDB	DeskMgr interface constant
+DeskMgr	eventAction	0x0001	2	SIGDB	DeskMgr interface constant
+DeskMgr	getCDAinfo	0x8000	2	SIGDB	DeskMgr interface constant
+DeskMgr	getNDAinfo	0x0000	2	SIGDB	DeskMgr interface constant
+DeskMgr	notSysWindow	0x0511	2	SIGDB	DeskMgr error code (notSysWindow)
+DeskMgr	optionalCloseAction	0x000B	2	SIGDB	DeskMgr interface constant
+DeskMgr	pasteAction	0x0008	2	SIGDB	DeskMgr interface constant
+DeskMgr	pasteEdit	0x0004	2	SIGDB	DeskMgr interface constant
+DeskMgr	runAction	0x0002	2	SIGDB	DeskMgr interface constant
+DeskMgr	sysClickAction	0x000A	2	SIGDB	DeskMgr interface constant
+DeskMgr	undoAction	0x0005	2	SIGDB	DeskMgr interface constant
+DeskMgr	undoEdit	0x0001	2	SIGDB	DeskMgr interface constant
+DialogMgr	alertDrawn	0x0080	2	SIGDB	DialogMgr interface constant
+DialogMgr	atItemListLength	0x0005	2	SIGDB	DialogMgr interface constant
+DialogMgr	buttonItem	0x000A	2	SIGDB	DialogMgr interface constant
+DialogMgr	cancel	0x0002	2	SIGDB	DialogMgr interface constant
+DialogMgr	cancelDefault	0x0040	2	SIGDB	DialogMgr interface constant
+DialogMgr	checkItem	0x000B	2	SIGDB	DialogMgr interface constant
+DialogMgr	dtItemListLength	0x0008	2	SIGDB	DialogMgr interface constant
+DialogMgr	editLine	0x0011	2	SIGDB	DialogMgr interface constant
+DialogMgr	getInitTotal	0x0002	2	SIGDB	DialogMgr interface constant
+DialogMgr	getInitValue	0x0003	2	SIGDB	DialogMgr interface constant
+DialogMgr	getInitView	0x0001	2	SIGDB	DialogMgr interface constant
+DialogMgr	iconItem	0x0012	2	SIGDB	DialogMgr interface constant
+DialogMgr	inButton	0x0002	2	SIGDB	DialogMgr interface constant
+DialogMgr	inCheckBox	0x0003	2	SIGDB	DialogMgr interface constant
+DialogMgr	inDownArrow	0x0006	2	SIGDB	DialogMgr interface constant
+DialogMgr	inEditLine	0x000B	2	SIGDB	DialogMgr interface constant
+DialogMgr	inGrow	0x000A	2	SIGDB	DialogMgr interface constant
+DialogMgr	inIconItem	0x000E	2	SIGDB	DialogMgr interface constant
+DialogMgr	inLongStatText	0x000D	2	SIGDB	DialogMgr interface constant
+DialogMgr	inLongStatText2	0x000F	2	SIGDB	DialogMgr interface constant
+DialogMgr	inPageDown	0x0008	2	SIGDB	DialogMgr interface constant
+DialogMgr	inPageUp	0x0007	2	SIGDB	DialogMgr interface constant
+DialogMgr	inRadioButton	0x0004	2	SIGDB	DialogMgr interface constant
+DialogMgr	inStatText	0x0009	2	SIGDB	DialogMgr interface constant
+DialogMgr	inThumb	0x0081	2	SIGDB	DialogMgr interface constant
+DialogMgr	inUpArrow	0x0005	2	SIGDB	DialogMgr interface constant
+DialogMgr	inUserItem	0x000C	2	SIGDB	DialogMgr interface constant
+DialogMgr	itemDisable	0x8000	2	SIGDB	DialogMgr interface constant
+DialogMgr	longStatText	0x0010	2	SIGDB	DialogMgr interface constant
+DialogMgr	longStatText2	0x0016	2	SIGDB	DialogMgr interface constant
+DialogMgr	maxItemType	0x0016	2	SIGDB	DialogMgr interface constant
+DialogMgr	minItemType	0x000A	2	SIGDB	DialogMgr interface constant
+DialogMgr	ok	0x0001	2	SIGDB	DialogMgr interface constant
+DialogMgr	okDefault	0x0000	2	SIGDB	DialogMgr interface constant
+DialogMgr	picItem	0x0013	2	SIGDB	DialogMgr interface constant
+DialogMgr	radioItem	0x000C	2	SIGDB	DialogMgr interface constant
+DialogMgr	scrollBarItem	0x000D	2	SIGDB	DialogMgr interface constant
+DialogMgr	scrollLineDown	0x0005	2	SIGDB	DialogMgr interface constant
+DialogMgr	scrollLineUp	0x0004	2	SIGDB	DialogMgr interface constant
+DialogMgr	scrollPageDown	0x0007	2	SIGDB	DialogMgr interface constant
+DialogMgr	scrollPageUp	0x0006	2	SIGDB	DialogMgr interface constant
+DialogMgr	scrollThumb	0x0008	2	SIGDB	DialogMgr interface constant
+DialogMgr	statText	0x000F	2	SIGDB	DialogMgr interface constant
+DialogMgr	userCtlItem	0x000E	2	SIGDB	DialogMgr interface constant
+DialogMgr	userCtlItem2	0x0015	2	SIGDB	DialogMgr interface constant
+DialogMgr	userItem	0x0014	2	SIGDB	DialogMgr interface constant
+EventMgr	activateEvt	0x0008	2	SIGDB	EventMgr interface constant
+EventMgr	activeFlag	0x0001	2	SIGDB	EventMgr flag/mask (activeFlag)
+EventMgr	activeMask	0x0100	2	SIGDB	EventMgr interface constant
+EventMgr	app1Evt	0x000C	2	SIGDB	EventMgr interface constant
+EventMgr	app1Mask	0x1000	2	SIGDB	EventMgr interface constant
+EventMgr	app2Evt	0x000D	2	SIGDB	EventMgr interface constant
+EventMgr	app2Mask	0x2000	2	SIGDB	EventMgr interface constant
+EventMgr	app3Evt	0x000E	2	SIGDB	EventMgr interface constant
+EventMgr	app3Mask	0x4000	2	SIGDB	EventMgr interface constant
+EventMgr	app4Evt	0x000F	2	SIGDB	EventMgr interface constant
+EventMgr	app4Mask	0x8000	2	SIGDB	EventMgr interface constant
+EventMgr	appleKey	0x0100	2	SIGDB	EventMgr constant (appleKey)
+EventMgr	autoKeyEvt	0x0005	2	SIGDB	EventMgr interface constant
+EventMgr	autoKeyMask	0x0020	2	SIGDB	EventMgr interface constant
+EventMgr	btn0State	0x0080	2	SIGDB	EventMgr constant (btn0State)
+EventMgr	btn1State	0x0040	2	SIGDB	EventMgr constant (btn1State)
+EventMgr	capsLock	0x0400	2	SIGDB	EventMgr constant (capsLock)
+EventMgr	changeFlag	0x0002	2	SIGDB	EventMgr flag/mask (changeFlag)
+EventMgr	controlKey	0x1000	2	SIGDB	EventMgr constant (controlKey)
+EventMgr	deskAccEvt	0x000A	2	SIGDB	EventMgr interface constant
+EventMgr	deskAccMask	0x0400	2	SIGDB	EventMgr interface constant
+EventMgr	driverEvt	0x000B	2	SIGDB	EventMgr interface constant
+EventMgr	driverMask	0x0800	2	SIGDB	EventMgr interface constant
+EventMgr	emBadEvtQErr	0x0681	2	SIGDB	EventMgr error code (emBadEvtQErr)
+EventMgr	emBadQHndlErr	0x0682	2	SIGDB	EventMgr error code (emBadQHndlErr)
+EventMgr	everyEvent	0xFFFF	2	SIGDB	EventMgr interface constant
+EventMgr	jcButton	0x0002	2	SIGDB	EventMgr constant (jcButton)
+EventMgr	jcEvent	0x0004	2	SIGDB	EventMgr constant (jcEvent)
+EventMgr	jcGetMouse	0x0001	2	SIGDB	EventMgr constant (jcGetMouse)
+EventMgr	jcTickCount	0x0000	2	SIGDB	EventMgr constant (jcTickCount)
+EventMgr	keyDownEvt	0x0003	2	SIGDB	EventMgr interface constant
+EventMgr	keyDownMask	0x0008	2	SIGDB	EventMgr interface constant
+EventMgr	keyPad	0x2000	2	SIGDB	EventMgr constant (keyPad)
+EventMgr	keyboardTransIIGS	0x0000	2	SIGDB	EventMgr constant (keyboardTransIIGS)
+EventMgr	keyboardTransMac	0x00FF	2	SIGDB	EventMgr constant (keyboardTransMac)
+EventMgr	mDownMask	0x0002	2	SIGDB	EventMgr interface constant
+EventMgr	mUpMask	0x0004	2	SIGDB	EventMgr interface constant
+EventMgr	mouseDownEvt	0x0001	2	SIGDB	EventMgr interface constant
+EventMgr	mouseUpEvt	0x0002	2	SIGDB	EventMgr interface constant
+EventMgr	nullEvt	0x0000	2	SIGDB	EventMgr interface constant
+EventMgr	optionKey	0x0800	2	SIGDB	EventMgr constant (optionKey)
+EventMgr	shiftKey	0x0200	2	SIGDB	EventMgr constant (shiftKey)
+EventMgr	switchEvt	0x0009	2	SIGDB	EventMgr interface constant
+EventMgr	switchMask	0x0200	2	SIGDB	EventMgr interface constant
+EventMgr	updateEvt	0x0006	2	SIGDB	EventMgr interface constant
+EventMgr	updateMask	0x0040	2	SIGDB	EventMgr interface constant
+Finder	askFinderAreYouThere	0x8001	2	SIGDB	Finder interface constant
+Finder	askFinderIdleHowLong	0x8011	2	SIGDB	Finder interface constant
+Finder	fErrBadBundle	0x4207	2	SIGDB	Finder constant (fErrBadBundle)
+Finder	fErrBadInput	0x4201	2	SIGDB	Finder constant (fErrBadInput)
+Finder	fErrBusy	0x4205	2	SIGDB	Finder error code (fErrBusy)
+Finder	fErrCancel	0x4203	2	SIGDB	Finder constant (fErrCancel)
+Finder	fErrDimmed	0x4204	2	SIGDB	Finder constant (fErrDimmed)
+Finder	fErrFailed	0x4202	2	SIGDB	Finder constant (fErrFailed)
+Finder	fErrNoError	0x0000	2	SIGDB	Finder error code (fErrNoError)
+Finder	fErrNotImp	0x42FF	2	SIGDB	Finder constant (fErrNotImp)
+Finder	fErrNotPrudent	0x4206	2	SIGDB	Finder constant (fErrNotPrudent)
+Finder	finderItemAbout	0x012D	2	SIGDB	Finder interface constant
+Finder	finderItemByDate	0x01F8	2	SIGDB	Finder interface constant
+Finder	finderItemByIcon	0x01F5	2	SIGDB	Finder interface constant
+Finder	finderItemByKind	0x01FA	2	SIGDB	Finder interface constant
+Finder	finderItemByName	0x01F7	2	SIGDB	Finder interface constant
+Finder	finderItemBySize	0x01F9	2	SIGDB	Finder interface constant
+Finder	finderItemBySmallIcon	0x01F6	2	SIGDB	Finder interface constant
+Finder	finderItemCleanUp	0x0259	2	SIGDB	Finder interface constant
+Finder	finderItemCleanUpByName	0x025E	2	SIGDB	Finder interface constant
+Finder	finderItemClear	0x00FE	2	SIGDB	Finder interface constant
+Finder	finderItemClose	0x0162	2	SIGDB	Finder interface constant
+Finder	finderItemCloseAll	0x0163	2	SIGDB	Finder interface constant
+Finder	finderItemColorAqua	0x0294	2	SIGDB	Finder interface constant
+Finder	finderItemColorBlack	0x028B	2	SIGDB	Finder interface constant
+Finder	finderItemColorBlue	0x028C	2	SIGDB	Finder interface constant
+Finder	finderItemColorBrightGreen	0x0295	2	SIGDB	Finder interface constant
+Finder	finderItemColorDarkGreen	0x0293	2	SIGDB	Finder interface constant
+Finder	finderItemColorGray1	0x028E	2	SIGDB	Finder interface constant
+Finder	finderItemColorOrange	0x0291	2	SIGDB	Finder interface constant
+Finder	finderItemColorPaleGreen	0x0296	2	SIGDB	Finder interface constant
+Finder	finderItemColorPeriwinkleBlue	0x0298	2	SIGDB	Finder interface constant
+Finder	finderItemColorPink	0x0292	2	SIGDB	Finder interface constant
+Finder	finderItemColorPurple	0x0290	2	SIGDB	Finder interface constant
+Finder	finderItemColorRed	0x028F	2	SIGDB	Finder interface constant
+Finder	finderItemColorWhite	0x029A	2	SIGDB	Finder interface constant
+Finder	finderItemColorYellow	0x0299	2	SIGDB	Finder interface constant
+Finder	finderItemColorYellowBrown	0x028D	2	SIGDB	Finder interface constant
+Finder	finderItemCopy	0x00FC	2	SIGDB	Finder interface constant
+Finder	finderItemCut	0x00FB	2	SIGDB	Finder interface constant
+Finder	finderItemDuplicate	0x0164	2	SIGDB	Finder interface constant
+Finder	finderItemEject	0x022A	2	SIGDB	Finder interface constant
+Finder	finderItemEmptyTrash	0x025A	2	SIGDB	Finder interface constant
+Finder	finderItemErase	0x0228	2	SIGDB	Finder interface constant
+Finder	finderItemFormat	0x0227	2	SIGDB	Finder interface constant
+Finder	finderItemHelp	0x012E	2	SIGDB	Finder interface constant
+Finder	finderItemIconInfo	0x025C	2	SIGDB	Finder interface constant
+Finder	finderItemNewFolder	0x015F	2	SIGDB	Finder interface constant
+Finder	finderItemOpen	0x0160	2	SIGDB	Finder interface constant
+Finder	finderItemPaste	0x00FD	2	SIGDB	Finder interface constant
+Finder	finderItemPreferences	0x025B	2	SIGDB	Finder interface constant
+Finder	finderItemPrint	0x0161	2	SIGDB	Finder interface constant
+Finder	finderItemPutAway	0x0165	2	SIGDB	Finder interface constant
+Finder	finderItemSelectAll	0x0191	2	SIGDB	Finder interface constant
+Finder	finderItemShowClipboard	0x0192	2	SIGDB	Finder interface constant
+Finder	finderItemShutDown	0x025D	2	SIGDB	Finder interface constant
+Finder	finderItemStackWindows	0x01C3	2	SIGDB	Finder interface constant
+Finder	finderItemUndo	0x00FA	2	SIGDB	Finder interface constant
+Finder	finderItemValidate	0x0166	2	SIGDB	Finder interface constant
+Finder	finderItemVerify	0x0229	2	SIGDB	Finder interface constant
+Finder	finderSaysBeforeCopy	0x0106	2	SIGDB	Finder interface constant
+Finder	finderSaysBeforeOpen	0x0104	2	SIGDB	Finder interface constant
+Finder	finderSaysBeforeRename	0x0109	2	SIGDB	Finder interface constant
+Finder	finderSaysExtrasChosen	0x0108	2	SIGDB	Finder interface constant
+Finder	finderSaysGoodbye	0x0101	2	SIGDB	Finder interface constant
+Finder	finderSaysHello	0x0100	2	SIGDB	Finder interface constant
+Finder	finderSaysIdle	0x0107	2	SIGDB	Finder interface constant
+Finder	finderSaysKeyHit	0x010A	2	SIGDB	Finder interface constant
+Finder	finderSaysMItemSelected	0x0103	2	SIGDB	Finder interface constant
+Finder	finderSaysOpenFailed	0x0105	2	SIGDB	Finder interface constant
+Finder	finderSaysSelectionChanged	0x0102	2	SIGDB	Finder interface constant
+Finder	tellFinderAboutChange	0x800C	2	SIGDB	Finder interface constant
+Finder	tellFinderAddBundle	0x800B	2	SIGDB	Finder interface constant
+Finder	tellFinderAddToExtras	0x800F	2	SIGDB	Finder interface constant
+Finder	tellFinderAreYouThere	0x8001	2	SIGDB	Finder interface constant
+Finder	tellFinderCheckDatabase	0x800D	2	SIGDB	Finder interface constant
+Finder	tellFinderCloseWindow	0x8003	2	SIGDB	Finder interface constant
+Finder	tellFinderColorSelection	0x800E	2	SIGDB	Finder interface constant
+Finder	tellFinderGetDebugInfo	0x8000	2	SIGDB	Finder interface constant
+Finder	tellFinderGetSelectedIcons	0x8004	2	SIGDB	Finder interface constant
+Finder	tellFinderGetWindowIcons	0x8012	2	SIGDB	Finder interface constant
+Finder	tellFinderGetWindowInfo	0x8013	2	SIGDB	Finder interface constant
+Finder	tellFinderIdleHowLong	0x8011	2	SIGDB	Finder interface constant
+Finder	tellFinderLaunchThis	0x8006	2	SIGDB	Finder interface constant
+Finder	tellFinderMItemSelected	0x8008	2	SIGDB	Finder interface constant
+Finder	tellFinderMatchFileToIcon	0x800A	2	SIGDB	Finder interface constant
+Finder	tellFinderOpenWindow	0x8002	2	SIGDB	Finder interface constant
+Finder	tellFinderRemoveFromExtras	0x8014	2	SIGDB	Finder interface constant
+Finder	tellFinderSetSelectedIcons	0x8005	2	SIGDB	Finder interface constant
+Finder	tellFinderShutDown	0x8007	2	SIGDB	Finder interface constant
+Finder	tellFinderSpecialPreferences	0x8015	2	SIGDB	Finder interface constant
+FontMgr	anyFamBit	0x0004	2	SIGDB	FontMgr flag/mask (anyFamBit)
+FontMgr	anySizeBit	0x0010	2	SIGDB	FontMgr flag/mask (anySizeBit)
+FontMgr	anyStyleBit	0x0008	2	SIGDB	FontMgr flag/mask (anyStyleBit)
+FontMgr	apFamBit	0x0004	2	SIGDB	FontMgr flag/mask (apFamBit)
+FontMgr	apVarBit	0x0008	2	SIGDB	FontMgr flag/mask (apVarBit)
+FontMgr	athens	0x0007	2	SIGDB	FontMgr interface constant
+FontMgr	avanteGarde	0x0021	2	SIGDB	FontMgr interface constant
+FontMgr	baseOnlyBit	0x0020	2	SIGDB	FontMgr flag/mask (baseOnlyBit)
+FontMgr	bookman	0x000E	2	SIGDB	FontMgr interface constant
+FontMgr	cairo	0x000B	2	SIGDB	FontMgr interface constant
+FontMgr	chicago	0xFFFD	2	SIGDB	FontMgr interface constant
+FontMgr	courier	0x0016	2	SIGDB	FontMgr interface constant
+FontMgr	dontScaleBit	0x0001	2	SIGDB	FontMgr flag/mask (dontScaleBit)
+FontMgr	fmBadFamNumErr	0x1B08	2	SIGDB	FontMgr error code (fmBadFamNumErr)
+FontMgr	fmBadNameErr	0x1B0A	2	SIGDB	FontMgr error code (fmBadNameErr)
+FontMgr	fmBadParmErr	0x1B0D	2	SIGDB	FontMgr interface constant
+FontMgr	fmBadSizeErr	0x1B09	2	SIGDB	FontMgr error code (fmBadSizeErr)
+FontMgr	fmDupStartUpErr	0x1B01	2	SIGDB	FontMgr error code (fmDupStartUpErr)
+FontMgr	fmFamNotFndErr	0x1B04	2	SIGDB	FontMgr error code (fmFamNotFndErr)
+FontMgr	fmFontMemErr	0x1B06	2	SIGDB	FontMgr error code (fmFontMemErr)
+FontMgr	fmFontNtFndErr	0x1B05	2	SIGDB	FontMgr error code (fmFontNtFndErr)
+FontMgr	fmMenuErr	0x1B0B	2	SIGDB	FontMgr error code (fmMenuErr)
+FontMgr	fmNotActiveErr	0x1B03	2	SIGDB	FontMgr error code (fmNotActiveErr)
+FontMgr	fmResetErr	0x1B02	2	SIGDB	FontMgr error code (fmResetErr)
+FontMgr	fmScaleSizeErr	0x1B0C	2	SIGDB	FontMgr error code (fmScaleSizeErr)
+FontMgr	fmSysFontErr	0x1B07	2	SIGDB	FontMgr error code (fmSysFontErr)
+FontMgr	geneva	0x0003	2	SIGDB	FontMgr interface constant
+FontMgr	helvetica	0x0015	2	SIGDB	FontMgr interface constant
+FontMgr	helveticaNarrow	0x000F	2	SIGDB	FontMgr interface constant
+FontMgr	london	0x0006	2	SIGDB	FontMgr interface constant
+FontMgr	losAngeles	0x000C	2	SIGDB	FontMgr interface constant
+FontMgr	memBit	0x0001	2	SIGDB	FontMgr flag/mask (memBit)
+FontMgr	memOnlyBit	0x0001	2	SIGDB	FontMgr flag/mask (memOnlyBit)
+FontMgr	monaco	0x0004	2	SIGDB	FontMgr interface constant
+FontMgr	newCenturySchoolbook	0x0022	2	SIGDB	FontMgr interface constant
+FontMgr	newYork	0x0002	2	SIGDB	FontMgr interface constant
+FontMgr	notBaseBit	0x0020	2	SIGDB	FontMgr error code (notBaseBit)
+FontMgr	notDiskBit	0x0020	2	SIGDB	FontMgr error code (notDiskBit)
+FontMgr	notFoundBit	0x8000	2	SIGDB	FontMgr error code (notFoundBit)
+FontMgr	palatino	0x0010	2	SIGDB	FontMgr interface constant
+FontMgr	purgeBit	0x0010	2	SIGDB	FontMgr flag/mask (purgeBit)
+FontMgr	realOnlyBit	0x0002	2	SIGDB	FontMgr flag/mask (realOnlyBit)
+FontMgr	sanFrancisco	0x0008	2	SIGDB	FontMgr interface constant
+FontMgr	shaston	0xFFFE	2	SIGDB	FontMgr interface constant
+FontMgr	symbol	0x0017	2	SIGDB	FontMgr interface constant
+FontMgr	systemFont0	0x0000	2	SIGDB	FontMgr interface constant
+FontMgr	systemFont1	0x0001	2	SIGDB	FontMgr interface constant
+FontMgr	taliesin	0x0018	2	SIGDB	FontMgr interface constant
+FontMgr	times	0x0014	2	SIGDB	FontMgr interface constant
+FontMgr	toronto	0x0009	2	SIGDB	FontMgr interface constant
+FontMgr	unrealBit	0x0002	2	SIGDB	FontMgr flag/mask (unrealBit)
+FontMgr	venice	0x0005	2	SIGDB	FontMgr interface constant
+FontMgr	zapfChancery	0x0012	2	SIGDB	FontMgr interface constant
+FontMgr	zapfDingbats	0x000D	2	SIGDB	FontMgr interface constant
+GSBug	dgiProgramCounter	0x0000	2	SIGDB	GSBug constant (dgiProgramCounter)
+GSOS	P_DESTROY_ENABLE	0x0080	2	SIGDB	GSOS interface constant
+GSOS	P_READ_ENABLE	0x0001	2	SIGDB	GSOS interface constant
+GSOS	P_RENAME_ENABLE	0x0040	2	SIGDB	GSOS interface constant
+GSOS	P_WRITE_ENABLE	0x0002	2	SIGDB	GSOS interface constant
+GSOS	accessErr	0x004E	2	SIGDB	GSOS error code (accessErr)
+GSOS	appleCPMFSID	0x0008	2	SIGDB	GSOS constant (appleCPMFSID)
+GSOS	appleIIPascalFSID	0x0004	2	SIGDB	GSOS constant (appleIIPascalFSID)
+GSOS	appleShareFSID	0x000D	2	SIGDB	GSOS constant (appleShareFSID)
+GSOS	armSignal	0x0007	2	SIGDB	GSOS interface constant
+GSOS	assignPartitionOwner	0x0006	2	SIGDB	GSOS interface constant
+GSOS	backupNeeded	0x0020	2	SIGDB	GSOS constant (backupNeeded)
+GSOS	badBlockZero	0x000C	2	SIGDB	GSOS error code (badBlockZero)
+GSOS	badDevRefNum	0x0011	2	SIGDB	GSOS error code (badDevRefNum)
+GSOS	badFileRefNum	0x0043	2	SIGDB	GSOS error code (badFileRefNum)
+GSOS	badPBlockPtr	0x0005	2	SIGDB	GSOS error code (badPBlockPtr)
+GSOS	badPathname	0x0040	2	SIGDB	GSOS error code (badPathname)
+GSOS	badReqCode	0x0020	2	SIGDB	GSOS error code (badReqCode)
+GSOS	badVolType	0x0052	2	SIGDB	GSOS error code (badVolType)
+GSOS	blkNumRangeErr	0x005A	2	SIGDB	GSOS error code (blkNumRangeErr)
+GSOS	cacheOff	0x0000	2	SIGDB	GSOS constant (cacheOff)
+GSOS	cacheOn	0x0001	2	SIGDB	GSOS constant (cacheOn)
+GSOS	charFSTFSID	0x0009	2	SIGDB	GSOS constant (charFSTFSID)
+GSOS	characterFST	0x4000	2	SIGDB	GSOS constant (characterFST)
+GSOS	dataUnavailable	0x0060	2	SIGDB	GSOS constant (dataUnavailable)
+GSOS	deallocateRamErr	0x005E	2	SIGDB	GSOS error code (deallocateRamErr)
+GSOS	defListFull	0x0068	2	SIGDB	GSOS error code (defListFull)
+GSOS	destroyEnable	0x0080	2	SIGDB	GSOS constant (destroyEnable)
+GSOS	dirDamaged	0x0051	2	SIGDB	GSOS constant (dirDamaged)
+GSOS	dirFullErr	0x0049	2	SIGDB	GSOS error code (dirFullErr)
+GSOS	directoryFile	0x000D	2	SIGDB	GSOS constant (directoryFile)
+GSOS	disarmSignal	0x0008	2	SIGDB	GSOS interface constant
+GSOS	diskSwitchErr	0x002E	2	SIGDB	GSOS error code (diskSwitchErr)
+GSOS	dos31FSID	0x0003	2	SIGDB	DOS 3.1
+GSOS	dos32FSID	0x0003	2	SIGDB	DOS 3.2
+GSOS	dos33FSID	0x0002	2	SIGDB	DOS 3.3
+GSOS	dupFileName	0x0047	2	SIGDB	GSOS constant (dupFileName)
+GSOS	dupVolumeErr	0x0057	2	SIGDB	GSOS error code (dupVolumeErr)
+GSOS	eject	0x0002	2	SIGDB	GSOS interface constant
+GSOS	endofDirectory	0x0061	2	SIGDB	GSOS interface constant
+GSOS	eofMinus	0x0001	2	SIGDB	GSOS constant (eofMinus)
+GSOS	extendedFile	0x0005	2	SIGDB	GSOS constant (extendedFile)
+GSOS	fcbFullErr	0x0042	2	SIGDB	GSOS error code (fcbFullErr)
+GSOS	fcbUnusable	0x000B	2	SIGDB	GSOS constant (fcbUnusable)
+GSOS	fileInvisible	0x0004	2	SIGDB	GSOS constant (fileInvisible)
+GSOS	fileOpenErr	0x0050	2	SIGDB	GSOS error code (fileOpenErr)
+GSOS	finalRelNumMask	0x8000	2	SIGDB	GSOS flag/mask (finalRelNumMask)
+GSOS	formatDevice	0x0001	2	SIGDB	GSOS interface constant
+GSOS	fstError	0x006A	2	SIGDB	GSOS error code (fstError)
+GSOS	hfsFSID	0x0006	2	SIGDB	GSOS constant (hfsFSID)
+GSOS	highSierraFSID	0x000B	2	SIGDB	GSOS constant (highSierraFSID)
+GSOS	intTableFull	0x0025	2	SIGDB	GSOS error code (intTableFull)
+GSOS	invalidCallNum	0x0001	2	SIGDB	GSOS error code (invalidCallNum)
+GSOS	invalidOperation	0x0026	2	SIGDB	GSOS error code (invalidOperation)
+GSOS	ioError	0x0027	2	SIGDB	GSOS error code (ioError)
+GSOS	isFileExtended	0x8000	2	SIGDB	GSOS constant (isFileExtended)
+GSOS	iso9660FSID	0x000C	2	SIGDB	GSOS constant (iso9660FSID)
+GSOS	lisaFSID	0x0007	2	SIGDB	GSOS constant (lisaFSID)
+GSOS	majorRelNumMask	0x7F00	2	SIGDB	GSOS flag/mask (majorRelNumMask)
+GSOS	markMinus	0x0003	2	SIGDB	GSOS constant (markMinus)
+GSOS	markPlus	0x0002	2	SIGDB	GSOS constant (markPlus)
+GSOS	memoryFullErr	0x0054	2	SIGDB	GSOS error code (memoryFullErr)
+GSOS	mfsFSID	0x0005	2	SIGDB	GSOS constant (mfsFSID)
+GSOS	minorRelNumMask	0x00FF	2	SIGDB	GSOS flag/mask (minorRelNumMask)
+GSOS	msDOSFSID	0x000A	2	SIGDB	MS/DOS
+GSOS	noDevConnect	0x0028	2	SIGDB	GSOS error code (noDevConnect)
+GSOS	notBlkDevErr	0x0058	2	SIGDB	GSOS error code (notBlkDevErr)
+GSOS	notExecSysFile	0x005C	2	SIGDB	GSOS error code (notExecSysFile)
+GSOS	notSameVolErr	0x005B	2	SIGDB	GSOS error code (notSameVolErr)
+GSOS	onStack	0x8000	2	SIGDB	GSOS constant (onStack)
+GSOS	osUnavailable	0x005D	2	SIGDB	GSOS constant (osUnavailable)
+GSOS	osUnsupported	0x005D	2	SIGDB	GSOS constant (osUnsupported)
+GSOS	osVersionErr	0x0011	2	SIGDB	GSOS error code (osVersionErr)
+GSOS	pascalRegion	0x0004	2	SIGDB	GSOS constant (pascalRegion)
+GSOS	pdosActiveErr	0x0006	2	SIGDB	GSOS error code (pdosActiveErr)
+GSOS	pdosBusyErr	0x0007	2	SIGDB	GSOS error code (pdosBusyErr)
+GSOS	positionRangeErr	0x004D	2	SIGDB	GSOS error code (positionRangeErr)
+GSOS	proDOSFSID	0x0001	2	SIGDB	GSOS constant (proDOSFSID)
+GSOS	readEnable	0x0001	2	SIGDB	GSOS interface constant
+GSOS	readEnableAllowWrite	0x0000	2	SIGDB	GSOS interface constant
+GSOS	readWriteEnable	0x0003	2	SIGDB	GSOS interface constant
+GSOS	renameEnable	0x0040	2	SIGDB	GSOS constant (renameEnable)
+GSOS	resAddErr	0x0071	2	SIGDB	GSOS error code (resAddErr)
+GSOS	resetDevice	0x0000	2	SIGDB	GSOS interface constant
+GSOS	restartable	0x4000	2	SIGDB	GSOS constant (restartable)
+GSOS	sapling	0x0002	2	SIGDB	GSOS constant (sapling)
+GSOS	seedling	0x0001	2	SIGDB	GSOS constant (seedling)
+GSOS	setConfigParameters	0x0003	2	SIGDB	GSOS interface constant
+GSOS	setFormatOptions	0x0005	2	SIGDB	GSOS interface constant
+GSOS	setPartitionMap	0x0009	2	SIGDB	GSOS interface constant
+GSOS	setWaitStatus	0x0004	2	SIGDB	GSOS interface constant
+GSOS	shdwInterruptErr	0x000D	2	SIGDB	GSOS error code (shdwInterruptErr)
+GSOS	stackEntry	0xE100B0	4	SIGDB	GSOS interface constant
+GSOS	standardFile	0x0001	2	SIGDB	GSOS constant (standardFile)
+GSOS	startPlus	0x0000	2	SIGDB	GSOS constant (startPlus)
+GSOS	supListFull	0x0069	2	SIGDB	GSOS error code (supListFull)
+GSOS	tree	0x0003	2	SIGDB	GSOS constant (tree)
+GSOS	ucFST	0x8000	2	SIGDB	GSOS constant (ucFST)
+GSOS	unclaimedIntErr	0x0001	2	SIGDB	GSOS error code (unclaimedIntErr)
+GSOS	vcbFullErr	0x0055	2	SIGDB	GSOS error code (vcbFullErr)
+GSOS	vcbUnusable	0x000A	2	SIGDB	GSOS constant (vcbUnusable)
+GSOS	versionErr	0x004A	2	SIGDB	GSOS error code (versionErr)
+GSOS	volumeFullErr	0x0048	2	SIGDB	GSOS error code (volumeFullErr)
+GSOS	volumeNotFound	0x0045	2	SIGDB	GSOS constant (volumeNotFound)
+GSOS	writeEnable	0x0002	2	SIGDB	GSOS interface constant
+GSOS	writeProtectErr	0x002B	2	SIGDB	GSOS error code (writeProtectErr)
+LineEdit	leJustCenter	0x0001	2	SIGDB	LineEdit interface constant
+LineEdit	leJustFill	0x0002	2	SIGDB	LineEdit interface constant
+LineEdit	leJustLeft	0x0000	2	SIGDB	LineEdit interface constant
+LineEdit	leJustRight	0xFFFF	2	SIGDB	LineEdit interface constant
+LineEdit	leKeyIsAlpha	0x1000	2	SIGDB	LineEdit interface constant
+LineEdit	leKeyIsHex	0x2000	2	SIGDB	LineEdit interface constant
+LineEdit	leKeyIsNonControl	0x0800	2	SIGDB	LineEdit interface constant
+LineEdit	leKeyIsNumber	0x4000	2	SIGDB	LineEdit interface constant
+LineEdit	leKeyIsSpecial	0x8000	2	SIGDB	LineEdit interface constant
+ListMgr	LIST_SELECT	0x0002	2	SIGDB	ListMgr constant (LIST_SELECT)
+ListMgr	LIST_STRG	0x0001	2	SIGDB	ListMgr constant (LIST_STRG)
+ListMgr	cString	0x0001	2	SIGDB	ListMgr constant (cString)
+ListMgr	listRejectEvent	0x1C02	2	SIGDB	ListMgr interface constant
+ListMgr	memDisabled	0x0040	2	SIGDB	ListMgr constant (memDisabled)
+ListMgr	memSelected	0x0080	2	SIGDB	ListMgr constant (memSelected)
+ListMgr	selectOnlyOne	0x0002	2	SIGDB	ListMgr constant (selectOnlyOne)
+Loader	idBadRecordErr	0x110A	2	SIGDB	Loader error code (idBadRecordErr)
+Loader	idBusyErr	0x1105	2	SIGDB	Loader error code (idBusyErr)
+Loader	idFilVersErr	0x1107	2	SIGDB	Loader error code (idFilVersErr)
+Loader	idForeignSegErr	0x110B	2	SIGDB	Loader error code (idForeignSegErr)
+Loader	idNotFound	0x1101	2	SIGDB	Loader constant (idNotFound)
+Loader	idNotLoadFile	0x1104	2	SIGDB	Loader constant (idNotLoadFile)
+Loader	idPathnameErr	0x1103	2	SIGDB	Loader interface constant
+Loader	idSequenceErr	0x1109	2	SIGDB	Loader error code (idSequenceErr)
+Loader	idUserIDErr	0x1108	2	SIGDB	Loader error code (idUserIDErr)
+MIDI	miArrayErr	0x2002	2	SIGDB	MIDI error code (miArrayErr)
+MIDI	miBadFreqErr	0x2009	2	SIGDB	MIDI error code (miBadFreqErr)
+MIDI	miClockErr	0x200A	2	SIGDB	MIDI error code (miClockErr)
+MIDI	miClockFreq	0x0008	2	SIGDB	MIDI constant (miClockFreq)
+MIDI	miClockValue	0x0007	2	SIGDB	MIDI constant (miClockValue)
+MIDI	miClrNotePad	0x000E	2	SIGDB	MIDI constant (miClrNotePad)
+MIDI	miConflictErr	0x200B	2	SIGDB	MIDI error code (miConflictErr)
+MIDI	miDevBusy	0x2082	2	SIGDB	MIDI error code (miDevBusy)
+MIDI	miDevIntHndlr	0x2087	2	SIGDB	MIDI constant (miDevIntHndlr)
+MIDI	miDevNoConnect	0x2084	2	SIGDB	MIDI constant (miDevNoConnect)
+MIDI	miDevNotAvail	0x2080	2	SIGDB	MIDI constant (miDevNotAvail)
+MIDI	miDevOverrun	0x2083	2	SIGDB	MIDI constant (miDevOverrun)
+MIDI	miDevReadErr	0x2085	2	SIGDB	MIDI error code (miDevReadErr)
+MIDI	miDevSlotBusy	0x2081	2	SIGDB	MIDI error code (miDevSlotBusy)
+MIDI	miDevVersion	0x2086	2	SIGDB	MIDI constant (miDevVersion)
+MIDI	miDriverErr	0x2008	2	SIGDB	MIDI error code (miDriverErr)
+MIDI	miDrvrAuxType	0x0300	2	SIGDB	MIDI constant (miDrvrAuxType)
+MIDI	miDrvrFileType	0x00BB	2	SIGDB	MIDI constant (miDrvrFileType)
+MIDI	miFlushInput	0x0008	2	SIGDB	MIDI constant (miFlushInput)
+MIDI	miFlushOutput	0x0009	2	SIGDB	MIDI constant (miFlushOutput)
+MIDI	miFlushPacket	0x000A	2	SIGDB	MIDI constant (miFlushPacket)
+MIDI	miFullBufErr	0x2003	2	SIGDB	MIDI error code (miFullBufErr)
+MIDI	miIgnoreSysEx	0x0011	2	SIGDB	MIDI constant (miIgnoreSysEx)
+MIDI	miInputChars	0x0001	2	SIGDB	MIDI constant (miInputChars)
+MIDI	miLoadDrvr	0x0001	2	SIGDB	MIDI constant (miLoadDrvr)
+MIDI	miMaxInChars	0x0003	2	SIGDB	MIDI constant (miMaxInChars)
+MIDI	miMaxOutChars	0x0004	2	SIGDB	MIDI constant (miMaxOutChars)
+MIDI	miNSVer	0x0102	2	SIGDB	MIDI constant (miNSVer)
+MIDI	miNextPktLen	0x0000	2	SIGDB	MIDI constant (miNextPktLen)
+MIDI	miNoBufErr	0x2007	2	SIGDB	MIDI error code (miNoBufErr)
+MIDI	miNoDevErr	0x200C	2	SIGDB	MIDI error code (miNoDevErr)
+MIDI	miOutOffErr	0x2005	2	SIGDB	MIDI error code (miOutOffErr)
+MIDI	miOutputChars	0x0002	2	SIGDB	MIDI constant (miOutputChars)
+MIDI	miOutputStat	0x0010	2	SIGDB	MIDI constant (miOutputStat)
+MIDI	miPacketErr	0x2001	2	SIGDB	MIDI error code (miPacketErr)
+MIDI	miPlayAddr	0x0006	2	SIGDB	MIDI constant (miPlayAddr)
+MIDI	miRecordAddr	0x0005	2	SIGDB	MIDI constant (miRecordAddr)
+MIDI	miSTVer	0x0203	2	SIGDB	MIDI constant (miSTVer)
+MIDI	miSelectDrvr	0x0000	2	SIGDB	MIDI constant (miSelectDrvr)
+MIDI	miSetClock	0x0000	2	SIGDB	MIDI constant (miSetClock)
+MIDI	miSetDelay	0x000F	2	SIGDB	MIDI constant (miSetDelay)
+MIDI	miSetErrVec	0x0001	2	SIGDB	MIDI constant (miSetErrVec)
+MIDI	miSetFreq	0x0003	2	SIGDB	MIDI constant (miSetFreq)
+MIDI	miSetInBuf	0x0002	2	SIGDB	MIDI constant (miSetInBuf)
+MIDI	miSetInMode	0x000C	2	SIGDB	MIDI constant (miSetInMode)
+MIDI	miSetOutBuf	0x0003	2	SIGDB	MIDI constant (miSetOutBuf)
+MIDI	miSetOutMode	0x000D	2	SIGDB	MIDI constant (miSetOutMode)
+MIDI	miSetRTVec	0x0000	2	SIGDB	MIDI constant (miSetRTVec)
+MIDI	miStartClock	0x0001	2	SIGDB	MIDI constant (miStartClock)
+MIDI	miStartInput	0x0004	2	SIGDB	MIDI constant (miStartInput)
+MIDI	miStartOutput	0x0005	2	SIGDB	MIDI constant (miStartOutput)
+MIDI	miStartUpErr	0x2000	2	SIGDB	MIDI error code (miStartUpErr)
+MIDI	miStopClock	0x0002	2	SIGDB	MIDI constant (miStopClock)
+MIDI	miStopInput	0x0006	2	SIGDB	MIDI constant (miStopInput)
+MIDI	miStopOutput	0x0007	2	SIGDB	MIDI constant (miStopOutput)
+MIDI	miToolNum	0x0020	2	SIGDB	MIDI constant (miToolNum)
+MIDI	miToolsErr	0x2004	2	SIGDB	MIDI error code (miToolsErr)
+MIDI	miUnloadDrvr	0x0002	2	SIGDB	MIDI constant (miUnloadDrvr)
+MIDI	miWaitOutput	0x000B	2	SIGDB	MIDI constant (miWaitOutput)
+MIDISynth	msAlreadyStarted	0x2301	2	SIGDB	MIDISynth constant (msAlreadyStarted)
+MIDISynth	msBadPortNum	0x2308	2	SIGDB	MIDISynth constant (msBadPortNum)
+MIDISynth	msDevBusy	0x2382	2	SIGDB	MIDISynth error code (msDevBusy)
+MIDISynth	msDevIntHndlr	0x2387	2	SIGDB	MIDISynth constant (msDevIntHndlr)
+MIDISynth	msDevNoConnect	0x2384	2	SIGDB	MIDISynth constant (msDevNoConnect)
+MIDISynth	msDevNotAvail	0x2380	2	SIGDB	MIDISynth constant (msDevNotAvail)
+MIDISynth	msDevOverrun	0x2383	2	SIGDB	MIDISynth constant (msDevOverrun)
+MIDISynth	msDevReadErr	0x2385	2	SIGDB	MIDISynth error code (msDevReadErr)
+MIDISynth	msDevSlotBusy	0x2381	2	SIGDB	MIDISynth error code (msDevSlotBusy)
+MIDISynth	msDevVersion	0x2386	2	SIGDB	MIDISynth constant (msDevVersion)
+MIDISynth	msDriverAlreadySet	0x2311	2	SIGDB	MIDISynth constant (msDriverAlreadySet)
+MIDISynth	msDriverNotStarted	0x2310	2	SIGDB	MIDISynth constant (msDriverNotStarted)
+MIDISynth	msGenInUse	0x2307	2	SIGDB	MIDISynth constant (msGenInUse)
+MIDISynth	msMessageError	0x230E	2	SIGDB	MIDISynth error code (msMessageError)
+MIDISynth	msMsgQueueFull	0x230B	2	SIGDB	MIDISynth error code (msMsgQueueFull)
+MIDISynth	msNoDPMem	0x2303	2	SIGDB	MIDISynth constant (msNoDPMem)
+MIDISynth	msNoMemBlock	0x2304	2	SIGDB	MIDISynth constant (msNoMemBlock)
+MIDISynth	msNoMiscTool	0x2305	2	SIGDB	MIDISynth constant (msNoMiscTool)
+MIDISynth	msNoSoundTool	0x2306	2	SIGDB	MIDISynth constant (msNoSoundTool)
+MIDISynth	msNotStarted	0x2302	2	SIGDB	MIDISynth constant (msNotStarted)
+MIDISynth	msOutputBufFull	0x230F	2	SIGDB	MIDISynth error code (msOutputBufFull)
+MIDISynth	msOutputDisabled	0x230D	2	SIGDB	MIDISynth constant (msOutputDisabled)
+MIDISynth	msParamRangeErr	0x230A	2	SIGDB	MIDISynth error code (msParamRangeErr)
+MIDISynth	msPortBusy	0x2309	2	SIGDB	MIDISynth error code (msPortBusy)
+MIDISynth	msRecBufFull	0x230C	2	SIGDB	MIDISynth error code (msRecBufFull)
+MediaControl	mcAudioLeft	0x0008	2	SIGDB	MediaControl constant (mcAudioLeft)
+MediaControl	mcAudioLinLMR	0x000B	2	SIGDB	MediaControl constant (mcAudioLinLMR)
+MediaControl	mcAudioLinLR	0x000A	2	SIGDB	MediaControl constant (mcAudioLinLR)
+MediaControl	mcAudioLinR	0x0002	2	SIGDB	MediaControl constant (mcAudioLinR)
+MediaControl	mcAudioMinL	0x000C	2	SIGDB	MediaControl constant (mcAudioMinL)
+MediaControl	mcAudioMinLLinR	0x000E	2	SIGDB	MediaControl constant (mcAudioMinLLinR)
+MediaControl	mcAudioMinLRinR	0x000D	2	SIGDB	MediaControl constant (mcAudioMinLRinR)
+MediaControl	mcAudioMinR	0x0003	2	SIGDB	MediaControl constant (mcAudioMinR)
+MediaControl	mcAudioMonaural	0x000F	2	SIGDB	MediaControl constant (mcAudioMonaural)
+MediaControl	mcAudioOff	0x0000	2	SIGDB	MediaControl constant (mcAudioOff)
+MediaControl	mcAudioReverse	0x0006	2	SIGDB	MediaControl constant (mcAudioReverse)
+MediaControl	mcAudioRight	0x0001	2	SIGDB	MediaControl constant (mcAudioRight)
+MediaControl	mcAudioRinL	0x0004	2	SIGDB	MediaControl constant (mcAudioRinL)
+MediaControl	mcAudioRinLMR	0x0007	2	SIGDB	MediaControl constant (mcAudioRinLMR)
+MediaControl	mcAudioRinLR	0x0005	2	SIGDB	MediaControl constant (mcAudioRinLR)
+MediaControl	mcAudioStereo	0x0009	2	SIGDB	MediaControl constant (mcAudioStereo)
+MediaControl	mcBadAudio	0x2606	2	SIGDB	MediaControl constant (mcBadAudio)
+MediaControl	mcBadChannel	0x2611	2	SIGDB	MediaControl constant (mcBadChannel)
+MediaControl	mcBadSelector	0x2609	2	SIGDB	MediaControl constant (mcBadSelector)
+MediaControl	mcBadSpeed	0x2602	2	SIGDB	MediaControl constant (mcBadSpeed)
+MediaControl	mcBadUnitType	0x2603	2	SIGDB	MediaControl constant (mcBadUnitType)
+MediaControl	mcC5Data1Stop	0x002B	2	SIGDB	MediaControl constant (mcC5Data1Stop)
+MediaControl	mcC5Data2Stop	0x002F	2	SIGDB	MediaControl constant (mcC5Data2Stop)
+MediaControl	mcC6Data1Stop	0x002A	2	SIGDB	MediaControl constant (mcC6Data1Stop)
+MediaControl	mcC6Data2Stop	0x002E	2	SIGDB	MediaControl constant (mcC6Data2Stop)
+MediaControl	mcC7Data1Stop	0x0029	2	SIGDB	MediaControl constant (mcC7Data1Stop)
+MediaControl	mcC7Data2Stop	0x002D	2	SIGDB	MediaControl constant (mcC7Data2Stop)
+MediaControl	mcC8Data1Stop	0x0028	2	SIGDB	MediaControl constant (mcC8Data1Stop)
+MediaControl	mcC8Data2Stop	0x002C	2	SIGDB	MediaControl constant (mcC8Data2Stop)
+MediaControl	mcCBaud110	0x0035	2	SIGDB	MediaControl constant (mcCBaud110)
+MediaControl	mcCBaud1200	0x003A	2	SIGDB	MediaControl constant (mcCBaud1200)
+MediaControl	mcCBaud134	0x0036	2	SIGDB	MediaControl constant (mcCBaud134)
+MediaControl	mcCBaud150	0x0037	2	SIGDB	MediaControl constant (mcCBaud150)
+MediaControl	mcCBaud1800	0x003B	2	SIGDB	MediaControl constant (mcCBaud1800)
+MediaControl	mcCBaud19200	0x0041	2	SIGDB	MediaControl constant (mcCBaud19200)
+MediaControl	mcCBaud2400	0x003C	2	SIGDB	MediaControl constant (mcCBaud2400)
+MediaControl	mcCBaud300	0x0038	2	SIGDB	MediaControl constant (mcCBaud300)
+MediaControl	mcCBaud3600	0x003D	2	SIGDB	MediaControl constant (mcCBaud3600)
+MediaControl	mcCBaud4800	0x003E	2	SIGDB	MediaControl constant (mcCBaud4800)
+MediaControl	mcCBaud50	0x0033	2	SIGDB	MediaControl constant (mcCBaud50)
+MediaControl	mcCBaud600	0x0039	2	SIGDB	MediaControl constant (mcCBaud600)
+MediaControl	mcCBaud7200	0x003F	2	SIGDB	MediaControl constant (mcCBaud7200)
+MediaControl	mcCBaud75	0x0034	2	SIGDB	MediaControl constant (mcCBaud75)
+MediaControl	mcCBaud9600	0x0040	2	SIGDB	MediaControl constant (mcCBaud9600)
+MediaControl	mcCBaudDflt	0x0032	2	SIGDB	MediaControl constant (mcCBaudDflt)
+MediaControl	mcCBlankVideo	0x0007	2	SIGDB	MediaControl constant (mcCBlankVideo)
+MediaControl	mcCDefaultCom	0x0008	2	SIGDB	MediaControl constant (mcCDefaultCom)
+MediaControl	mcCDisplayOff	0x0006	2	SIGDB	MediaControl constant (mcCDisplayOff)
+MediaControl	mcCDisplayOn	0x0005	2	SIGDB	MediaControl constant (mcCDisplayOn)
+MediaControl	mcCEject	0x0002	2	SIGDB	MediaControl constant (mcCEject)
+MediaControl	mcCIgnoreDS	0x00C8	2	SIGDB	MediaControl constant (mcCIgnoreDS)
+MediaControl	mcCInit	0x0001	2	SIGDB	MediaControl constant (mcCInit)
+MediaControl	mcCLockDev	0x0009	2	SIGDB	MediaControl constant (mcCLockDev)
+MediaControl	mcCModem	0x0064	2	SIGDB	MediaControl constant (mcCModem)
+MediaControl	mcCPrinter	0x0065	2	SIGDB	MediaControl constant (mcCPrinter)
+MediaControl	mcCReportDS	0x00C9	2	SIGDB	MediaControl constant (mcCReportDS)
+MediaControl	mcCUnLockDev	0x000A	2	SIGDB	MediaControl constant (mcCUnLockDev)
+MediaControl	mcCVideoOff	0x0004	2	SIGDB	MediaControl constant (mcCVideoOff)
+MediaControl	mcCVideoOn	0x0003	2	SIGDB	MediaControl constant (mcCVideoOn)
+MediaControl	mcCallNotSupported	0x2613	2	SIGDB	MediaControl constant (mcCallNotSupported)
+MediaControl	mcDevRtnError	0x2607	2	SIGDB	MediaControl error code (mcDevRtnError)
+MediaControl	mcDiscID	0x0007	2	SIGDB	MediaControl constant (mcDiscID)
+MediaControl	mcElapsedDisc	0x0002	2	SIGDB	MediaControl constant (mcElapsedDisc)
+MediaControl	mcElapsedTrack	0x0000	2	SIGDB	MediaControl constant (mcElapsedTrack)
+MediaControl	mcFEject	0x0004	2	SIGDB	MediaControl constant (mcFEject)
+MediaControl	mcFLock	0x0005	2	SIGDB	MediaControl constant (mcFLock)
+MediaControl	mcFRecord	0x0002	2	SIGDB	MediaControl constant (mcFRecord)
+MediaControl	mcFStep	0x0001	2	SIGDB	MediaControl constant (mcFStep)
+MediaControl	mcFTypes	0x0000	2	SIGDB	MediaControl constant (mcFTypes)
+MediaControl	mcFVDisplay	0x0006	2	SIGDB	MediaControl constant (mcFVDisplay)
+MediaControl	mcFVOChars	0x0008	2	SIGDB	MediaControl constant (mcFVOChars)
+MediaControl	mcFVOverlay	0x0007	2	SIGDB	MediaControl constant (mcFVOverlay)
+MediaControl	mcFVideo	0x0003	2	SIGDB	MediaControl constant (mcFVideo)
+MediaControl	mcFVolume	0x0009	2	SIGDB	MediaControl constant (mcFVolume)
+MediaControl	mcFunnyData	0x260A	2	SIGDB	MediaControl constant (mcFunnyData)
+MediaControl	mcInChapters	0x0001	2	SIGDB	MediaControl constant (mcInChapters)
+MediaControl	mcInFrames	0x0002	2	SIGDB	MediaControl constant (mcInFrames)
+MediaControl	mcInTimes	0x0003	2	SIGDB	MediaControl constant (mcInTimes)
+MediaControl	mcInvalidParam	0x2612	2	SIGDB	MediaControl constant (mcInvalidParam)
+MediaControl	mcInvalidPort	0x260B	2	SIGDB	MediaControl constant (mcInvalidPort)
+MediaControl	mcItemNotThere	0x260E	2	SIGDB	MediaControl constant (mcItemNotThere)
+MediaControl	mcNoResMgr	0x260D	2	SIGDB	MediaControl constant (mcNoResMgr)
+MediaControl	mcNotApplic	0x2601	2	SIGDB	MediaControl constant (mcNotApplic)
+MediaControl	mcNotLoaded	0x2605	2	SIGDB	MediaControl constant (mcNotLoaded)
+MediaControl	mcOnlyOnce	0x260C	2	SIGDB	MediaControl constant (mcOnlyOnce)
+MediaControl	mcRemainDisc	0x0003	2	SIGDB	MediaControl constant (mcRemainDisc)
+MediaControl	mcRemainTrack	0x0001	2	SIGDB	MediaControl constant (mcRemainTrack)
+MediaControl	mcSCDAudio	0x0002	2	SIGDB	MediaControl constant (mcSCDAudio)
+MediaControl	mcSCDLaserCD	0x0003	2	SIGDB	MediaControl constant (mcSCDLaserCD)
+MediaControl	mcSCamCorder	0x0005	2	SIGDB	MediaControl constant (mcSCamCorder)
+MediaControl	mcSDeviceType	0x0000	2	SIGDB	MediaControl constant (mcSDeviceType)
+MediaControl	mcSDisc12inch	0x000C	2	SIGDB	MediaControl interface constant
+MediaControl	mcSDisc3inch	0x0003	2	SIGDB	MediaControl interface constant
+MediaControl	mcSDisc5inch	0x0005	2	SIGDB	MediaControl interface constant
+MediaControl	mcSDisc8inch	0x0008	2	SIGDB	MediaControl interface constant
+MediaControl	mcSDiscSide	0x0005	2	SIGDB	MediaControl constant (mcSDiscSide)
+MediaControl	mcSDiscSize	0x0004	2	SIGDB	MediaControl size constant (mcSDiscSize)
+MediaControl	mcSDiscType	0x0003	2	SIGDB	MediaControl constant (mcSDiscType)
+MediaControl	mcSDoorClosed	0x0002	2	SIGDB	MediaControl interface constant
+MediaControl	mcSDoorOpen	0x0001	2	SIGDB	MediaControl interface constant
+MediaControl	mcSDoorStatus	0x0002	2	SIGDB	MediaControl constant (mcSDoorStatus)
+MediaControl	mcSLaserDisc	0x0001	2	SIGDB	MediaControl constant (mcSLaserDisc)
+MediaControl	mcSParked	0x0003	2	SIGDB	MediaControl constant (mcSParked)
+MediaControl	mcSPlayStatus	0x0001	2	SIGDB	MediaControl constant (mcSPlayStatus)
+MediaControl	mcSPlaying	0x0001	2	SIGDB	MediaControl constant (mcSPlaying)
+MediaControl	mcSSideOne	0x0001	2	SIGDB	MediaControl interface constant
+MediaControl	mcSSideTwo	0x0002	2	SIGDB	MediaControl interface constant
+MediaControl	mcSStill	0x0002	2	SIGDB	MediaControl constant (mcSStill)
+MediaControl	mcSUnknown	0x0000	2	SIGDB	MediaControl constant (mcSUnknown)
+MediaControl	mcSVCR	0x0004	2	SIGDB	VCR
+MediaControl	mcSVolumeL	0x0006	2	SIGDB	MediaControl constant (mcSVolumeL)
+MediaControl	mcSVolumeR	0x0007	2	SIGDB	MediaControl constant (mcSVolumeR)
+MediaControl	mcS_CAV	0x0002	2	SIGDB	MediaControl interface constant
+MediaControl	mcS_CD	0x0004	2	SIGDB	MediaControl interface constant
+MediaControl	mcS_CDV	0x0003	2	SIGDB	MediaControl interface constant
+MediaControl	mcS_CLV	0x0001	2	SIGDB	MediaControl interface constant
+MediaControl	mcTimeOutErr	0x2604	2	SIGDB	MediaControl error code (mcTimeOutErr)
+MediaControl	mcTotalDisc	0x0004	2	SIGDB	MediaControl constant (mcTotalDisc)
+MediaControl	mcTotalFrames	0x0005	2	SIGDB	MediaControl constant (mcTotalFrames)
+MediaControl	mcTracks	0x0006	2	SIGDB	MediaControl constant (mcTracks)
+MediaControl	mcUnImp	0x2601	2	SIGDB	MediaControl constant (mcUnImp)
+MediaControl	mcUnRecStatus	0x2608	2	SIGDB	MediaControl constant (mcUnRecStatus)
+MediaControl	mcWasShutDown	0x260F	2	SIGDB	MediaControl constant (mcWasShutDown)
+MediaControl	mcWasStarted	0x2610	2	SIGDB	MediaControl constant (mcWasStarted)
+MemoryMgr	attrAddr	0x0002	2	SIGDB	MemoryMgr constant (attrAddr)
+MemoryMgr	attrBank	0x0001	2	SIGDB	MemoryMgr constant (attrBank)
+MemoryMgr	attrFixed	0x4000	2	SIGDB	MemoryMgr constant (attrFixed)
+MemoryMgr	attrHandle	0x1000	2	SIGDB	MemoryMgr constant (attrHandle)
+MemoryMgr	attrLocked	0x8000	2	SIGDB	locked
+MemoryMgr	attrNoCross	0x0010	2	SIGDB	MemoryMgr constant (attrNoCross)
+MemoryMgr	attrNoPurge	0x0000	2	SIGDB	MemoryMgr constant (attrNoPurge)
+MemoryMgr	attrNoSpec	0x0008	2	SIGDB	MemoryMgr constant (attrNoSpec)
+MemoryMgr	attrPage	0x0004	2	SIGDB	MemoryMgr constant (attrPage)
+MemoryMgr	attrPurge	0x0300	2	SIGDB	MemoryMgr constant (attrPurge)
+MemoryMgr	attrPurge1	0x0100	2	SIGDB	MemoryMgr constant (attrPurge1)
+MemoryMgr	attrPurge2	0x0200	2	SIGDB	MemoryMgr constant (attrPurge2)
+MemoryMgr	attrPurge3	0x0300	2	SIGDB	MemoryMgr constant (attrPurge3)
+MemoryMgr	attrSystem	0x2000	2	SIGDB	MemoryMgr constant (attrSystem)
+MenuMgr	colorMItemHilite	0xFFDF	2	SIGDB	MenuMgr interface constant
+MenuMgr	colorReplace	0xFFDF	2	SIGDB	MenuMgr interface constant
+MenuMgr	colorTitleHilite	0xFFDF	2	SIGDB	MenuMgr interface constant
+MenuMgr	customMenu	0x0010	2	SIGDB	MenuMgr interface constant
+MenuMgr	disableItem	0x0080	2	SIGDB	MenuMgr interface constant
+MenuMgr	disableMenu	0x0080	2	SIGDB	MenuMgr interface constant
+MenuMgr	enableItem	0xFF7F	2	SIGDB	MenuMgr interface constant
+MenuMgr	enableMenu	0xFF7F	2	SIGDB	MenuMgr interface constant
+MenuMgr	ipmiDevNumValid	0x0008	2	SIGDB	MenuMgr interface constant
+MenuMgr	ipmiDeviceAtTop	0x0001	2	SIGDB	MenuMgr interface constant
+MenuMgr	ipmiNotExpanded	0x0010	2	SIGDB	MenuMgr interface constant
+MenuMgr	ipmiOpenFolders	0x0004	2	SIGDB	MenuMgr interface constant
+MenuMgr	itemBold	0x0001	2	SIGDB	MenuMgr interface constant
+MenuMgr	itemDisabled	0x0080	2	SIGDB	MenuMgr interface constant
+MenuMgr	itemDivider	0x0040	2	SIGDB	MenuMgr interface constant
+MenuMgr	itemItalic	0x0002	2	SIGDB	MenuMgr interface constant
+MenuMgr	itemOutline	0x0800	2	SIGDB	MenuMgr interface constant
+MenuMgr	itemShadow	0x1000	2	SIGDB	MenuMgr interface constant
+MenuMgr	itemUnderline	0x0004	2	SIGDB	MenuMgr interface constant
+MenuMgr	itemXOR	0x0020	2	SIGDB	MenuMgr interface constant
+MenuMgr	mChooseMsg	0x0001	2	SIGDB	MenuMgr interface constant
+MenuMgr	mCustom	0x0010	2	SIGDB	MenuMgr interface constant
+MenuMgr	mDisabled	0x0080	2	SIGDB	MenuMgr interface constant
+MenuMgr	mDrawMItem	0x0004	2	SIGDB	MenuMgr interface constant
+MenuMgr	mDrawMsg	0x0000	2	SIGDB	MenuMgr interface constant
+MenuMgr	mDrawTitle	0x0003	2	SIGDB	MenuMgr interface constant
+MenuMgr	mGetMItemID	0x0005	2	SIGDB	MenuMgr interface constant
+MenuMgr	mInvis	0x0004	2	SIGDB	MenuMgr interface constant
+MenuMgr	mRefHandle	0x4000	2	SIGDB	MenuMgr interface constant
+MenuMgr	mRefResource	0x8000	2	SIGDB	MenuMgr interface constant
+MenuMgr	mSelected	0x0040	2	SIGDB	MenuMgr interface constant
+MenuMgr	mSizeMsg	0x0002	2	SIGDB	MenuMgr interface constant
+MenuMgr	mXor	0x0020	2	SIGDB	MenuMgr interface constant
+MenuMgr	mbtMenuRefArrayLength	0x0005	2	SIGDB	MenuMgr interface constant
+MenuMgr	menuAllowCache	0x0008	2	SIGDB	MenuMgr interface constant
+MenuMgr	menuAlwaysCallMChoose	0x0100	2	SIGDB	MenuMgr interface constant
+MenuMgr	menuCacheMask	0x0008	2	SIGDB	MenuMgr interface constant
+MenuMgr	menuCustom	0x0010	2	SIGDB	MenuMgr interface constant
+MenuMgr	menuDisabled	0x0080	2	SIGDB	MenuMgr interface constant
+MenuMgr	menuRefPtr	0x0000	2	SIGDB	MenuMgr interface constant
+MenuMgr	menuXOR	0x0020	2	SIGDB	MenuMgr interface constant
+MenuMgr	mtItemRefArrayLength	0x0005	2	SIGDB	MenuMgr interface constant
+MenuMgr	noUnderMItem	0xFFBF	2	SIGDB	MenuMgr interface constant
+MenuMgr	standardMenu	0xFFEF	2	SIGDB	MenuMgr interface constant
+MenuMgr	type2	0x0040	2	SIGDB	MenuMgr interface constant
+MenuMgr	underMItem	0x0040	2	SIGDB	MenuMgr interface constant
+MenuMgr	xorMItemHilite	0x0020	2	SIGDB	MenuMgr interface constant
+MenuMgr	xorTitleHilite	0x0020	2	SIGDB	MenuMgr interface constant
+MiscTools	ADTBDataInt	0x0004	2	SIGDB	MiscTools constant (ADTBDataInt)
+MiscTools	HCard2Secs	0x000B	2	SIGDB	MiscTools interface constant
+MiscTools	ProDOS2Secs	0x0005	2	SIGDB	MiscTools interface constant
+MiscTools	ProDOS2TimeRec	0x0008	2	SIGDB	MiscTools interface constant
+MiscTools	TimeRec2ProDOS	0x0009	2	SIGDB	MiscTools interface constant
+MiscTools	TimeRec2Secs	0x0001	2	SIGDB	MiscTools interface constant
+MiscTools	_sysFailMgr	0x0007	2	SIGDB	MiscTools interface constant
+MiscTools	aTalkIntHnd	0x0008	2	SIGDB	MiscTools interface constant
+MiscTools	aTalkNodeNo	0x0080	2	SIGDB	MiscTools interface constant
+MiscTools	abortMgr	0x0006	2	SIGDB	MiscTools interface constant
+MiscTools	absClamps	0x000D	2	SIGDB	MiscTools interface constant
+MiscTools	adbDataInt	0x0004	2	SIGDB	MiscTools interface constant
+MiscTools	adbDisable	0x000B	2	SIGDB	MiscTools interface constant
+MiscTools	adbEnable	0x000A	2	SIGDB	MiscTools interface constant
+MiscTools	adbRBIHnd	0x0010	2	SIGDB	MiscTools interface constant
+MiscTools	adbSRQHnd	0x0011	2	SIGDB	MiscTools interface constant
+MiscTools	alreadyInQueue	0x0382	2	SIGDB	MiscTools interface constant
+MiscTools	badTimeData	0x0391	2	SIGDB	MiscTools interface constant
+MiscTools	badTimeVerb	0x0390	2	SIGDB	MiscTools interface constant
+MiscTools	bellVector	0x001B	2	SIGDB	MiscTools interface constant
+MiscTools	bellVolume	0x001F	2	SIGDB	MiscTools interface constant
+MiscTools	breakVector	0x001C	2	SIGDB	MiscTools interface constant
+MiscTools	brkVar	0x0009	2	SIGDB	MiscTools interface constant
+MiscTools	bttnIntrpt	0x0005	2	SIGDB	MiscTools interface constant
+MiscTools	bttnIntrptVI	0x000D	2	SIGDB	MiscTools interface constant
+MiscTools	bttnOrMove	0x0007	2	SIGDB	MiscTools interface constant
+MiscTools	bttnOrMoveVI	0x000F	2	SIGDB	MiscTools interface constant
+MiscTools	clockFormat	0x0035	2	SIGDB	MiscTools interface constant
+MiscTools	copMgr	0x0005	2	SIGDB	MiscTools interface constant
+MiscTools	crsrUpdtHnd	0x0018	2	SIGDB	MiscTools interface constant
+MiscTools	ctlYVector	0x0028	2	SIGDB	MiscTools interface constant
+MiscTools	dateFormat	0x0034	2	SIGDB	MiscTools interface constant
+MiscTools	dblClkTime	0x002E	2	SIGDB	MiscTools interface constant
+MiscTools	decBsyFlag	0x001A	2	SIGDB	MiscTools interface constant
+MiscTools	deskAccHnd	0x0012	2	SIGDB	MiscTools interface constant
+MiscTools	divByZeroErr	0x0004	2	SIGDB	MiscTools error code (divByZeroErr)
+MiscTools	dsp40or80	0x0019	2	SIGDB	MiscTools interface constant
+MiscTools	dspBckColor	0x001B	2	SIGDB	MiscTools interface constant
+MiscTools	dspBrdColor	0x001C	2	SIGDB	MiscTools interface constant
+MiscTools	dspColMono	0x0018	2	SIGDB	MiscTools interface constant
+MiscTools	dspTxtColor	0x001A	2	SIGDB	MiscTools interface constant
+MiscTools	dualSpeed	0x0032	2	SIGDB	MiscTools interface constant
+MiscTools	evMgrData	0x000A	2	SIGDB	MiscTools interface constant
+MiscTools	exVCGDisable	0x000F	2	SIGDB	MiscTools interface constant
+MiscTools	exVCGEnable	0x000E	2	SIGDB	MiscTools interface constant
+MiscTools	extVCGHnd	0x0016	2	SIGDB	MiscTools interface constant
+MiscTools	extVGCInt	0x0001	2	SIGDB	MiscTools interface constant
+MiscTools	fAllowLongerSubs	0x4000	2	SIGDB	MiscTools interface constant
+MiscTools	fAllowMouseText	0x8000	2	SIGDB	MiscTools interface constant
+MiscTools	fForceLanguage	0x2000	2	SIGDB	MiscTools interface constant
+MiscTools	fPassThru	0x1000	2	SIGDB	MiscTools interface constant
+MiscTools	flashRate	0x002F	2	SIGDB	MiscTools interface constant
+MiscTools	flshBufHnd	0x0013	2	SIGDB	MiscTools interface constant
+MiscTools	fstSpDelKey	0x0031	2	SIGDB	MiscTools interface constant
+MiscTools	getCurrTimeInSecs	0x0006	2	SIGDB	MiscTools interface constant
+MiscTools	hiInterruptVector	0x0086	2	SIGDB	MiscTools interface constant
+MiscTools	hiMouseRes	0x0033	2	SIGDB	MiscTools interface constant
+MiscTools	hrtz50or60	0x001D	2	SIGDB	MiscTools interface constant
+MiscTools	incBsyFlag	0x0019	2	SIGDB	MiscTools interface constant
+MiscTools	intrptMgr	0x0004	2	SIGDB	MiscTools interface constant
+MiscTools	invalidTag	0x0381	2	SIGDB	MiscTools error code (invalidTag)
+MiscTools	irqActive	0x0007	2	SIGDB	MiscTools interface constant
+MiscTools	irqAplTlkHi	0x0004	2	SIGDB	MiscTools interface constant
+MiscTools	irqDataReg	0x0001	2	SIGDB	MiscTools interface constant
+MiscTools	irqIntFlag	0x0000	2	SIGDB	MiscTools interface constant
+MiscTools	irqSerial1	0x0002	2	SIGDB	MiscTools interface constant
+MiscTools	irqSerial2	0x0003	2	SIGDB	MiscTools interface constant
+MiscTools	irqSndData	0x0008	2	SIGDB	MiscTools interface constant
+MiscTools	irqVolume	0x0006	2	SIGDB	MiscTools interface constant
+MiscTools	kbdInt	0x0080	2	SIGDB	MiscTools interface constant
+MiscTools	kyBdBuffer	0x002B	2	SIGDB	MiscTools interface constant
+MiscTools	kyBdLang	0x002A	2	SIGDB	MiscTools interface constant
+MiscTools	kyBdRepDel	0x002D	2	SIGDB	MiscTools interface constant
+MiscTools	kyBdRepSpd	0x002C	2	SIGDB	MiscTools interface constant
+MiscTools	kybdDisable	0x0001	2	SIGDB	MiscTools interface constant
+MiscTools	kybdEnable	0x0000	2	SIGDB	MiscTools interface constant
+MiscTools	kybdIntHnd	0x000F	2	SIGDB	MiscTools interface constant
+MiscTools	kybdMicHnd	0x0014	2	SIGDB	MiscTools interface constant
+MiscTools	lang1	0x0039	2	SIGDB	MiscTools interface constant
+MiscTools	lang2	0x003A	2	SIGDB	MiscTools interface constant
+MiscTools	lang3	0x003B	2	SIGDB	MiscTools interface constant
+MiscTools	lang4	0x003C	2	SIGDB	MiscTools interface constant
+MiscTools	lang5	0x003D	2	SIGDB	MiscTools interface constant
+MiscTools	lang6	0x003E	2	SIGDB	MiscTools interface constant
+MiscTools	lang7	0x003F	2	SIGDB	MiscTools interface constant
+MiscTools	lang8	0x0040	2	SIGDB	MiscTools interface constant
+MiscTools	langCount	0x0038	2	SIGDB	MiscTools interface constant
+MiscTools	layout1	0x0042	2	SIGDB	MiscTools interface constant
+MiscTools	layout10	0x004B	2	SIGDB	MiscTools interface constant
+MiscTools	layout11	0x004C	2	SIGDB	MiscTools interface constant
+MiscTools	layout12	0x004D	2	SIGDB	MiscTools interface constant
+MiscTools	layout13	0x004E	2	SIGDB	MiscTools interface constant
+MiscTools	layout14	0x004F	2	SIGDB	MiscTools interface constant
+MiscTools	layout15	0x0050	2	SIGDB	MiscTools interface constant
+MiscTools	layout16	0x0051	2	SIGDB	MiscTools interface constant
+MiscTools	layout2	0x0043	2	SIGDB	MiscTools interface constant
+MiscTools	layout3	0x0044	2	SIGDB	MiscTools interface constant
+MiscTools	layout4	0x0045	2	SIGDB	MiscTools interface constant
+MiscTools	layout5	0x0046	2	SIGDB	MiscTools interface constant
+MiscTools	layout6	0x0047	2	SIGDB	MiscTools interface constant
+MiscTools	layout7	0x0048	2	SIGDB	MiscTools interface constant
+MiscTools	layout8	0x0049	2	SIGDB	MiscTools interface constant
+MiscTools	layout9	0x004A	2	SIGDB	MiscTools interface constant
+MiscTools	layoutCount	0x0041	2	SIGDB	MiscTools interface constant
+MiscTools	memMoverVector	0x0080	2	SIGDB	MiscTools interface constant
+MiscTools	midiInterruptVector	0x0087	2	SIGDB	MiscTools interface constant
+MiscTools	mouseClamps	0x000C	2	SIGDB	MiscTools interface constant
+MiscTools	mouseIntHnd	0x000D	2	SIGDB	MiscTools interface constant
+MiscTools	mouseOff	0x0000	2	SIGDB	MiscTools interface constant
+MiscTools	mouseOffVI	0x0008	2	SIGDB	MiscTools interface constant
+MiscTools	mouseSlot	0x000B	2	SIGDB	MiscTools interface constant
+MiscTools	moveIntrpt	0x0003	2	SIGDB	MiscTools interface constant
+MiscTools	moveIntrptVI	0x000B	2	SIGDB	MiscTools interface constant
+MiscTools	msgPtrVctr	0x002C	2	SIGDB	MiscTools constant (msgPtrVctr)
+MiscTools	msgPtrVector	0x002C	2	SIGDB	MiscTools interface constant
+MiscTools	notInList	0x0380	2	SIGDB	MiscTools interface constant
+MiscTools	oSecDisable	0x0007	2	SIGDB	MiscTools interface constant
+MiscTools	oSecEnable	0x0006	2	SIGDB	MiscTools interface constant
+MiscTools	oneSecHnd	0x0015	2	SIGDB	MiscTools interface constant
+MiscTools	oneSecInt	0x0010	2	SIGDB	MiscTools interface constant
+MiscTools	osVector	0x002B	2	SIGDB	MiscTools interface constant
+MiscTools	otherIntHnd	0x0017	2	SIGDB	MiscTools interface constant
+MiscTools	p1AddLine	0x0003	2	SIGDB	MiscTools interface constant
+MiscTools	p1Baud	0x0006	2	SIGDB	MiscTools interface constant
+MiscTools	p1Buffer	0x0005	2	SIGDB	MiscTools interface constant
+MiscTools	p1DCDHndShk	0x0009	2	SIGDB	MiscTools interface constant
+MiscTools	p1DSRHndShk	0x000A	2	SIGDB	MiscTools interface constant
+MiscTools	p1DelLine	0x0002	2	SIGDB	MiscTools interface constant
+MiscTools	p1DtStpBits	0x0007	2	SIGDB	MiscTools interface constant
+MiscTools	p1Echo	0x0004	2	SIGDB	MiscTools interface constant
+MiscTools	p1LineLnth	0x0001	2	SIGDB	MiscTools interface constant
+MiscTools	p1Parity	0x0008	2	SIGDB	MiscTools interface constant
+MiscTools	p1PrntModem	0x0000	2	SIGDB	MiscTools interface constant
+MiscTools	p1XnfHndShk	0x000B	2	SIGDB	MiscTools interface constant
+MiscTools	p2AddLine	0x000F	2	SIGDB	MiscTools interface constant
+MiscTools	p2Baud	0x0012	2	SIGDB	MiscTools interface constant
+MiscTools	p2Buffer	0x0011	2	SIGDB	MiscTools interface constant
+MiscTools	p2DCDHndShk	0x0015	2	SIGDB	MiscTools interface constant
+MiscTools	p2DSRHndShk	0x0016	2	SIGDB	MiscTools interface constant
+MiscTools	p2DelLine	0x000E	2	SIGDB	MiscTools interface constant
+MiscTools	p2DtStpBits	0x0013	2	SIGDB	MiscTools interface constant
+MiscTools	p2Echo	0x0010	2	SIGDB	MiscTools interface constant
+MiscTools	p2LineLnth	0x000D	2	SIGDB	MiscTools interface constant
+MiscTools	p2Parity	0x0014	2	SIGDB	MiscTools interface constant
+MiscTools	p2PrntModem	0x000C	2	SIGDB	MiscTools interface constant
+MiscTools	p2XnfHndShk	0x0017	2	SIGDB	MiscTools interface constant
+MiscTools	pdosBlk0Err	0x000C	2	SIGDB	MiscTools error code (pdosBlk0Err)
+MiscTools	pdosFCBErr	0x000B	2	SIGDB	MiscTools error code (pdosFCBErr)
+MiscTools	pdosIntShdwErr	0x000D	2	SIGDB	MiscTools error code (pdosIntShdwErr)
+MiscTools	pdosUnClmdIntErr	0x0001	2	SIGDB	MiscTools error code (pdosUnClmdIntErr)
+MiscTools	pdosVCBErr	0x000A	2	SIGDB	MiscTools error code (pdosVCBErr)
+MiscTools	proDOSVctr	0x002A	2	SIGDB	MiscTools constant (proDOSVctr)
+MiscTools	proDOSVector	0x002A	2	SIGDB	MiscTools interface constant
+MiscTools	qSecDisable	0x0005	2	SIGDB	MiscTools interface constant
+MiscTools	qSecEnable	0x0004	2	SIGDB	MiscTools interface constant
+MiscTools	qSecIntHnd	0x000E	2	SIGDB	MiscTools interface constant
+MiscTools	quartSecInt	0x0020	2	SIGDB	MiscTools interface constant
+MiscTools	rdMaxRam	0x0037	2	SIGDB	MiscTools interface constant
+MiscTools	rdMinRam	0x0036	2	SIGDB	MiscTools interface constant
+MiscTools	sbAlertCaution	0x0054	2	SIGDB	MiscTools interface constant
+MiscTools	sbAlertNote	0x0053	2	SIGDB	MiscTools interface constant
+MiscTools	sbAlertStage0	0x0000	2	SIGDB	MiscTools interface constant
+MiscTools	sbAlertStage1	0x0001	2	SIGDB	MiscTools interface constant
+MiscTools	sbAlertStage2	0x0002	2	SIGDB	MiscTools interface constant
+MiscTools	sbAlertStage3	0x0003	2	SIGDB	MiscTools interface constant
+MiscTools	sbAlertStop	0x0052	2	SIGDB	MiscTools interface constant
+MiscTools	sbAlertWindow	0x0050	2	SIGDB	MiscTools interface constant
+MiscTools	sbBadDisk	0x0033	2	SIGDB	MiscTools interface constant
+MiscTools	sbBadInputValue	0x0009	2	SIGDB	MiscTools interface constant
+MiscTools	sbBadKeypress	0x0008	2	SIGDB	MiscTools interface constant
+MiscTools	sbDefer	0x4000	2	SIGDB	MiscTools interface constant
+MiscTools	sbDiskEjected	0x0014	2	SIGDB	MiscTools interface constant
+MiscTools	sbDiskInserted	0x0013	2	SIGDB	MiscTools interface constant
+MiscTools	sbDiskRequest	0x0030	2	SIGDB	MiscTools interface constant
+MiscTools	sbEmptyTrash	0x0043	2	SIGDB	MiscTools interface constant
+MiscTools	sbErrorWindowBase	0x0E00	2	SIGDB	MiscTools constant (sbErrorWindowBase)
+MiscTools	sbErrorWindowOther	0x0EFF	2	SIGDB	MiscTools interface constant
+MiscTools	sbFillTrash	0x0042	2	SIGDB	MiscTools interface constant
+MiscTools	sbGSOStoP8	0x0011	2	SIGDB	MiscTools interface constant
+MiscTools	sbInputFieldFull	0x000A	2	SIGDB	MiscTools interface constant
+MiscTools	sbKeyClick	0x0034	2	SIGDB	MiscTools interface constant
+MiscTools	sbOperationComplete	0x0005	2	SIGDB	MiscTools interface constant
+MiscTools	sbOperationFailed	0x000C	2	SIGDB	MiscTools interface constant
+MiscTools	sbOperationImpossible	0x000B	2	SIGDB	MiscTools interface constant
+MiscTools	sbOutsideWindow	0x0004	2	SIGDB	MiscTools interface constant
+MiscTools	sbP8toGSOS	0x0012	2	SIGDB	MiscTools interface constant
+MiscTools	sbReturnKey	0x0035	2	SIGDB	MiscTools interface constant
+MiscTools	sbScreenBlanking	0x0060	2	SIGDB	MiscTools interface constant
+MiscTools	sbScreenUnblanking	0x0061	2	SIGDB	MiscTools interface constant
+MiscTools	sbSilence	0x8000	2	SIGDB	MiscTools interface constant
+MiscTools	sbSpaceKey	0x0036	2	SIGDB	MiscTools interface constant
+MiscTools	sbSystemRestart	0x0032	2	SIGDB	MiscTools interface constant
+MiscTools	sbSystemShutdown	0x0015	2	SIGDB	MiscTools interface constant
+MiscTools	sbSystemStartup	0x0031	2	SIGDB	MiscTools interface constant
+MiscTools	sbWhooshClosed	0x0041	2	SIGDB	MiscTools interface constant
+MiscTools	sbWhooshOpen	0x0040	2	SIGDB	MiscTools interface constant
+MiscTools	sbYouHaveMail	0x0100	2	SIGDB	MiscTools interface constant
+MiscTools	scLnDisable	0x000D	2	SIGDB	MiscTools interface constant
+MiscTools	scLnEnable	0x000C	2	SIGDB	MiscTools interface constant
+MiscTools	scLnIntHnd	0x000A	2	SIGDB	MiscTools interface constant
+MiscTools	scanLineInt	0x0002	2	SIGDB	MiscTools interface constant
+MiscTools	sccIntFlag	0x000E	2	SIGDB	MiscTools interface constant
+MiscTools	sccIntHnd	0x0009	2	SIGDB	MiscTools interface constant
+MiscTools	secs2HCard	0x000A	2	SIGDB	MiscTools interface constant
+MiscTools	secs2ProDOS	0x0004	2	SIGDB	MiscTools interface constant
+MiscTools	secs2Text	0x0002	2	SIGDB	MiscTools interface constant
+MiscTools	secs2TimeRec	0x0000	2	SIGDB	MiscTools interface constant
+MiscTools	setCurrTimeInSecs	0x0007	2	SIGDB	MiscTools interface constant
+MiscTools	shftCpsLCas	0x0030	2	SIGDB	MiscTools interface constant
+MiscTools	slotArbiterVector	0x0082	2	SIGDB	MiscTools interface constant
+MiscTools	slt1intExt	0x0021	2	SIGDB	MiscTools interface constant
+MiscTools	slt2intExt	0x0022	2	SIGDB	MiscTools interface constant
+MiscTools	slt3intExt	0x0023	2	SIGDB	MiscTools interface constant
+MiscTools	slt4intExt	0x0024	2	SIGDB	MiscTools interface constant
+MiscTools	slt5intExt	0x0025	2	SIGDB	MiscTools interface constant
+MiscTools	slt6intExt	0x0026	2	SIGDB	MiscTools interface constant
+MiscTools	slt7intExt	0x0027	2	SIGDB	MiscTools interface constant
+MiscTools	sndIntHnd	0x000B	2	SIGDB	MiscTools interface constant
+MiscTools	startupSlt	0x0028	2	SIGDB	MiscTools interface constant
+MiscTools	stepVector	0x001E	2	SIGDB	MiscTools interface constant
+MiscTools	stupVolMntErr	0x0100	2	SIGDB	MiscTools error code (stupVolMntErr)
+MiscTools	sysSpeed	0x0020	2	SIGDB	MiscTools interface constant
+MiscTools	sysSpeedVector	0x0081	2	SIGDB	MiscTools interface constant
+MiscTools	tickCnt	0x0005	2	SIGDB	MiscTools interface constant
+MiscTools	toolLoc1	0x0000	2	SIGDB	MiscTools interface constant
+MiscTools	toolLoc2	0x0001	2	SIGDB	MiscTools interface constant
+MiscTools	traceVector	0x001D	2	SIGDB	MiscTools interface constant
+MiscTools	transParnt	0x0001	2	SIGDB	MiscTools constant (transParnt)
+MiscTools	transParntVI	0x0009	2	SIGDB	MiscTools constant (transParntVI)
+MiscTools	transparent	0x0001	2	SIGDB	MiscTools interface constant
+MiscTools	transparentVI	0x0009	2	SIGDB	MiscTools interface constant
+MiscTools	txtDspLang	0x0029	2	SIGDB	MiscTools interface constant
+MiscTools	userVolume	0x001E	2	SIGDB	MiscTools interface constant
+MiscTools	usrTLoc1	0x0002	2	SIGDB	MiscTools interface constant
+MiscTools	usrTLoc2	0x0003	2	SIGDB	MiscTools interface constant
+MiscTools	vbInt	0x0040	2	SIGDB	MiscTools interface constant
+MiscTools	vblDisable	0x0003	2	SIGDB	MiscTools interface constant
+MiscTools	vblEnable	0x0002	2	SIGDB	MiscTools interface constant
+MiscTools	vblIntHnd	0x000C	2	SIGDB	MiscTools interface constant
+NoteSeq	instBndsErr	0x1A06	2	SIGDB	NoteSeq error code (instBndsErr)
+NoteSeq	noCommandErr	0x1A01	2	SIGDB	NoteSeq error code (noCommandErr)
+NoteSeq	noNoteErr	0x1A04	2	SIGDB	NoteSeq error code (noNoteErr)
+NoteSeq	noRoomErr	0x1A02	2	SIGDB	NoteSeq error code (noRoomErr)
+NoteSeq	noRoomMidiErr	0x1A00	2	SIGDB	NoteSeq interface constant
+NoteSeq	noStartErr	0x1A05	2	SIGDB	NoteSeq error code (noStartErr)
+NoteSeq	nsWrongVer	0x1A07	2	SIGDB	NoteSeq constant (nsWrongVer)
+NoteSeq	startedErr	0x1A03	2	SIGDB	NoteSeq error code (startedErr)
+NoteSyn	nsAlreadyInit	0x1901	2	SIGDB	NoteSyn constant (nsAlreadyInit)
+NoteSyn	nsBadGenNum	0x1922	2	SIGDB	NoteSyn constant (nsBadGenNum)
+NoteSyn	nsGenAlreadyOn	0x1924	2	SIGDB	NoteSyn constant (nsGenAlreadyOn)
+NoteSyn	nsNotAvail	0x1921	2	SIGDB	NoteSyn constant (nsNotAvail)
+NoteSyn	nsNotInit	0x1923	2	SIGDB	NoteSyn constant (nsNotInit)
+NoteSyn	nsSndNotInit	0x1902	2	SIGDB	NoteSyn constant (nsSndNotInit)
+NoteSyn	soundWrongVer	0x1925	2	SIGDB	NoteSyn constant (soundWrongVer)
+PrintMgr	bDraftLoop	0x0000	2	SIGDB	PrintMgr interface constant
+PrintMgr	bSpoolLoop	0x0080	2	SIGDB	PrintMgr interface constant
+PrintMgr	badLPFile	0x1305	2	SIGDB	PrintMgr error code (badLPFile)
+PrintMgr	badLaserPrep	0x1304	2	SIGDB	PrintMgr error code (badLaserPrep)
+PrintMgr	badLoadParam	0x1309	2	SIGDB	PrintMgr error code (badLoadParam)
+PrintMgr	bothDrivers	0x0000	2	SIGDB	PrintMgr constant (bothDrivers)
+PrintMgr	callNotSupported	0x130A	2	SIGDB	PrintMgr constant (callNotSupported)
+PrintMgr	invalidCtlVal	0x1322	2	SIGDB	PrintMgr error code (invalidCtlVal)
+PrintMgr	ioAbort	0xFFE5	2	SIGDB	PrintMgr interface constant
+PrintMgr	memFullErr	0xFF80	2	SIGDB	PrintMgr interface constant
+PrintMgr	missingDriver	0x1301	2	SIGDB	PrintMgr constant (missingDriver)
+PrintMgr	noPrintRecord	0x1303	2	SIGDB	PrintMgr error code (noPrintRecord)
+PrintMgr	papConnNotOpen	0x1306	2	SIGDB	PrintMgr constant (papConnNotOpen)
+PrintMgr	papReadWriteErr	0x1307	2	SIGDB	PrintMgr error code (papReadWriteErr)
+PrintMgr	pntrConFailed	0x1308	2	SIGDB	PrintMgr constant (pntrConFailed)
+PrintMgr	portDriver	0x0002	2	SIGDB	PrintMgr constant (portDriver)
+PrintMgr	portNotOn	0x1302	2	SIGDB	PrintMgr constant (portNotOn)
+PrintMgr	prAbort	0x0080	2	SIGDB	PrintMgr interface constant
+PrintMgr	prBlackWhite	0x0001	2	SIGDB	PrintMgr interface constant
+PrintMgr	prColor	0x0002	2	SIGDB	PrintMgr interface constant
+PrintMgr	prEpson	0x0004	2	SIGDB	PrintMgr interface constant
+PrintMgr	prImageWriter	0x0001	2	SIGDB	PrintMgr interface constant
+PrintMgr	prImageWriterLQ	0x0002	2	SIGDB	PrintMgr interface constant
+PrintMgr	prLandscape	0x0001	2	SIGDB	PrintMgr interface constant
+PrintMgr	prLaserWriter	0x0003	2	SIGDB	PrintMgr interface constant
+PrintMgr	prPortrait	0x0000	2	SIGDB	PrintMgr interface constant
+PrintMgr	printerDriver	0x0001	2	SIGDB	PrintMgr constant (printerDriver)
+PrintMgr	ptrConnFailed	0x1308	2	SIGDB	PrintMgr constant (ptrConnFailed)
+PrintMgr	startUpAlreadyMade	0x1321	2	SIGDB	PrintMgr constant (startUpAlreadyMade)
+QDAux	arcNoun	0x0060	2	SIGDB	QDAux interface constant
+QDAux	badGetSysIconInput	0x1230	2	SIGDB	QDAux interface constant
+QDAux	badPictureOpcode	0x121F	2	SIGDB	QDAux interface constant
+QDAux	badRectSize	0x1211	2	SIGDB	QDAux interface constant
+QDAux	boxDownArrowSysIcon	0x0004	2	SIGDB	QDAux interface constant
+QDAux	ctIncludeMenuBar	0x2000	2	SIGDB	QDAux interface constant
+QDAux	ctNoCtlNewRes	0x4000	2	SIGDB	QDAux interface constant
+QDAux	ctUse640Colors	0x8000	2	SIGDB	QDAux interface constant
+QDAux	desktopSysIcon	0x0000	2	SIGDB	QDAux interface constant
+QDAux	destModeClrToOnes	0x3000	2	SIGDB	12288
+QDAux	destModeClrToZeros	0x2000	2	SIGDB	8192
+QDAux	destModeCopyMask	0x0000	2	SIGDB	QDAux interface constant
+QDAux	destModeError	0x1212	2	SIGDB	QDAux interface constant
+QDAux	destModeLeaveMask	0x1000	2	SIGDB	QDAux interface constant
+QDAux	destModeOnesMask	0x2000	2	SIGDB	QDAux interface constant
+QDAux	destModeZerosMask	0x3000	2	SIGDB	QDAux interface constant
+QDAux	downArrowSysIcon	0x0003	2	SIGDB	QDAux interface constant
+QDAux	drawCStrVerb	0x0002	2	SIGDB	QDAux interface constant
+QDAux	drawCharVerb	0x0000	2	SIGDB	QDAux interface constant
+QDAux	drawTextVerb	0x0001	2	SIGDB	QDAux interface constant
+QDAux	dswCString	0x0004	2	SIGDB	QDAux interface constant
+QDAux	dswCondense	0x0000	2	SIGDB	QDAux interface constant
+QDAux	dswNoCondense	0x8000	2	SIGDB	QDAux interface constant
+QDAux	dswNoTruncate	0x0000	2	SIGDB	QDAux interface constant
+QDAux	dswPString	0x0000	2	SIGDB	QDAux interface constant
+QDAux	dswStrIsHandle	0x0001	2	SIGDB	QDAux interface constant
+QDAux	dswStrIsPtr	0x0000	2	SIGDB	QDAux interface constant
+QDAux	dswStrIsResource	0x0002	2	SIGDB	QDAux interface constant
+QDAux	dswTruncCenter	0x4000	2	SIGDB	QDAux interface constant
+QDAux	dswTruncLeft	0x2000	2	SIGDB	QDAux interface constant
+QDAux	dswTruncRight	0x6000	2	SIGDB	QDAux interface constant
+QDAux	dswWString	0x0008	2	SIGDB	QDAux interface constant
+QDAux	eraseVerb	0x0002	2	SIGDB	QDAux interface constant
+QDAux	fTextJust	0x0008	2	SIGDB	QDAux interface constant
+QDAux	fUseOpenFolders	0x0004	2	SIGDB	QDAux interface constant
+QDAux	fillVerb	0x0004	2	SIGDB	QDAux interface constant
+QDAux	frameVerb	0x0000	2	SIGDB	QDAux interface constant
+QDAux	getDeviceIcon	0x0001	2	SIGDB	QDAux interface constant
+QDAux	getFileIcon	0x0000	2	SIGDB	QDAux interface constant
+QDAux	getMiscIcon	0x0002	2	SIGDB	QDAux interface constant
+QDAux	invertVerb	0x0003	2	SIGDB	QDAux interface constant
+QDAux	lineNoun	0x0020	2	SIGDB	QDAux interface constant
+QDAux	mapNoun	0x0090	2	SIGDB	QDAux interface constant
+QDAux	ovalNoun	0x0050	2	SIGDB	QDAux interface constant
+QDAux	padlockSysIcon	0x0001	2	SIGDB	QDAux interface constant
+QDAux	paintVerb	0x0001	2	SIGDB	QDAux interface constant
+QDAux	picArcRot	0x0014	2	SIGDB	20
+QDAux	picBGColor	0x000F	2	SIGDB	QDAux interface constant
+QDAux	picBitsRect	0x0090	2	SIGDB	QDAux interface constant
+QDAux	picBitsRgn	0x0091	2	SIGDB	QDAux interface constant
+QDAux	picBkPat	0x0002	2	SIGDB	QDAux interface constant
+QDAux	picChExtra	0x0012	2	SIGDB	18
+QDAux	picClipRgn	0x0001	2	SIGDB	QDAux interface constant
+QDAux	picDHText	0x0029	2	SIGDB	QDAux interface constant
+QDAux	picDVDHText	0x002B	2	SIGDB	QDAux interface constant
+QDAux	picDVText	0x002A	2	SIGDB	QDAux interface constant
+QDAux	picEnd	0x00FF	2	SIGDB	QDAux interface constant
+QDAux	picFGColor	0x000E	2	SIGDB	QDAux interface constant
+QDAux	picFillPat	0x000A	2	SIGDB	QDAux constant (picFillPat)
+QDAux	picFontFlags	0x0015	2	SIGDB	21
+QDAux	picLine	0x0020	2	SIGDB	QDAux interface constant
+QDAux	picLineFrom	0x0021	2	SIGDB	QDAux interface constant
+QDAux	picLongComment	0x00A1	2	SIGDB	QDAux interface constant
+QDAux	picLongText	0x0028	2	SIGDB	QDAux interface constant
+QDAux	picNop	0x0000	2	SIGDB	QDAux interface constant
+QDAux	picOrigin	0x000C	2	SIGDB	QDAux interface constant
+QDAux	picOvSize	0x000B	2	SIGDB	QDAux interface constant
+QDAux	picPBitsRect	0x0098	2	SIGDB	QDAux interface constant
+QDAux	picPBitsRgn	0x0099	2	SIGDB	QDAux interface constant
+QDAux	picPnMask	0x0013	2	SIGDB	19
+QDAux	picPnMode	0x0008	2	SIGDB	QDAux interface constant
+QDAux	picPnPat	0x0009	2	SIGDB	QDAux interface constant
+QDAux	picPnSize	0x0007	2	SIGDB	QDAux interface constant
+QDAux	picShortComment	0x00A0	2	SIGDB	QDAux interface constant
+QDAux	picShortL	0x0022	2	SIGDB	QDAux interface constant
+QDAux	picShortLFrom	0x0023	2	SIGDB	QDAux interface constant
+QDAux	picShortLine	0x0022	2	SIGDB	34
+QDAux	picSpExtra	0x0006	2	SIGDB	QDAux interface constant
+QDAux	picThePat	0x000A	2	SIGDB	QDAux interface constant
+QDAux	picTxFace	0x0004	2	SIGDB	QDAux interface constant
+QDAux	picTxFont	0x0003	2	SIGDB	QDAux interface constant
+QDAux	picTxMode	0x0005	2	SIGDB	QDAux interface constant
+QDAux	picTxRatio	0x0010	2	SIGDB	QDAux interface constant
+QDAux	picTxSize	0x000D	2	SIGDB	QDAux interface constant
+QDAux	picVersion	0x0011	2	SIGDB	QDAux interface constant
+QDAux	polyNoun	0x0070	2	SIGDB	QDAux interface constant
+QDAux	rRectNoun	0x0040	2	SIGDB	QDAux interface constant
+QDAux	rectNoun	0x0030	2	SIGDB	QDAux interface constant
+QDAux	resMode320Mask	0x0002	2	SIGDB	QDAux interface constant
+QDAux	resMode640DMask	0x0001	2	SIGDB	QDAux interface constant
+QDAux	resMode640PMask	0x0000	2	SIGDB	QDAux interface constant
+QDAux	rgnNoun	0x0080	2	SIGDB	QDAux interface constant
+QDAux	upArrowSysIcon	0x0002	2	SIGDB	QDAux interface constant
+QuickDraw	_colorTable	0x000F	2	SIGDB	QuickDraw constant (_colorTable)
+QuickDraw	black	0x0000	2	SIGDB	QuickDraw constant (black)
+QuickDraw	blue	0x000F	2	SIGDB	QuickDraw constant (blue)
+QuickDraw	blueMask	0x000F	2	SIGDB	QuickDraw flag/mask (blueMask)
+QuickDraw	brown320	0x0841	2	SIGDB	QuickDraw constant (brown320)
+QuickDraw	darkGray320	0x0777	2	SIGDB	QuickDraw constant (darkGray320)
+QuickDraw	darkGreen320	0x0080	2	SIGDB	QuickDraw constant (darkGreen320)
+QuickDraw	flesh320	0x0FA9	2	SIGDB	QuickDraw constant (flesh320)
+QuickDraw	green320	0x00E0	2	SIGDB	QuickDraw constant (green320)
+QuickDraw	green640	0x00F0	2	SIGDB	QuickDraw constant (green640)
+QuickDraw	greenMask	0x00F0	2	SIGDB	QuickDraw flag/mask (greenMask)
+QuickDraw	lightBlue320	0x04DF	2	SIGDB	QuickDraw constant (lightBlue320)
+QuickDraw	lightGray320	0x0CCC	2	SIGDB	QuickDraw constant (lightGray320)
+QuickDraw	lilac320	0x0DAF	2	SIGDB	QuickDraw constant (lilac320)
+QuickDraw	locSize	0x0010	2	SIGDB	QuickDraw size constant (locSize)
+QuickDraw	maskSize	0x0008	2	SIGDB	QuickDraw size constant (maskSize)
+QuickDraw	mode320	0x0000	2	SIGDB	QuickDraw constant (mode320)
+QuickDraw	mode640	0x0080	2	SIGDB	QuickDraw constant (mode640)
+QuickDraw	modeBIC	0x0003	2	SIGDB	QuickDraw interface constant
+QuickDraw	modeCopy	0x0000	2	SIGDB	QuickDraw interface constant
+QuickDraw	modeForeBIC	0x0007	2	SIGDB	QuickDraw interface constant
+QuickDraw	modeForeCopy	0x0004	2	SIGDB	QuickDraw interface constant
+QuickDraw	modeForeOR	0x0005	2	SIGDB	QuickDraw interface constant
+QuickDraw	modeForeXOR	0x0006	2	SIGDB	QuickDraw interface constant
+QuickDraw	modeNOT	0x8000	2	SIGDB	QuickDraw interface constant
+QuickDraw	modeOR	0x0001	2	SIGDB	QuickDraw interface constant
+QuickDraw	modeXOR	0x0002	2	SIGDB	QuickDraw interface constant
+QuickDraw	notBIC	0x8003	2	SIGDB	QuickDraw interface constant
+QuickDraw	notCopy	0x8000	2	SIGDB	QuickDraw interface constant
+QuickDraw	notForeBIC	0x8007	2	SIGDB	QuickDraw interface constant
+QuickDraw	notForeCOPY	0x8004	2	SIGDB	QuickDraw interface constant
+QuickDraw	notForeOR	0x8005	2	SIGDB	QuickDraw interface constant
+QuickDraw	notForeXOR	0x8006	2	SIGDB	QuickDraw interface constant
+QuickDraw	notImplemented	0x04FF	2	SIGDB	QuickDraw error code (notImplemented)
+QuickDraw	notOR	0x8001	2	SIGDB	QuickDraw interface constant
+QuickDraw	notXOR	0x8002	2	SIGDB	QuickDraw interface constant
+QuickDraw	orange320	0x0F70	2	SIGDB	QuickDraw constant (orange320)
+QuickDraw	patsize	0x0020	2	SIGDB	QuickDraw size constant (patsize)
+QuickDraw	periwinkleBlue320	0x078F	2	SIGDB	QuickDraw constant (periwinkleBlue320)
+QuickDraw	pnStateSize	0x0032	2	SIGDB	QuickDraw size constant (pnStateSize)
+QuickDraw	portSize	0x00AA	2	SIGDB	QuickDraw size constant (portSize)
+QuickDraw	purple320	0x072C	2	SIGDB	QuickDraw constant (purple320)
+QuickDraw	red320	0x0D00	2	SIGDB	QuickDraw constant (red320)
+QuickDraw	red640	0x0F00	2	SIGDB	QuickDraw constant (red640)
+QuickDraw	redMask	0x0F00	2	SIGDB	QuickDraw flag/mask (redMask)
+QuickDraw	scbColorMode	0x0080	2	SIGDB	QuickDraw constant (scbColorMode)
+QuickDraw	scbFill	0x0020	2	SIGDB	QuickDraw constant (scbFill)
+QuickDraw	scbInterrupt	0x0040	2	SIGDB	QuickDraw constant (scbInterrupt)
+QuickDraw	scbReserved	0x0010	2	SIGDB	QuickDraw constant (scbReserved)
+QuickDraw	table320	0x0032	2	SIGDB	QuickDraw constant (table320)
+QuickDraw	table640	0x0032	2	SIGDB	QuickDraw constant (table640)
+QuickDraw	tsNumber	0x0004	2	SIGDB	QuickDraw interface constant
+QuickDraw	white	0x0FFF	2	SIGDB	QuickDraw constant (white)
+QuickDraw	widMaxSize	0x0001	2	SIGDB	QuickDraw interface constant
+QuickDraw	yellow	0x0FF0	2	SIGDB	QuickDraw constant (yellow)
+QuickDraw	zeroSize	0x0002	2	SIGDB	QuickDraw interface constant
+QuickDraw	boldMask	0x0001	2	PUB	text face: bold (Teach)
+QuickDraw	italicMask	0x0002	2	PUB	text face: italic (Teach)
+QuickDraw	underlineMask	0x0004	2	PUB	text face: underline (Teach)
+QuickDraw	outlineMask	0x0008	2	PUB	text face: outline (Teach)
+QuickDraw	shadowMask	0x0010	2	PUB	text face: shadow (Teach)
+ResourceMgr	mapChanged	0x0002	2	SIGDB	ResourceMgr interface constant
+ResourceMgr	rAlertString	0x8015	2	SIGDB	ResourceMgr constant (rAlertString)
+ResourceMgr	rBundle	0x802B	2	SIGDB	ResourceMgr interface constant
+ResourceMgr	rC1InputString	0x8005	2	SIGDB	ResourceMgr constant (rC1InputString)
+ResourceMgr	rC1OutputString	0x8023	2	SIGDB	ResourceMgr constant (rC1OutputString)
+ResourceMgr	rCDEVCode	0x8018	2	SIGDB	ResourceMgr interface constant
+ResourceMgr	rCDEVFlags	0x8019	2	SIGDB	ResourceMgr interface constant
+ResourceMgr	rCString	0x801D	2	SIGDB	ResourceMgr constant (rCString)
+ResourceMgr	rCodeResource	0x8017	2	SIGDB	ResourceMgr interface constant
+ResourceMgr	rComment	0x802A	2	SIGDB	ResourceMgr interface constant
+ResourceMgr	rControlList	0x8003	2	SIGDB	ResourceMgr constant (rControlList)
+ResourceMgr	rControlTemplate	0x8004	2	SIGDB	ResourceMgr constant (rControlTemplate)
+ResourceMgr	rCtlColorTbl	0x800D	2	SIGDB	ResourceMgr constant (rCtlColorTbl)
+ResourceMgr	rCtlDefProc	0x800C	2	SIGDB	ResourceMgr constant (rCtlDefProc)
+ResourceMgr	rCursor	0x8027	2	SIGDB	ResourceMgr constant (rCursor)
+ResourceMgr	rErrorString	0x8020	2	SIGDB	ResourceMgr constant (rErrorString)
+ResourceMgr	rFSequence	0x8026	2	SIGDB	ResourceMgr interface constant
+ResourceMgr	rFileType	0x801B	2	SIGDB	ResourceMgr constant (rFileType)
+ResourceMgr	rFinderPath	0x802C	2	SIGDB	ResourceMgr interface constant
+ResourceMgr	rFont	0xC003	2	SIGDB	ResourceMgr interface constant
+ResourceMgr	rIcon	0x8001	2	SIGDB	ResourceMgr constant (rIcon)
+ResourceMgr	rItemStruct	0x8028	2	SIGDB	ResourceMgr constant (rItemStruct)
+ResourceMgr	rKTransTable	0x8021	2	SIGDB	ResourceMgr constant (rKTransTable)
+ResourceMgr	rListRef	0x801C	2	SIGDB	ResourceMgr constant (rListRef)
+ResourceMgr	rMenu	0x8009	2	SIGDB	ResourceMgr constant (rMenu)
+ResourceMgr	rMenuBar	0x8008	2	SIGDB	ResourceMgr constant (rMenuBar)
+ResourceMgr	rMenuItem	0x800A	2	SIGDB	ResourceMgr constant (rMenuItem)
+ResourceMgr	rPString	0x8006	2	SIGDB	ResourceMgr constant (rPString)
+ResourceMgr	rPaletteWindow	0x802D	2	SIGDB	ResourceMgr constant (rPaletteWindow)
+ResourceMgr	rPatternList	0x802F	2	SIGDB	ResourceMgr interface constant
+ResourceMgr	rPicture	0x8002	2	SIGDB	ResourceMgr constant (rPicture)
+ResourceMgr	rPrintRecord	0xC002	2	SIGDB	ResourceMgr interface constant
+ResourceMgr	rRectList	0xC001	2	SIGDB	ResourceMgr interface constant
+ResourceMgr	rResName	0x8014	2	SIGDB	ResourceMgr constant (rResName)
+ResourceMgr	rSoundSample	0x8024	2	SIGDB	ResourceMgr interface constant
+ResourceMgr	rStringList	0x8007	2	SIGDB	ResourceMgr constant (rStringList)
+ResourceMgr	rStyleBlock	0x8012	2	SIGDB	ResourceMgr constant (rStyleBlock)
+ResourceMgr	rTERuler	0x8025	2	SIGDB	ResourceMgr constant (rTERuler)
+ResourceMgr	rTaggedStrings	0x802E	2	SIGDB	ResourceMgr interface constant
+ResourceMgr	rText	0x8016	2	SIGDB	ResourceMgr constant (rText)
+ResourceMgr	rTextBlock	0x8011	2	SIGDB	ResourceMgr constant (rTextBlock)
+ResourceMgr	rTextForLETextBox2	0x800B	2	SIGDB	ResourceMgr constant (rTextForLETextBox2)
+ResourceMgr	rToolStartup	0x8013	2	SIGDB	ResourceMgr constant (rToolStartup)
+ResourceMgr	rTwoRects	0x801A	2	SIGDB	ResourceMgr constant (rTwoRects)
+ResourceMgr	rVersion	0x8029	2	SIGDB	ResourceMgr interface constant
+ResourceMgr	rWString	0x8022	2	SIGDB	ResourceMgr constant (rWString)
+ResourceMgr	rWindColor	0x8010	2	SIGDB	ResourceMgr constant (rWindColor)
+ResourceMgr	rWindParam1	0x800E	2	SIGDB	ResourceMgr constant (rWindParam1)
+ResourceMgr	rWindParam2	0x800F	2	SIGDB	ResourceMgr constant (rWindParam2)
+ResourceMgr	rXCMD	0x801E	2	SIGDB	ResourceMgr interface constant
+ResourceMgr	rXFCN	0x801F	2	SIGDB	ResourceMgr interface constant
+ResourceMgr	resAbsLoad	0x0400	2	SIGDB	ResourceMgr interface constant
+ResourceMgr	resBadAppID	0x1E08	2	SIGDB	ResourceMgr constant (resBadAppID)
+ResourceMgr	resBadFormat	0x1E02	2	SIGDB	ResourceMgr constant (resBadFormat)
+ResourceMgr	resBadNameVers	0x1E11	2	SIGDB	ResourceMgr constant (resBadNameVers)
+ResourceMgr	resChanged	0x0020	2	SIGDB	ResourceMgr interface constant
+ResourceMgr	resConverter	0x0800	2	SIGDB	ResourceMgr interface constant
+ResourceMgr	resDiffConverter	0x1E0D	2	SIGDB	ResourceMgr constant (resDiffConverter)
+ResourceMgr	resDiskFull	0x1E0E	2	SIGDB	ResourceMgr error code (resDiskFull)
+ResourceMgr	resDupID	0x1E05	2	SIGDB	ResourceMgr constant (resDupID)
+ResourceMgr	resDupStartUp	0x1E12	2	SIGDB	ResourceMgr constant (resDupStartUp)
+ResourceMgr	resFileNotFound	0x1E07	2	SIGDB	ResourceMgr constant (resFileNotFound)
+ResourceMgr	resForkUsed	0x1E01	2	SIGDB	ResourceMgr constant (resForkUsed)
+ResourceMgr	resHasChanged	0x1E0C	2	SIGDB	ResourceMgr constant (resHasChanged)
+ResourceMgr	resIndexRange	0x1E0A	2	SIGDB	ResourceMgr interface constant
+ResourceMgr	resInvalidShutDown	0x1E0F	2	SIGDB	ResourceMgr constant (resInvalidShutDown)
+ResourceMgr	resInvalidTypeOrID	0x1E13	2	SIGDB	ResourceMgr constant (resInvalidTypeOrID)
+ResourceMgr	resLogApp	0x0000	2	SIGDB	ResourceMgr interface constant
+ResourceMgr	resLogIn	0x0001	2	SIGDB	ResourceMgr interface constant
+ResourceMgr	resLogOut	0x0000	2	SIGDB	ResourceMgr interface constant
+ResourceMgr	resLogSys	0x0002	2	SIGDB	ResourceMgr interface constant
+ResourceMgr	resMemAttr	0xC31C	2	SIGDB	ResourceMgr constant (resMemAttr)
+ResourceMgr	resNameNotFound	0x1E10	2	SIGDB	ResourceMgr constant (resNameNotFound)
+ResourceMgr	resNameOffset	0x10000	4	SIGDB	ResourceMgr constant (resNameOffset)
+ResourceMgr	resNameVersion	0x0001	2	SIGDB	ResourceMgr interface constant
+ResourceMgr	resNoConverter	0x1E03	2	SIGDB	ResourceMgr constant (resNoConverter)
+ResourceMgr	resNoCurFile	0x1E04	2	SIGDB	ResourceMgr constant (resNoCurFile)
+ResourceMgr	resNoUniqueID	0x1E09	2	SIGDB	ResourceMgr constant (resNoUniqueID)
+ResourceMgr	resNotFound	0x1E06	2	SIGDB	ResourceMgr constant (resNotFound)
+ResourceMgr	resPreLoad	0x0040	2	SIGDB	ResourceMgr interface constant
+ResourceMgr	resProtected	0x0080	2	SIGDB	ResourceMgr interface constant
+ResourceMgr	resSysIsOpen	0x1E0B	2	SIGDB	ResourceMgr constant (resSysIsOpen)
+ResourceMgr	romMap	0x0004	2	SIGDB	ResourceMgr interface constant
+ResourceMgr	sysFileID	0x0001	2	SIGDB	ResourceMgr interface constant
+ResourceMgr	systemMap	0x0001	2	SIGDB	ResourceMgr interface constant
+SANE	DBLPRECISION	0x0001	2	SIGDB	SANE interface constant
+SANE	DECSTROUTLEN	0x0050	2	SIGDB	SANE interface constant
+SANE	DENORMALNUM	0x0005	2	SIGDB	SANE interface constant
+SANE	DIVBYZERO	0x0008	2	SIGDB	SANE interface constant
+SANE	DOWNWARD	0x0002	2	SIGDB	SANE interface constant
+SANE	EQUALTO	0x0002	2	SIGDB	SANE interface constant
+SANE	EXTPRECISION	0x0000	2	SIGDB	SANE interface constant
+SANE	FIXEDDECIMAL	0x0001	2	SIGDB	SANE interface constant
+SANE	FLOATDECIMAL	0x0000	2	SIGDB	SANE interface constant
+SANE	FLOATPRECISION	0x0002	2	SIGDB	SANE interface constant
+SANE	GREATERTHAN	0x0000	2	SIGDB	SANE interface constant
+SANE	IEEEDEFAULTENV	0x0000	2	SIGDB	SANE interface constant
+SANE	INEXACT	0x0010	2	SIGDB	SANE interface constant
+SANE	INFINITE	0x0002	2	SIGDB	SANE interface constant
+SANE	INVALID	0x0001	2	SIGDB	SANE interface constant
+SANE	LESSTHAN	0x0001	2	SIGDB	SANE interface constant
+SANE	NORMALNUM	0x0004	2	SIGDB	SANE interface constant
+SANE	OVERFLOW	0x0004	2	SIGDB	SANE interface constant
+SANE	QNAN	0x0001	2	SIGDB	SANE interface constant
+SANE	SIGDIGLEN	0x001C	2	SIGDB	SANE interface constant
+SANE	SNAN	0x0000	2	SIGDB	SANE interface constant
+SANE	TONEAREST	0x0000	2	SIGDB	SANE interface constant
+SANE	TOWARDZERO	0x0003	2	SIGDB	SANE interface constant
+SANE	UNDERFLOW	0x0002	2	SIGDB	SANE interface constant
+SANE	UNORDERED	0x0003	2	SIGDB	SANE interface constant
+SANE	UPWARD	0x0001	2	SIGDB	SANE interface constant
+SANE	ZERONUM	0x0003	2	SIGDB	SANE interface constant
+ScrapMgr	badScrapType	0x1610	2	SIGDB	ScrapMgr error code (badScrapType)
+ScrapMgr	colorTableScrap	0x8002	2	SIGDB	ScrapMgr interface constant
+ScrapMgr	cpCloseWindow	0x4000	2	SIGDB	ScrapMgr interface constant
+ScrapMgr	cpOpenWindow	0x8000	2	SIGDB	ScrapMgr interface constant
+ScrapMgr	iconScrap	0x4945	2	SIGDB	ScrapMgr interface constant
+ScrapMgr	maskScrap	0x8001	2	SIGDB	ScrapMgr interface constant
+ScrapMgr	picScrap	0x0001	2	SIGDB	ScrapMgr interface constant
+ScrapMgr	resourceRefScrap	0x8003	2	SIGDB	ScrapMgr interface constant
+ScrapMgr	sampledSoundScrap	0x0002	2	SIGDB	ScrapMgr interface constant
+ScrapMgr	teStyleScrap	0x0064	2	SIGDB	ScrapMgr interface constant
+ScrapMgr	textScrap	0x0000	2	SIGDB	ScrapMgr interface constant
+SoundMgr	docAddrRngErr	0x0811	2	SIGDB	SoundMgr error code (docAddrRngErr)
+SoundMgr	ffSynth	0x0100	2	SIGDB	SoundMgr constant (ffSynth)
+SoundMgr	ffSynthMode	0x0001	2	SIGDB	SoundMgr constant (ffSynthMode)
+SoundMgr	gen0off	0x0001	2	SIGDB	SoundMgr interface constant
+SoundMgr	gen10off	0x0400	2	SIGDB	SoundMgr interface constant
+SoundMgr	gen11off	0x0800	2	SIGDB	SoundMgr interface constant
+SoundMgr	gen12off	0x1000	2	SIGDB	SoundMgr interface constant
+SoundMgr	gen13off	0x2000	2	SIGDB	SoundMgr interface constant
+SoundMgr	gen14off	0x4000	2	SIGDB	SoundMgr interface constant
+SoundMgr	gen1off	0x0002	2	SIGDB	SoundMgr interface constant
+SoundMgr	gen2off	0x0004	2	SIGDB	SoundMgr interface constant
+SoundMgr	gen3off	0x0008	2	SIGDB	SoundMgr interface constant
+SoundMgr	gen4off	0x0010	2	SIGDB	SoundMgr interface constant
+SoundMgr	gen5off	0x0020	2	SIGDB	SoundMgr interface constant
+SoundMgr	gen6off	0x0040	2	SIGDB	SoundMgr interface constant
+SoundMgr	gen7off	0x0080	2	SIGDB	SoundMgr interface constant
+SoundMgr	gen8off	0x0100	2	SIGDB	SoundMgr interface constant
+SoundMgr	gen9off	0x0200	2	SIGDB	SoundMgr interface constant
+SoundMgr	genAvail	0x0000	2	SIGDB	SoundMgr constant (genAvail)
+SoundMgr	genBusyErr	0x0815	2	SIGDB	SoundMgr error code (genBusyErr)
+SoundMgr	invalGenNumErr	0x0813	2	SIGDB	SoundMgr error code (invalGenNumErr)
+SoundMgr	lastBlock	0x8000	2	SIGDB	SoundMgr constant (lastBlock)
+SoundMgr	mstrIRQNotAssgnErr	0x0817	2	SIGDB	SoundMgr error code (mstrIRQNotAssgnErr)
+SoundMgr	noDOCFndErr	0x0810	2	SIGDB	SoundMgr error code (noDOCFndErr)
+SoundMgr	noSAppInitErr	0x0812	2	SIGDB	SoundMgr error code (noSAppInitErr)
+SoundMgr	noteSynth	0x0200	2	SIGDB	SoundMgr constant (noteSynth)
+SoundMgr	noteSynthMode	0x0002	2	SIGDB	SoundMgr constant (noteSynthMode)
+SoundMgr	smDisableInc	0x0024	2	SIGDB	SoundMgr constant (smDisableInc)
+SoundMgr	smGcbAddrTable	0x0020	2	SIGDB	SoundMgr constant (smGcbAddrTable)
+SoundMgr	smGenTable	0x001C	2	SIGDB	SoundMgr constant (smGenTable)
+SoundMgr	smOscTable	0x0018	2	SIGDB	SoundMgr constant (smOscTable)
+SoundMgr	smReadNext	0x0010	2	SIGDB	SoundMgr constant (smReadNext)
+SoundMgr	smReadRam	0x0008	2	SIGDB	SoundMgr constant (smReadRam)
+SoundMgr	smReadRegister	0x0000	2	SIGDB	SoundMgr constant (smReadRegister)
+SoundMgr	smWriteNext	0x0014	2	SIGDB	SoundMgr constant (smWriteNext)
+SoundMgr	smWriteRam	0x000C	2	SIGDB	SoundMgr constant (smWriteRam)
+SoundMgr	smWriteRegister	0x0004	2	SIGDB	SoundMgr constant (smWriteRegister)
+SoundMgr	sndAlreadyStrtErr	0x0818	2	SIGDB	SoundMgr error code (sndAlreadyStrtErr)
+SoundMgr	synthModeErr	0x0814	2	SIGDB	SoundMgr error code (synthModeErr)
+SoundMgr	unclaimedSndIntErr	0x08FF	2	SIGDB	SoundMgr error code (unclaimedSndIntErr)
+Speech	dispatcher	0xE10000	4	SIGDB	Speech interface constant
+Speech	femaleToolNum	0x0033	2	SIGDB	Speech interface constant
+Speech	maleToolNum	0x0032	2	SIGDB	Speech interface constant
+Speech	parserToolNum	0x0034	2	SIGDB	Speech interface constant
+Speech	speechToolNum	0x0035	2	SIGDB	Speech interface constant
+StdFile	badCall	0x1706	2	SIGDB	StdFile interface constant
+StdFile	badOrigNameDesc	0x1702	2	SIGDB	StdFile interface constant
+StdFile	badPromptDesc	0x1701	2	SIGDB	StdFile interface constant
+StdFile	badReplyNameDesc	0x1704	2	SIGDB	StdFile interface constant
+StdFile	badReplyPathDesc	0x1705	2	SIGDB	StdFile interface constant
+StdFile	displaySelect	0x0002	2	SIGDB	StdFile constant (displaySelect)
+StdFile	noDisplay	0x0000	2	SIGDB	StdFile error code (noDisplay)
+StdFile	noSelect	0x0001	2	SIGDB	StdFile error code (noSelect)
+StdFile	sfDisplayGrey	0x2000	2	SIGDB	StdFile interface constant
+StdFile	sfFileTypeEntriesLength	0x0005	2	SIGDB	StdFile interface constant
+StdFile	sfMatchAuxType	0x4000	2	SIGDB	StdFile interface constant
+StdFile	sfMatchFileType	0x8000	2	SIGDB	StdFile interface constant
+StdFile	sfNotStarted	0x17FF	2	SIGDB	StdFile interface constant
+StdFile	sfWildAuxType	0x8000	2	SIGDB	StdFile interface constant
+StdFile	sfWildFileType	0x4000	2	SIGDB	StdFile interface constant
+TextEdit	C1InputVerb	0x0003	2	SIGDB	TextEdit interface constant
+TextEdit	C1OutputVerb	0x0004	2	SIGDB	TextEdit interface constant
+TextEdit	CStringVerb	0x0002	2	SIGDB	TextEdit interface constant
+TextEdit	HandleVerb	0x0005	2	SIGDB	TextEdit interface constant
+TextEdit	NewPStringVerb	0x0007	2	SIGDB	TextEdit interface constant
+TextEdit	NullVerb	0x0000	2	SIGDB	TextEdit interface constant
+TextEdit	PStringVerb	0x0001	2	SIGDB	TextEdit interface constant
+TextEdit	PointerVerb	0x0006	2	SIGDB	TextEdit interface constant
+TextEdit	absTabs	0x0002	2	SIGDB	TextEdit constant (absTabs)
+TextEdit	centerJust	0x0001	2	SIGDB	TextEdit interface constant
+TextEdit	doEraseBuffer	0x0002	2	SIGDB	TextEdit interface constant
+TextEdit	doEraseRect	0x0001	2	SIGDB	TextEdit interface constant
+TextEdit	doKeyStroke	0x0004	2	SIGDB	TextEdit interface constant
+TextEdit	doRectChanged	0x0003	2	SIGDB	TextEdit interface constant
+TextEdit	fClearError	0xFFFF	2	SIGDB	TextEdit error code (fClearError)
+TextEdit	fCtlInvis	0x0080	2	SIGDB	TextEdit interface constant
+TextEdit	fEqualLineSpacing	0x8000	2	SIGDB	TextEdit interface constant
+TextEdit	fLeaveError	0x0000	2	SIGDB	TextEdit error code (fLeaveError)
+TextEdit	fRecordDirty	0x0040	2	SIGDB	TextEdit interface constant
+TextEdit	fShowInvisibles	0x4000	2	SIGDB	TextEdit interface constant
+TextEdit	fullJust	0x0002	2	SIGDB	TextEdit interface constant
+TextEdit	leftJust	0x0000	2	SIGDB	TextEdit interface constant
+TextEdit	noTabs	0x0000	2	SIGDB	TextEdit interface constant
+TextEdit	rightJust	0xFFFF	2	SIGDB	TextEdit interface constant
+TextEdit	stdTabs	0x0001	2	SIGDB	TextEdit constant (stdTabs)
+TextEdit	teAlreadyStarted	0x2201	2	SIGDB	TextEdit interface constant
+TextEdit	teBufferOverflow	0x2208	2	SIGDB	TextEdit interface constant
+TextEdit	teCenterTab	0x0001	2	SIGDB	TextEdit interface constant
+TextEdit	teCtlColorIsHandle	0x0004	2	SIGDB	TextEdit interface constant
+TextEdit	teCtlColorIsPtr	0x0000	2	SIGDB	TextEdit interface constant
+TextEdit	teCtlColorIsResource	0x0008	2	SIGDB	TextEdit interface constant
+TextEdit	teCtlStyleIsHandle	0x0001	2	SIGDB	TextEdit interface constant
+TextEdit	teCtlStyleIsPtr	0x0000	2	SIGDB	TextEdit interface constant
+TextEdit	teCtlStyleIsResource	0x0002	2	SIGDB	TextEdit interface constant
+TextEdit	teDataIsC1Input	0x0002	2	SIGDB	TextEdit interface constant
+TextEdit	teDataIsC1Output	0x0003	2	SIGDB	TextEdit interface constant
+TextEdit	teDataIsCString	0x0001	2	SIGDB	TextEdit interface constant
+TextEdit	teDataIsPString	0x0000	2	SIGDB	TextEdit interface constant
+TextEdit	teDataIsTextBlock	0x0005	2	SIGDB	TextEdit interface constant
+TextEdit	teDataIsTextBox2	0x0004	2	SIGDB	TextEdit interface constant
+TextEdit	teDecimalTab	0x0003	2	SIGDB	TextEdit interface constant
+TextEdit	teDontDraw	0x4000	2	SIGDB	TextEdit interface constant
+TextEdit	teEqualLineSpacing	0x8000	2	SIGDB	TextEdit interface constant
+TextEdit	teInvalidCall	0x220A	2	SIGDB	TextEdit interface constant
+TextEdit	teInvalidDescriptor	0x2204	2	SIGDB	TextEdit interface constant
+TextEdit	teInvalidFlag	0x2205	2	SIGDB	TextEdit interface constant
+TextEdit	teInvalidHandle	0x2203	2	SIGDB	TextEdit interface constant
+TextEdit	teInvalidLine	0x2209	2	SIGDB	TextEdit interface constant
+TextEdit	teInvalidPCount	0x2206	2	SIGDB	TextEdit interface constant
+TextEdit	teInvalidParameter	0x220B	2	SIGDB	TextEdit interface constant
+TextEdit	teInvalidRect	0x2207	2	SIGDB	TextEdit interface constant
+TextEdit	teInvalidTextBox2	0x220C	2	SIGDB	TextEdit interface constant
+TextEdit	teInvalidVerb	0x2204	2	SIGDB	TextEdit interface constant
+TextEdit	teInvis	0x4000	2	SIGDB	TextEdit interface constant
+TextEdit	teLeftTab	0x0000	2	SIGDB	TextEdit interface constant
+TextEdit	teNeedsTools	0x220D	2	SIGDB	8717
+TextEdit	teNotStarted	0x2202	2	SIGDB	TextEdit interface constant
+TextEdit	teRefIsHandle	0x0001	2	SIGDB	TextEdit interface constant
+TextEdit	teRefIsNewHandle	0x0003	2	SIGDB	TextEdit interface constant
+TextEdit	teRefIsPtr	0x0000	2	SIGDB	TextEdit interface constant
+TextEdit	teRefIsResource	0x0002	2	SIGDB	TextEdit interface constant
+TextEdit	teReplaceAttributes	0x0002	2	SIGDB	TextEdit interface constant
+TextEdit	teReplaceBackColor	0x0008	2	SIGDB	TextEdit interface constant
+TextEdit	teReplaceFont	0x0040	2	SIGDB	TextEdit interface constant
+TextEdit	teReplaceForeColor	0x0010	2	SIGDB	TextEdit interface constant
+TextEdit	teReplaceSize	0x0020	2	SIGDB	TextEdit interface constant
+TextEdit	teReplaceUserField	0x0004	2	SIGDB	TextEdit interface constant
+TextEdit	teRightTab	0x0002	2	SIGDB	TextEdit interface constant
+TextEdit	teScrollAbsCenter	0x0001	2	SIGDB	1
+TextEdit	teScrollAbsTop	0x0000	2	SIGDB	0
+TextEdit	teScrollAbsUnit	0x0004	2	SIGDB	4
+TextEdit	teScrollLineCenter	0x0003	2	SIGDB	3
+TextEdit	teScrollLineTop	0x0002	2	SIGDB	2
+TextEdit	teScrollRelUnit	0x0005	2	SIGDB	5
+TextEdit	teShowInvisibles	0x4000	2	SIGDB	TextEdit interface constant
+TextEdit	teSwitchAttributes	0x0001	2	SIGDB	TextEdit interface constant
+TextEdit	teTextIsHandle	0x0008	2	SIGDB	TextEdit interface constant
+TextEdit	teTextIsNewHandle	0x0018	2	SIGDB	TextEdit interface constant
+TextEdit	teTextIsPtr	0x0000	2	SIGDB	TextEdit interface constant
+TextEdit	teTextIsResource	0x0010	2	SIGDB	TextEdit interface constant
+TextEdit	teUseAttributes	0x0001	2	SIGDB	TextEdit interface constant
+TextEdit	teUseBackColor	0x0004	2	SIGDB	TextEdit interface constant
+TextEdit	teUseFont	0x0020	2	SIGDB	TextEdit interface constant
+TextEdit	teUseForeColor	0x0008	2	SIGDB	TextEdit interface constant
+TextEdit	teUseSize	0x0010	2	SIGDB	TextEdit interface constant
+TextEdit	teUseUserData	0x0002	2	SIGDB	TextEdit interface constant
+TextTool	badDevNum	0x0C02	2	SIGDB	TextTool error code (badDevNum)
+TextTool	badDevType	0x0C01	2	SIGDB	TextTool error code (badDevType)
+TextTool	badFormat	0x0C0E	2	SIGDB	TextTool error code (badFormat)
+TextTool	badMode	0x0C03	2	SIGDB	TextTool error code (badMode)
+TextTool	badTitle	0x0C07	2	SIGDB	TextTool error code (badTitle)
+TextTool	basicType	0x0000	2	SIGDB	TextTool interface constant
+TextTool	devErr	0x0C40	2	SIGDB	TextTool error code (devErr)
+TextTool	dupFile	0x0C0B	2	SIGDB	TextTool constant (dupFile)
+TextTool	echo	0x0001	2	SIGDB	TextTool interface constant
+TextTool	errorOutput	0x0002	2	SIGDB	TextTool interface constant
+TextTool	input	0x0000	2	SIGDB	TextTool interface constant
+TextTool	lostDev	0x0C05	2	SIGDB	TextTool constant (lostDev)
+TextTool	lostFile	0x0C06	2	SIGDB	TextTool constant (lostFile)
+TextTool	noDevice	0x0C09	2	SIGDB	TextTool error code (noDevice)
+TextTool	noEcho	0x0000	2	SIGDB	TextTool interface constant
+TextTool	noFile	0x0C0A	2	SIGDB	TextTool error code (noFile)
+TextTool	noRoom	0x0C08	2	SIGDB	TextTool error code (noRoom)
+TextTool	notClosed	0x0C0C	2	SIGDB	TextTool error code (notClosed)
+TextTool	notOpen	0x0C0D	2	SIGDB	TextTool error code (notOpen)
+TextTool	output	0x0001	2	SIGDB	TextTool interface constant
+TextTool	pascalType	0x0001	2	SIGDB	TextTool interface constant
+TextTool	ramBased	0x0002	2	SIGDB	TextTool interface constant
+TextTool	ringBuffOFlo	0x0C0F	2	SIGDB	TextTool constant (ringBuffOFlo)
+TextTool	unDefHW	0x0C04	2	SIGDB	TextTool constant (unDefHW)
+TextTool	writeProtected	0x0C10	2	SIGDB	TextTool interface constant
+ToolLocator	addMessage	0x0001	2	SIGDB	ToolLocator constant (addMessage)
+ToolLocator	deleteMessage	0x0003	2	SIGDB	ToolLocator constant (deleteMessage)
+ToolLocator	fileInfoType	0x0001	2	SIGDB	ToolLocator constant (fileInfoType)
+ToolLocator	fileInfoTypeGS	0x0011	2	SIGDB	ToolLocator constant (fileInfoTypeGS)
+ToolLocator	funcNotFoundErr	0x0002	2	SIGDB	ToolLocator interface constant
+ToolLocator	getMessage	0x0002	2	SIGDB	ToolLocator constant (getMessage)
+ToolLocator	gmhByIndex	0x0000	2	SIGDB	ToolLocator interface constant
+ToolLocator	gmhByName	0x0002	2	SIGDB	ToolLocator interface constant
+ToolLocator	gmhByType	0x0001	2	SIGDB	ToolLocator interface constant
+ToolLocator	leaveScreenClean	0x0004	2	SIGDB	ToolLocator interface constant
+ToolLocator	mvEscape	0x0002	2	SIGDB	ToolLocator constant (mvEscape)
+ToolLocator	mvReturn	0x0001	2	SIGDB	ToolLocator constant (mvReturn)
+ToolLocator	noResourceMgr	0x0010	2	SIGDB	ToolLocator error code (noResourceMgr)
+ToolLocator	openResAsAllowed	0x0008	2	SIGDB	ToolLocator interface constant
+ToolLocator	sendToAll	0x0000	2	SIGDB	ToolLocator interface constant
+ToolLocator	sendToName	0x0001	2	SIGDB	ToolLocator interface constant
+ToolLocator	sendToUserID	0x0002	2	SIGDB	ToolLocator interface constant
+ToolLocator	srqGetrSoundSample	0x0004	2	SIGDB	ToolLocator interface constant
+ToolLocator	srqGoAway	0x0003	2	SIGDB	ToolLocator interface constant
+ToolLocator	srqOpenOrPrint	0x0010	2	SIGDB	ToolLocator interface constant
+ToolLocator	srqPlayrSoundSample	0x0006	2	SIGDB	ToolLocator interface constant
+ToolLocator	srqQuit	0x0011	2	SIGDB	ToolLocator interface constant
+ToolLocator	srqSynchronize	0x0005	2	SIGDB	ToolLocator interface constant
+ToolLocator	stopAfterOne	0x8000	2	SIGDB	ToolLocator interface constant
+ToolLocator	sysStrtMtErr	0x0100	2	SIGDB	ToolLocator error code (sysStrtMtErr)
+ToolLocator	sysTool	0x0000	2	SIGDB	ToolLocator interface constant
+ToolLocator	systemSaysBeep	0x0001	2	SIGDB	ToolLocator constant (systemSaysBeep)
+ToolLocator	systemSaysDeskShutDown	0x0503	2	SIGDB	ToolLocator interface constant
+ToolLocator	systemSaysDeskStartUp	0x0502	2	SIGDB	ToolLocator interface constant
+ToolLocator	systemSaysDoClipboard	0x000C	2	SIGDB	ToolLocator interface constant
+ToolLocator	systemSaysEjectingDev	0x000E	2	SIGDB	ToolLocator interface constant
+ToolLocator	systemSaysFixedAppleMenu	0x051E	2	SIGDB	ToolLocator interface constant
+ToolLocator	systemSaysForceUndim	0x000D	2	SIGDB	ToolLocator interface constant
+ToolLocator	systemSaysGetSysIcon	0x1201	2	SIGDB	ToolLocator interface constant
+ToolLocator	systemSaysMenuKey	0x0F01	2	SIGDB	ToolLocator interface constant
+ToolLocator	systemSaysNewDeskMsg	0x0008	2	SIGDB	ToolLocator interface constant
+ToolLocator	systemSaysUnknownDisk	0x0002	2	SIGDB	ToolLocator constant (systemSaysUnknownDisk)
+ToolLocator	theToolsLength	0x0010	2	SIGDB	ToolLocator interface constant
+ToolLocator	toolNotFoundErr	0x0001	2	SIGDB	ToolLocator interface constant
+ToolLocator	userTool	0x8000	2	SIGDB	ToolLocator interface constant
+ToolLocator	refIsPointer	0x0000	2	PUB	StartUpTools/ShutDownTools reference type: a pointer
+ToolLocator	refIsHandle	0x0001	2	PUB	StartUpTools/ShutDownTools reference type: a handle
+ToolLocator	refIsResource	0x0002	2	PUB	StartUpTools/ShutDownTools reference type: a resource ID
+ToolLocator	refIsNewHandle	0x0003	2	PUB	Standard File reply reference type: allocate a new handle (Teach MyReply.nameRefDesc := refIsNewHandle)
+Video	vdActiveVideo	0x0000	2	SIGDB	Video interface constant
+Video	vdAdjDec	0x0051	2	SIGDB	Video interface constant
+Video	vdAdjInc	0x0050	2	SIGDB	Video interface constant
+Video	vdAdjSave	0x0052	2	SIGDB	Video interface constant
+Video	vdAdjSideEffect	0x0007	2	SIGDB	Video interface constant
+Video	vdAlreadyStarted	0x2111	2	SIGDB	Video constant (vdAlreadyStarted)
+Video	vdAux	0x0000	2	SIGDB	Video interface constant
+Video	vdAvail	0x0001	2	SIGDB	Video interface constant
+Video	vdClearLineInt	0x00CD	2	SIGDB	Video interface constant
+Video	vdClearVBLInt	0x00CC	2	SIGDB	Video interface constant
+Video	vdDisable	0x0000	2	SIGDB	Video interface constant
+Video	vdDisplayField	0x00CE	2	SIGDB	Video interface constant
+Video	vdDualOut	0x0013	2	SIGDB	Video interface constant
+Video	vdEnable	0x0001	2	SIGDB	Video interface constant
+Video	vdExternal	0x0000	2	SIGDB	Video interface constant
+Video	vdFalse	0x0000	2	SIGDB	Video interface constant
+Video	vdField0	0x0000	2	SIGDB	Video interface constant
+Video	vdField1	0x0001	2	SIGDB	Video interface constant
+Video	vdFrameGrabber	0x0002	2	SIGDB	Video interface constant
+Video	vdGGBus	0x0012	2	SIGDB	Video interface constant
+Video	vdGenlock	0x0032	2	SIGDB	Video interface constant
+Video	vdGenlocked	0x0034	2	SIGDB	Video interface constant
+Video	vdGraphics	0x0001	2	SIGDB	Video interface constant
+Video	vdInBrightAdj	0x000C	2	SIGDB	Video interface constant
+Video	vdInContrastAdj	0x000B	2	SIGDB	Video interface constant
+Video	vdInHueAdj	0x0009	2	SIGDB	Video interface constant
+Video	vdInSatAdj	0x000A	2	SIGDB	Video interface constant
+Video	vdInVStandards	0x0003	2	SIGDB	Video interface constant
+Video	vdInterlace	0x0030	2	SIGDB	Video interface constant
+Video	vdInterlaceMode	0x00CB	2	SIGDB	Video interface constant
+Video	vdInvalidParam	0x2113	2	SIGDB	Video constant (vdInvalidParam)
+Video	vdInvalidSelector	0x2112	2	SIGDB	Video constant (vdInvalidSelector)
+Video	vdKColorEnable	0x0064	2	SIGDB	Video interface constant
+Video	vdKeyColorBits	0x0008	2	SIGDB	Video interface constant
+Video	vdKeyDissLevels	0x0005	2	SIGDB	Video interface constant
+Video	vdKeyEnhDiss	0x0010	2	SIGDB	Video interface constant
+Video	vdLineIntRequest	0x00D0	2	SIGDB	Video interface constant
+Video	vdLineInterrupt	0x0011	2	SIGDB	Video interface constant
+Video	vdMain	0x0010	2	SIGDB	Video interface constant
+Video	vdMainPageLin	0x00C8	2	SIGDB	Video interface constant
+Video	vdNKeyDissLevels	0x0006	2	SIGDB	Video interface constant
+Video	vdNTSC	0x0001	2	SIGDB	Video interface constant
+Video	vdNil	0x0000	2	SIGDB	Video interface constant
+Video	vdNo	0x0000	2	SIGDB	Video interface constant
+Video	vdNoVideoDevice	0x2110	2	SIGDB	Video constant (vdNoVideoDevice)
+Video	vdNone	0x0000	2	SIGDB	Video interface constant
+Video	vdNotAvail	0x0000	2	SIGDB	Video interface constant
+Video	vdOff	0x0000	2	SIGDB	Video interface constant
+Video	vdOn	0x0001	2	SIGDB	Video interface constant
+Video	vdOutChromaFltr	0x000E	2	SIGDB	Video interface constant
+Video	vdOutExtBlank	0x000F	2	SIGDB	Video interface constant
+Video	vdOutSetup	0x000D	2	SIGDB	Video interface constant
+Video	vdOutVStandards	0x0004	2	SIGDB	Video interface constant
+Video	vdPAL	0x0002	2	SIGDB	Video interface constant
+Video	vdRAMPageSel	0x00C9	2	SIGDB	Video interface constant
+Video	vdRGB50	0x0080	2	SIGDB	Video interface constant
+Video	vdRGB60	0x0040	2	SIGDB	Video interface constant
+Video	vdSECAM	0x0004	2	SIGDB	Video interface constant
+Video	vdSNTSC	0x0008	2	SIGDB	Video interface constant
+Video	vdSPAL	0x0010	2	SIGDB	Video interface constant
+Video	vdSSECAM	0x0020	2	SIGDB	Video interface constant
+Video	vdTextMonoOver	0x0014	2	SIGDB	Video interface constant
+Video	vdTrue	0x0001	2	SIGDB	Video interface constant
+Video	vdUnImplemented	0x21FF	2	SIGDB	Video constant (vdUnImplemented)
+Video	vdVBLIntRequest	0x00CF	2	SIGDB	Video interface constant
+Video	vdVBLInterrupt	0x00CA	2	SIGDB	Video interface constant
+Video	vdVBlank	0x0001	2	SIGDB	Video interface constant
+Video	vdVerticalBlank	0x0082	2	SIGDB	Video interface constant
+Video	vdVideoDetect	0x0033	2	SIGDB	Video interface constant
+Video	vdVideoOverlay	0x0001	2	SIGDB	Video interface constant
+Video	vdYes	0x0001	2	SIGDB	Video interface constant
+WindowMgr	BackGroundRgn	0x0007	2	SIGDB	WindowMgr constant (BackGroundRgn)
+WindowMgr	CheckForNewDeskMsg	0x0008	2	SIGDB	WindowMgr constant (CheckForNewDeskMsg)
+WindowMgr	FromDesk	0x0000	2	SIGDB	WindowMgr constant (FromDesk)
+WindowMgr	GetDeskPat	0x0004	2	SIGDB	WindowMgr constant (GetDeskPat)
+WindowMgr	GetDesktop	0x0002	2	SIGDB	WindowMgr constant (GetDesktop)
+WindowMgr	GetVisDesktop	0x0006	2	SIGDB	WindowMgr constant (GetVisDesktop)
+WindowMgr	SetDeskPat	0x0005	2	SIGDB	WindowMgr constant (SetDeskPat)
+WindowMgr	SetDesktop	0x0003	2	SIGDB	WindowMgr constant (SetDesktop)
+WindowMgr	ToDesk	0x0001	2	SIGDB	WindowMgr constant (ToDesk)
+WindowMgr	awButtonLayout	0x0020	2	SIGDB	WindowMgr interface constant
+WindowMgr	awCString	0x0000	2	SIGDB	WindowMgr interface constant
+WindowMgr	awForceBeep	0x0010	2	SIGDB	WindowMgr interface constant
+WindowMgr	awFullColor	0x0400	2	SIGDB	WindowMgr interface constant
+WindowMgr	awHandle	0x0002	2	SIGDB	WindowMgr interface constant
+WindowMgr	awIconIsResource	0x0200	2	SIGDB	WindowMgr interface constant
+WindowMgr	awNoDevScan	0x0040	2	SIGDB	WindowMgr interface constant
+WindowMgr	awNoDisposeRes	0x0080	2	SIGDB	WindowMgr interface constant
+WindowMgr	awPString	0x0001	2	SIGDB	WindowMgr interface constant
+WindowMgr	awPointer	0x0000	2	SIGDB	WindowMgr interface constant
+WindowMgr	awResource	0x0004	2	SIGDB	WindowMgr interface constant
+WindowMgr	awTextFullWidth	0x0008	2	SIGDB	WindowMgr interface constant
+WindowMgr	awWatchForDisk	0x0100	2	SIGDB	WindowMgr interface constant
+WindowMgr	fAlert	0x2000	2	SIGDB	WindowMgr interface constant
+WindowMgr	fAllocated	0x0004	2	SIGDB	WindowMgr constant (fAllocated)
+WindowMgr	fBScroll	0x0800	2	SIGDB	WindowMgr constant (fBScroll)
+WindowMgr	fClose	0x4000	2	SIGDB	WindowMgr constant (fClose)
+WindowMgr	fCtlTie	0x0008	2	SIGDB	WindowMgr constant (fCtlTie)
+WindowMgr	fFlex	0x0200	2	SIGDB	WindowMgr interface constant
+WindowMgr	fGrow	0x0400	2	SIGDB	WindowMgr constant (fGrow)
+WindowMgr	fHilited	0x0001	2	SIGDB	WindowMgr constant (fHilited)
+WindowMgr	fInfo	0x0010	2	SIGDB	WindowMgr constant (fInfo)
+WindowMgr	fMove	0x0080	2	SIGDB	WindowMgr constant (fMove)
+WindowMgr	fQContent	0x0040	2	SIGDB	WindowMgr interface constant
+WindowMgr	fRScroll	0x1000	2	SIGDB	WindowMgr constant (fRScroll)
+WindowMgr	fTitle	0x8000	2	SIGDB	WindowMgr constant (fTitle)
+WindowMgr	fVis	0x0020	2	SIGDB	WindowMgr constant (fVis)
+WindowMgr	fZoom	0x0100	2	SIGDB	WindowMgr constant (fZoom)
+WindowMgr	fZoomed	0x0002	2	SIGDB	WindowMgr constant (fZoomed)
+WindowMgr	hdiCheckTapeDrives	0x0200	2	SIGDB	WindowMgr interface constant
+WindowMgr	hdiDupDisk	0x0400	2	SIGDB	WindowMgr interface constant
+WindowMgr	hdiEjection	0x0001	2	SIGDB	WindowMgr interface constant
+WindowMgr	hdiFormatted	0x0002	2	SIGDB	WindowMgr interface constant
+WindowMgr	hdiHandle	0x4000	2	SIGDB	WindowMgr interface constant
+WindowMgr	hdiMarkOffline	0x0001	2	SIGDB	WindowMgr interface constant
+WindowMgr	hdiNoDelay	0x0800	2	SIGDB	WindowMgr interface constant
+WindowMgr	hdiReportEjects	0x1000	2	SIGDB	WindowMgr interface constant
+WindowMgr	hdiScan	0x8000	2	SIGDB	WindowMgr interface constant
+WindowMgr	hdiUnreadable	0x0100	2	SIGDB	WindowMgr interface constant
+WindowMgr	hdiUpdate	0x2000	2	SIGDB	WindowMgr interface constant
+WindowMgr	inButtDwn	0x0001	2	SIGDB	WindowMgr constant (inButtDwn)
+WindowMgr	inKey	0x0003	2	SIGDB	WindowMgr constant (inKey)
+WindowMgr	inNull	0x0000	2	SIGDB	WindowMgr constant (inNull)
+WindowMgr	inUpdate	0x0006	2	SIGDB	WindowMgr constant (inUpdate)
+WindowMgr	mwDeskAcc	0x0010	2	SIGDB	WindowMgr interface constant
+WindowMgr	mwIBeam	0x0008	2	SIGDB	WindowMgr interface constant
+WindowMgr	mwMenuKey	0x0004	2	SIGDB	WindowMgr interface constant
+WindowMgr	mwMenuSelect	0x0002	2	SIGDB	WindowMgr interface constant
+WindowMgr	mwMovable	0x8000	2	SIGDB	WindowMgr interface constant
+WindowMgr	mwNoScrapForLE	0x0001	2	SIGDB	WindowMgr interface constant
+WindowMgr	mwUpdateAll	0x4000	2	SIGDB	WindowMgr interface constant
+WindowMgr	uwBackground	0x8000	2	SIGDB	WindowMgr interface constant
+WindowMgr	uwGSOSnotAvail	0x4000	2	SIGDB	WindowMgr interface constant
+WindowMgr	wBehind	0x0009	2	SIGDB	WindowMgr constant (wBehind)
+WindowMgr	wCalcRgns	0x0002	2	SIGDB	WindowMgr constant (wCalcRgns)
+WindowMgr	wCallDefProc	0x000A	2	SIGDB	WindowMgr constant (wCallDefProc)
+WindowMgr	wCalledSysEdit	0x001E	2	SIGDB	WindowMgr constant (wCalledSysEdit)
+WindowMgr	wClickCalled	0x0012	2	SIGDB	WindowMgr constant (wClickCalled)
+WindowMgr	wClosedNDA	0x001D	2	SIGDB	WindowMgr constant (wClosedNDA)
+WindowMgr	wDispose	0x0004	2	SIGDB	WindowMgr constant (wDispose)
+WindowMgr	wDraw	0x0000	2	SIGDB	WindowMgr constant (wDraw)
+WindowMgr	wGetColorTable	0x0016	2	SIGDB	WindowMgr interface constant
+WindowMgr	wGetDataSize	0x0013	2	SIGDB	WindowMgr interface constant
+WindowMgr	wGetDrag	0x0005	2	SIGDB	WindowMgr constant (wGetDrag)
+WindowMgr	wGetDrawInfo	0x0019	2	SIGDB	WindowMgr interface constant
+WindowMgr	wGetEndInfoDraw	0x001B	2	SIGDB	WindowMgr interface constant
+WindowMgr	wGetFrameFlag	0x0017	2	SIGDB	WindowMgr interface constant
+WindowMgr	wGetInfoDraw	0x0011	2	SIGDB	WindowMgr interface constant
+WindowMgr	wGetInfoRect	0x0018	2	SIGDB	WindowMgr interface constant
+WindowMgr	wGetInfoRefCon	0x0010	2	SIGDB	WindowMgr interface constant
+WindowMgr	wGetMaxGrow	0x000D	2	SIGDB	WindowMgr interface constant
+WindowMgr	wGetOrgMask	0x000C	2	SIGDB	WindowMgr interface constant
+WindowMgr	wGetOrigin	0x0012	2	SIGDB	WindowMgr interface constant
+WindowMgr	wGetPage	0x000F	2	SIGDB	WindowMgr interface constant
+WindowMgr	wGetScroll	0x000E	2	SIGDB	WindowMgr interface constant
+WindowMgr	wGetStartInfoDraw	0x001A	2	SIGDB	WindowMgr interface constant
+WindowMgr	wGetTitle	0x0015	2	SIGDB	WindowMgr interface constant
+WindowMgr	wGetZoomRect	0x0014	2	SIGDB	WindowMgr interface constant
+WindowMgr	wGrowFrame	0x0006	2	SIGDB	WindowMgr constant (wGrowFrame)
+WindowMgr	wHAxisOnly	0x0001	2	SIGDB	WindowMgr constant (wHAxisOnly)
+WindowMgr	wHit	0x0001	2	SIGDB	WindowMgr constant (wHit)
+WindowMgr	wHitFrame	0x0020	2	SIGDB	WindowMgr interface constant
+WindowMgr	wInContent	0x0013	2	SIGDB	WindowMgr constant (wInContent)
+WindowMgr	wInControl	0x0021	2	SIGDB	WindowMgr interface constant
+WindowMgr	wInControlMenu	0x0022	2	SIGDB	WindowMgr interface constant
+WindowMgr	wInDesk	0x0010	2	SIGDB	WindowMgr constant (wInDesk)
+WindowMgr	wInDeskItem	0x001A	2	SIGDB	WindowMgr constant (wInDeskItem)
+WindowMgr	wInDrag	0x0014	2	SIGDB	WindowMgr constant (wInDrag)
+WindowMgr	wInFrame	0x001B	2	SIGDB	WindowMgr constant (wInFrame)
+WindowMgr	wInGoAway	0x0016	2	SIGDB	WindowMgr constant (wInGoAway)
+WindowMgr	wInGrow	0x0015	2	SIGDB	WindowMgr constant (wInGrow)
+WindowMgr	wInInfo	0x0018	2	SIGDB	WindowMgr constant (wInInfo)
+WindowMgr	wInMenuBar	0x0011	2	SIGDB	WindowMgr constant (wInMenuBar)
+WindowMgr	wInSpecial	0x0019	2	SIGDB	WindowMgr constant (wInSpecial)
+WindowMgr	wInSysWindow	0x8000	2	SIGDB	WindowMgr constant (wInSysWindow)
+WindowMgr	wInZoom	0x0017	2	SIGDB	WindowMgr constant (wInZoom)
+WindowMgr	wInactMenu	0x001C	2	SIGDB	WindowMgr constant (wInactMenu)
+WindowMgr	wNew	0x0003	2	SIGDB	WindowMgr constant (wNew)
+WindowMgr	wNewSize	0x0020	2	SIGDB	WindowMgr interface constant
+WindowMgr	wNoConstraint	0x0000	2	SIGDB	WindowMgr constant (wNoConstraint)
+WindowMgr	wNoHit	0x0000	2	SIGDB	WindowMgr constant (wNoHit)
+WindowMgr	wPos	0x0008	2	SIGDB	WindowMgr constant (wPos)
+WindowMgr	wRecSize	0x0007	2	SIGDB	WindowMgr size constant (wRecSize)
+WindowMgr	wSetColorTable	0x000A	2	SIGDB	WindowMgr interface constant
+WindowMgr	wSetDataSize	0x0007	2	SIGDB	WindowMgr interface constant
+WindowMgr	wSetFrameFlag	0x000B	2	SIGDB	WindowMgr interface constant
+WindowMgr	wSetInfoDraw	0x0005	2	SIGDB	WindowMgr interface constant
+WindowMgr	wSetInfoRefCon	0x0004	2	SIGDB	WindowMgr interface constant
+WindowMgr	wSetMaxGrow	0x0001	2	SIGDB	WindowMgr interface constant
+WindowMgr	wSetOrgMask	0x0000	2	SIGDB	WindowMgr interface constant
+WindowMgr	wSetOrigin	0x0006	2	SIGDB	WindowMgr interface constant
+WindowMgr	wSetPage	0x0003	2	SIGDB	WindowMgr interface constant
+WindowMgr	wSetScroll	0x0002	2	SIGDB	WindowMgr interface constant
+WindowMgr	wSetTitle	0x0009	2	SIGDB	WindowMgr interface constant
+WindowMgr	wSetZoomRect	0x0008	2	SIGDB	WindowMgr interface constant
+WindowMgr	wStartDrawing	0x001D	2	SIGDB	WindowMgr interface constant
+WindowMgr	wStartGrow	0x001F	2	SIGDB	WindowMgr interface constant
+WindowMgr	wStartMove	0x001E	2	SIGDB	WindowMgr interface constant
+WindowMgr	wTask	0x0021	2	SIGDB	WindowMgr interface constant
+WindowMgr	wTrackZoom	0x001F	2	SIGDB	WindowMgr interface constant
+WindowMgr	wVAxisOnly	0x0002	2	SIGDB	WindowMgr constant (wVAxisOnly)
+WindowMgr	wZoomWindow	0x001C	2	SIGDB	WindowMgr interface constant
+WindowMgr	windSize	0x00D4	2	SIGDB	WindowMgr size constant (windSize)
+WindowMgr	wmTaskRecSize	0x002E	2	SIGDB	WindowMgr size constant (wmTaskRecSize)

@@ -1,0 +1,197 @@
+# orca_records.tsv -- Rosetta OWNED record-layout FACT TABLE with typed fields.
+#
+# Records the ORCA/C (and ORCA/Pascal) interfaces publish whose fields are typed
+# by name: nested records, fixed arrays, pointers.  apps/asmiigs/include/sigdb_gen.h
+# (data/structs.tsv) records some of these with an unknown (0) width for the nested
+# field, which drops it; a record listed here replaces that one in the ORCA
+# interface.  tools/gen_orca_c.py emits each in its header, computes every offset
+# from the field types, and refuses a record whose fields do not add up to SIZE.
+# Ledger C-iface.
+#
+# Columns: header <TAB> record <TAB> size <TAB> field <TAB> type <TAB> src <TAB> note
+#   type  an ORCA/C type name (data/orca_ctypes.tsv), a record here, or a C scalar
+#         (char, unsigned char, int, unsigned int, long, unsigned long), optionally
+#         with an array bound: unsigned char[255]
+#   src   USE   as GS/OS C sources use the record (named in the note)
+#         APWC  as the GS/OS 6.0.1 source archive's own C interface headers have it
+#               (A.U.G/CtlPanel/LogonCDEV TYPES.H, GSOS.H, NewControls.h, LIST.H); facts only
+#         PUB   the published layout (Apple IIgs Toolbox Reference), corroborated by
+#               a GS/OS source that initializes or uses it (named in the note)
+Types	Rect	8	v1	int	APWC	top
+Types	Rect	8	h1	int	APWC	left
+Types	Rect	8	v2	int	APWC	bottom
+Types	Rect	8	h2	int	APWC	right
+Types	Point	4	v	int	APWC	vertical
+Types	Point	4	h	int	APWC	horizontal
+Types	TimeRec	8	second	Byte	APWC	ReadTimeHex order
+Types	TimeRec	8	minute	Byte	APWC
+Types	TimeRec	8	hour	Byte	APWC
+Types	TimeRec	8	year	Byte	APWC
+Types	TimeRec	8	day	Byte	APWC
+Types	TimeRec	8	month	Byte	APWC
+Types	TimeRec	8	extra	Byte	APWC
+Types	TimeRec	8	weekDay	Byte	APWC
+GSOS	GSString255	257	length	Word	APWC	class-1 string
+GSOS	GSString255	257	text	unsigned char[255]	APWC
+GSOS	GSString32	34	length	Word	APWC
+GSOS	GSString32	34	text	unsigned char[32]	APWC
+GSOS	ResultBuf255	259	bufSize	Word	APWC	class-1 result buffer
+GSOS	ResultBuf255	259	bufString	GSString255	APWC
+GSOS	ResultBuf32	36	bufSize	Word	APWC
+GSOS	ResultBuf32	36	bufString	GSString32	APWC
+Control	CtlRec	40	ctlNext	CtlRecHndl	APWC	NewControls.h extends this record past ctlColor as NewCtlRec
+Control	CtlRec	40	ctlOwner	GrafPortPtr	APWC	the control's window
+Control	CtlRec	40	ctlRect	Rect	APWC
+Control	CtlRec	40	ctlFlag	Byte	APWC
+Control	CtlRec	40	ctlHilite	Byte	APWC
+Control	CtlRec	40	ctlValue	Integer	APWC
+Control	CtlRec	40	ctlProc	LongProcPtr	APWC
+Control	CtlRec	40	ctlAction	LongProcPtr	APWC
+Control	CtlRec	40	ctlData	Longint	APWC
+Control	CtlRec	40	ctlRefCon	Longint	APWC
+Control	CtlRec	40	ctlColor	Pointer	APWC
+Dialog	ItemTemplate	24	itemID	Word	PUB	LogonCDEV ErrorHandling.c initializes all seven in this order
+Dialog	ItemTemplate	24	itemRect	Rect	PUB
+Dialog	ItemTemplate	24	itemType	Word	PUB
+Dialog	ItemTemplate	24	itemDescr	Pointer	PUB
+Dialog	ItemTemplate	24	itemValue	Word	PUB
+Dialog	ItemTemplate	24	itemFlag	Word	PUB
+Dialog	ItemTemplate	24	itemColor	Pointer	PUB
+Event	EventRecord	16	what	Word	PUB	event code
+Event	EventRecord	16	message	LongWord	PUB
+Event	EventRecord	16	when	LongWord	PUB	tick count
+Event	EventRecord	16	where	Point	PUB	mouse, global
+Event	EventRecord	16	modifiers	Word	PUB
+Window	WmTaskRec	24	what	Word	USE	an EventRecord's fields, then TaskMaster's two: LogonCDEV Appleshare.c reads .what .message .where, AutoLogon.c sets .wmTaskMask
+Window	WmTaskRec	24	message	LongWord	USE
+Window	WmTaskRec	24	when	LongWord	USE
+Window	WmTaskRec	24	where	Point	USE
+Window	WmTaskRec	24	modifiers	Word	USE
+Window	WmTaskRec	24	wmTaskData	LongWord	USE
+Window	WmTaskRec	24	wmTaskMask	LongWord	USE
+Dialog	DialogTemplate	46	dtBoundsRect	Rect	PUB	LogonCDEV Dialog1Defs.h, Dialog2Defs.h, PasswordDefs.h initialize these in order
+Dialog	DialogTemplate	46	dtVisible	Boolean	PUB
+Dialog	DialogTemplate	46	dtRefCon	LongWord	PUB
+Dialog	DialogTemplate	46	dtItemList	ItemTempPtr[8]	PUB	nil-terminated; the list is open-ended, the bound is ORCA/C's (GS/OS sources use at most 6 + nil)
+Dialog	AlertTemplate	46	atBoundsRect	Rect	PUB	LogonCDEV ErrorHandling.c initializes these in order
+Dialog	AlertTemplate	46	atAlertID	Word	PUB
+Dialog	AlertTemplate	46	atStage1	Byte	PUB
+Dialog	AlertTemplate	46	atStage2	Byte	PUB
+Dialog	AlertTemplate	46	atStage3	Byte	PUB
+Dialog	AlertTemplate	46	atStage4	Byte	PUB
+Dialog	AlertTemplate	46	atItemList	ItemTempPtr[8]	PUB	nil-terminated, bound as dtItemList
+List	MemRec	5	memPtr	Pointer	APWC	LogonCDEV LIST.H
+List	MemRec	5	memFlag	Byte	APWC	
+List	LColorTable	10	listFrameClr	Word	APWC	
+List	LColorTable	10	listNorTextClr	Word	APWC	
+List	LColorTable	10	listSelTextClr	Word	APWC	
+List	LColorTable	10	listNorBackClr	Word	APWC	
+List	LColorTable	10	listSelBackClr	Word	APWC	
+List	ListCtlRec	56	ctlNext	CtlRecHndl	APWC	
+List	ListCtlRec	56	ctlOwner	GrafPortPtr	APWC	
+List	ListCtlRec	56	ctlRect	Rect	APWC	
+List	ListCtlRec	56	ctlFlag	Byte	APWC	
+List	ListCtlRec	56	ctlHilite	Byte	APWC	
+List	ListCtlRec	56	ctlValue	Word	APWC	
+List	ListCtlRec	56	ctlProc	LongProcPtr	APWC	
+List	ListCtlRec	56	ctlAction	LongProcPtr	APWC	
+List	ListCtlRec	56	ctlData	LongWord	APWC	
+List	ListCtlRec	56	ctlRefCon	LongWord	APWC	
+List	ListCtlRec	56	ctlColor	LColorTablePtr	APWC	
+List	ListCtlRec	56	ctlMemDraw	VoidProcPtr	APWC	
+List	ListCtlRec	56	ctlMemHeight	Word	APWC	
+List	ListCtlRec	56	ctlMemSize	Word	APWC	
+List	ListCtlRec	56	ctlList	MemRecPtr	APWC	
+List	ListCtlRec	56	ctlListBar	CtlRecHndl	APWC	
+List	ListRec	40	listRect	Rect	APWC	
+List	ListRec	40	listSize	Word	APWC	
+List	ListRec	40	listView	Word	APWC	
+List	ListRec	40	listType	Word	APWC	
+List	ListRec	40	listStart	Word	APWC	
+List	ListRec	40	listCtl	CtlRecHndl	APWC	
+List	ListRec	40	listDraw	VoidProcPtr	APWC	
+List	ListRec	40	listMemHeight	Word	APWC	
+List	ListRec	40	listMemSize	Word	APWC	
+List	ListRec	40	listPointer	MemRecPtr	APWC	
+List	ListRec	40	listRefCon	LongWord	APWC	
+List	ListRec	40	listScrollClr	BarColorsPtr	APWC	
+Types	Ref	4	refIsPointer	Ptr	USE	arms: Teach reads refIsHandle; the other arms are in orca_variants.tsv
+Font	FontID	4	famNum	int	PUB	Teach famNum
+Font	FontID	4	fontStyle	Byte	PUB	Teach fontStyle
+Font	FontID	4	fontSize	Byte	PUB	Teach fontSize
+Font	FontGlobalsRecord	12	fgFontID	int	PUB	Teach
+Font	FontGlobalsRecord	12	fgStyle	int	PUB	Teach
+Font	FontGlobalsRecord	12	fgSize	int	PUB	Teach
+Font	FontGlobalsRecord	12	fgVersion	int	PUB
+Font	FontGlobalsRecord	12	fgWidMax	int	PUB
+Font	FontGlobalsRecord	12	fgFBRExtent	int	PUB
+TextEdit	TEStyle	12	styleFontID	FontID	USE	Teach styleFontID.famNum
+TextEdit	TEStyle	12	foreColor	int	PUB
+TextEdit	TEStyle	12	backColor	int	PUB
+TextEdit	TEStyle	12	userData	long	PUB
+TextEdit	StyleItem	8	length	long	PUB
+TextEdit	StyleItem	8	offset	long	PUB
+TextEdit	TERecord	0	ctlNext	Handle	PUB	size 0: a prefix; TextEdit allocates the record, clients read leading fields
+TextEdit	TERecord	0	inPort	Ptr	PUB
+TextEdit	TERecord	0	boundsRect	Rect	PUB
+TextEdit	TERecord	0	ctrlFlag	Byte	USE	Teach theTEHandle^^.ctrlFlag
+TextEdit	TERecord	0	ctrlHilite	Byte	PUB
+Print	PrInfoRec	14	iDev	int	PUB
+Print	PrInfoRec	14	iVRes	int	PUB
+Print	PrInfoRec	14	iHRes	int	PUB
+Print	PrInfoRec	14	rPage	Rect	USE	Teach printHndl^^.prInfo.rPage
+Print	PrRec	140	prVersion	int	PUB
+Print	PrRec	140	prInfo	PrInfoRec	USE	Teach
+Print	PrRec	140	prRest	unsigned char[124]	PUB	the remaining 124 bytes: their fields are not recorded
+StdFile	SFReplyRec2	20	good	Boolean	USE	Teach MyReply.good
+StdFile	SFReplyRec2	20	fileType	int	PUB
+StdFile	SFReplyRec2	20	auxFileType	long	PUB
+StdFile	SFReplyRec2	20	nameRefDesc	int	USE	Teach
+StdFile	SFReplyRec2	20	nameRef	Ref	USE	Teach
+StdFile	SFReplyRec2	20	pathRefDesc	int	USE	Teach
+StdFile	SFReplyRec2	20	pathRef	Ref	USE	Teach
+StdFile	TypeSelector	8	flags	int	USE	Teach fileTypeEntries[i].flags
+StdFile	TypeSelector	8	fileType	int	USE	Teach
+StdFile	TypeSelector	8	auxType	long	USE	Teach
+StdFile	SFTypeList2	82	numEntries	int	USE	Teach
+StdFile	SFTypeList2	82	fileTypeEntries	TypeSelector[10]	USE	Teach indexes 1..3; the bound 10 is not recorded anywhere: Teach's data segment will check it by bytes
+SANE	DecForm	4	style	int	PUB	GSCalc theFormat.style
+SANE	DecForm	4	digits	int	PUB	GSCalc theFormat.digits
+IntMath	LongDivRec	8	quotient	long	PUB	GSCalc divResult.quotient
+IntMath	LongDivRec	8	remainder	long	PUB
+Control	BttnColors	10	bttnOutline	int	USE	GSCalc myccolor
+Control	BttnColors	10	bttnNorBack	int	USE	GSCalc
+Control	BttnColors	10	bttnSelBack	int	USE	GSCalc
+Control	BttnColors	10	bttnNorText	int	USE	GSCalc
+Control	BttnColors	10	bttnSelText	int	USE	GSCalc
+ProDOS	OpenRec	10	openRefNum	int	PUB	FindFileGS declares MyOpenRec and reads no field
+ProDOS	OpenRec	10	openPathname	Ptr	PUB
+ProDOS	OpenRec	10	ioBuffer	Handle	PUB
+ProDOS	FileIORec	14	fileRefNum	int	PUB	FindFileGS declares MyClose and reads no field
+ProDOS	FileIORec	14	dataBuffer	Ptr	PUB
+ProDOS	FileIORec	14	requestCount	long	PUB
+ProDOS	FileIORec	14	transferCount	long	PUB
+ProDOS	DirEntryRec	48	refNum	int	PUB	FindFileGS declares MyDirEntry
+ProDOS	DirEntryRec	48	flags	int	PUB
+ProDOS	DirEntryRec	48	base	int	PUB
+ProDOS	DirEntryRec	48	displacement	int	PUB
+ProDOS	DirEntryRec	48	nameBuffer	Ptr	PUB
+ProDOS	DirEntryRec	48	entryNum	int	PUB
+ProDOS	DirEntryRec	48	fileType	int	PUB
+ProDOS	DirEntryRec	48	endOfFile	long	PUB
+ProDOS	DirEntryRec	48	blockCount	long	PUB
+ProDOS	DirEntryRec	48	createTime	TimeRec	PUB
+ProDOS	DirEntryRec	48	modTime	TimeRec	PUB
+ProDOS	DirEntryRec	48	access	int	PUB
+ProDOS	DirEntryRec	48	auxType	long	PUB
+ProDOS	DirEntryRec	48	fileSysID	int	PUB
+Locator	MessageRec	0	messageNext	MessageRecHndl	PUB	size 0: a header; each message type's data follows it
+Locator	MessageRec	0	messageType	int	PUB
+TextEdit	TEInfoRec	24	charCount	long	USE	Teach theInfoRec.charCount
+TextEdit	TEInfoRec	24	lineCount	long	PUB
+TextEdit	TEInfoRec	24	formatMemory	long	PUB
+TextEdit	TEInfoRec	24	totalMemory	long	PUB
+TextEdit	TEInfoRec	24	styleCount	long	PUB
+TextEdit	TEInfoRec	24	rulerCount	long	PUB
+TextEdit	TEFormat	0	version	int	USE	size 0: a prefix; Teach TEFversion = 0
+TextEdit	TEFormat	0	rulerListLength	long	USE	Teach TEFrulerListLength = TEFversion + 2

@@ -1,0 +1,161 @@
+Re-bless of the three asmiigs corpus baselines, 2026-10-25 (audit step 5), at 9070721.
+Each line: scope, module, then the commits at which that module's output hash moved
+(from the old baseline's build to this HEAD, hashes measured per commit with a clean build of each).
+Attribution of what each commit changed (listing- and record-level verified):
+ 768e6b0 sf.asm branch relaxation (beq/bne 4->2) | 1da5ba6 doubled-quote + pass reset (stray Pascal length byte gone)
+ d8b2a9f pushword #imm -> PEA | fbc5168 BRL cINTERSEG operand bytes | b8bdd0c MSDos max_call/max_sys equate resolves
+ d2e6e32 GEQU records removed (listing identical) | badb56f GLOBAL records removed, operand placeholders
+ 175e4dd GQuit label-difference values, INTERSEG->cINTERSEG | 00cf3e4 macro arithmetic: entry.aii runaway macro fixed;
+ its pushword lda-loss regression is repaired by a78fb08 / 9070721 (empty-string guard incl. [<ev]) |
+ a8ac889 Fizzy.aii MSB re-arm | f2fc6a1 label-difference relocs removed (+ side effect: dc.w @label words gain relocs) |
+ 75d9959 EXPR->cINTERSEG restoration | 5d082e4 macro MOD (Loader.a spurious tsc/clc/adc/tcs gone).
+Note: 17 dialog.asm sites (pushlong [<zp],off) gain the lda that older assemblers dropped, so the OLD baseline held that defect.tb GSToolbox/ACE/ace.asm <- d8b2a9f,badb56f
+tb GSToolbox/ADB/adb.asm <- badb56f
+tb GSToolbox/ControlMgr/ControlMgr.asm <- fbc5168,d2e6e32,badb56f
+tb GSToolbox/ControlMgr/NewControl2.asm <- fbc5168,d2e6e32
+tb GSToolbox/ControlMgr/PicProc.asm <- d8b2a9f,d2e6e32,badb56f
+tb GSToolbox/ControlMgr/StatTextProc.asm <- d2e6e32,badb56f
+tb GSToolbox/ControlMgr/SuperControl.asm <- fbc5168,d2e6e32,badb56f
+tb GSToolbox/ControlMgr/defprocs.asm <- fbc5168,d2e6e32
+tb GSToolbox/DialogMgr/dialog.asm <- d8b2a9f,badb56f,00cf3e4,a78fb08,9070721
+tb GSToolbox/EVENTS/em.asm <- badb56f
+tb GSToolbox/FontMgr/fm.asm <- fbc5168,badb56f
+tb GSToolbox/FontMgr/scale.asm <- d8b2a9f
+tb GSToolbox/LineEdit/le.asm <- fbc5168,badb56f,f2fc6a1
+tb GSToolbox/LineEdit/lineeditproc.asm <- d2e6e32
+tb GSToolbox/ListMgr/listmgr.asm <- fbc5168,d2e6e32,badb56f
+tb GSToolbox/MISC.TOOLS/misc.tools.asm <- fbc5168,badb56f
+tb GSToolbox/MM/mm.asm <- d8b2a9f,badb56f,f2fc6a1
+tb GSToolbox/MM/peeker.asm <- 1da5ba6,badb56f
+tb GSToolbox/MediaCtlTool/MediaCtrlMgr.asm <- fbc5168,badb56f,f2fc6a1
+tb GSToolbox/MenuMgr/menumgr.asm <- fbc5168,badb56f
+tb GSToolbox/MenuMgr/popupproc.asm <- d2e6e32,badb56f
+tb GSToolbox/Patch/Patch2/event.asm <- badb56f
+tb GSToolbox/Patch/Patch2/mm.asm <- badb56f
+tb GSToolbox/Patch/Patch2/text.tools.asm <- badb56f
+tb GSToolbox/Patch/Setup/setup.asm <- 1da5ba6
+tb GSToolbox/PrintMgr/printmgr.asm <- d8b2a9f,fbc5168,f2fc6a1
+tb GSToolbox/PrinterDrivers/AppleTalk/appletalk.asm <- fbc5168
+tb GSToolbox/PrinterDrivers/Epson/dialogdata.asm <- 1da5ba6
+tb GSToolbox/PrinterDrivers/Epson/epson.asm <- fbc5168,badb56f,f2fc6a1
+tb GSToolbox/PrinterDrivers/IW/IW.ASM <- fbc5168,badb56f,f2fc6a1
+tb GSToolbox/PrinterDrivers/LW/dialogdata.asm <- 1da5ba6
+tb GSToolbox/PrinterDrivers/LW/lw.asm <- d8b2a9f,fbc5168,badb56f
+tb GSToolbox/PrinterDrivers/Modem/modem.asm <- fbc5168
+tb GSToolbox/PrinterDrivers/Printer/printer.asm <- fbc5168
+tb GSToolbox/QD/conics.asm <- fbc5168
+tb GSToolbox/QD/init.asm <- badb56f
+tb GSToolbox/QD/regions.asm <- fbc5168
+tb GSToolbox/QDAux/copybits.asm <- badb56f,75d9959
+tb GSToolbox/QDAux/pics.asm <- badb56f
+tb GSToolbox/QDAux/qdaux.asm <- fbc5168,badb56f,f2fc6a1
+tb GSToolbox/QDAux/slabs.asm <- fbc5168
+tb GSToolbox/QDAux/special.slabs.asm <- fbc5168
+tb GSToolbox/SANE/sane.asm <- badb56f
+tb GSToolbox/Scrap/scrap.asm <- fbc5168,badb56f,00cf3e4,f2fc6a1,a78fb08
+tb GSToolbox/StdFile/sf.asm <- 768e6b0,fbc5168,badb56f
+tb GSToolbox/StdFile/sfmain.asm <- badb56f
+tb GSToolbox/TEXT.TOOLS/text.tools.asm <- fbc5168
+tb GSToolbox/WindMgr/NewCalls.asm <- 00cf3e4,f2fc6a1,a78fb08
+tb GSToolbox/WindMgr/WCtlDef.asm <- fbc5168,badb56f
+tb GSToolbox/WindMgr/WDefProc.asm <- fbc5168,badb56f
+tb GSToolbox/WindMgr/task.asm <- fbc5168,d2e6e32,badb56f
+tb GSToolbox/WindMgr/windmgr.asm <- fbc5168,badb56f,f2fc6a1
+tb GSToolbox/desk/CDAMenu.asm <- badb56f
+tb GSToolbox/desk/NDACalls.asm <- fbc5168,badb56f,00cf3e4,f2fc6a1,a78fb08
+tb GSToolbox/desk/desk.asm <- f2fc6a1
+tb GSToolbox/tl/loading.asm <- badb56f
+tb GSToolbox/tl/mount.asm <- badb56f
+tb GSToolbox/tl/msgbyname.asm <- badb56f
+tb GSToolbox/tl/startstop.asm <- fbc5168,badb56f,f2fc6a1
+tb GSToolbox/tl/tl.asm <- badb56f
+ta GSToolbox/PrinterDrivers/HP.DESKJET/imager.aii <- f2fc6a1
+ta GSToolbox/PrinterDrivers/LQ/printloop.aii <- f2fc6a1
+ta GSToolbox/PrinterDrivers/NEW.IW/printloop.aii <- f2fc6a1
+ta GSToolbox/PrinterDrivers/TABASCO/communications.a <- f2fc6a1
+ta GSToolbox/PrinterDrivers/TABASCO/imager.a <- f2fc6a1
+ta GSToolbox/ResourceMgr/Resource.a <- f2fc6a1
+ta GSToolbox/TextEdit/entry.aii <- 00cf3e4
+ta GSToolbox/TextEdit/fastdraw.aii <- f2fc6a1
+ms GS.OS/Drivers/ATBoot/ATBoot.aii <- badb56f
+ms GS.OS/Drivers/ATRam/ATPatch/ATPatch.aii <- d2e6e32
+ms GS.OS/Drivers/ATRam/ATPatch/PAP/PAP.aii <- badb56f,f2fc6a1
+ms GS.OS/Drivers/ATRam/ATPatch/RPM/RPM.aii <- badb56f,f2fc6a1
+ms GS.OS/Drivers/ATRam/ATPatch/ZIP/ZIP.aii <- d2e6e32,badb56f,f2fc6a1
+ms GS.OS/Drivers/ATRam/PFI/PFI.aii <- badb56f,f2fc6a1
+ms GS.OS/Drivers/ATalk/AppleTalk.aii <- badb56f
+ms GS.OS/Drivers/ATalk/Others.aii <- d8b2a9f,badb56f
+ms GS.OS/Drivers/ATalk/rpm.aii <- badb56f
+ms GS.OS/Drivers/AppleDisk5.25/AppleDisk5.25.src <- fbc5168,badb56f,f2fc6a1
+ms GS.OS/Drivers/Console.Driver/Console.aii <- d2e6e32
+ms GS.OS/Drivers/Console.Driver/New.DRI.Patch <- d2e6e32
+ms GS.OS/Drivers/ETalk/ETalk.aii <- 1da5ba6
+ms GS.OS/Drivers/SCSI.Drivers/SCSI Command Table <- d2e6e32
+ms GS.OS/Drivers/SCSI.Drivers/SCSI Driver Mgmt <- d8b2a9f,d2e6e32,f2fc6a1
+ms GS.OS/Drivers/SCSI.Drivers/SCSI Driver main <- d8b2a9f,d2e6e32
+ms GS.OS/Drivers/SCSI.Drivers/SCSI Filter close <- d2e6e32
+ms GS.OS/Drivers/SCSI.Drivers/SCSI Filter flush <- d2e6e32
+ms GS.OS/Drivers/SCSI.Drivers/SCSI Filter open <- d2e6e32
+ms GS.OS/Drivers/SCSI.Drivers/SCSI Filter read <- d2e6e32
+ms GS.OS/Drivers/SCSI.Drivers/SCSI Filter shutdown <- d2e6e32
+ms GS.OS/Drivers/SCSI.Drivers/SCSI Filter startup <- d2e6e32
+ms GS.OS/Drivers/SCSI.Drivers/SCSI Filter write <- d2e6e32
+ms GS.OS/Drivers/SCSI.Drivers/SCSI Main Driver <- d2e6e32
+ms GS.OS/Drivers/UniDisk3.5/UniDisk3.5.src <- f2fc6a1
+ms GS.OS/FSTs/Character/Character.FST <- fbc5168,badb56f
+ms GS.OS/FSTs/HFS/hfs.fst.main <- f2fc6a1
+ms GS.OS/FSTs/HighSierra/HS.FST.src <- fbc5168,badb56f
+ms GS.OS/FSTs/MSDos/MSDos.Calls.aii <- fbc5168,d2e6e32,badb56f
+ms GS.OS/FSTs/MSDos/MSDos.Subs.aii <- fbc5168,d2e6e32,badb56f
+ms GS.OS/FSTs/MSDos/MSDos.aii <- b8bdd0c,d2e6e32,badb56f
+ms GS.OS/FSTs/Pascal/pascal.fst.aii <- fbc5168
+ms GS.OS/FSTs/ProDOS/ProDOS.FST <- badb56f
+ms GS.OS/Loader/ExpressLoad/ExpressLoad.src <- d8b2a9f,badb56f
+ms GS.OS/Loader/Loader.a <- d8b2a9f,d2e6e32,badb56f,75d9959,5d082e4+a36d933
+ms GS.OS/NetBoot/Console/console.aii <- d2e6e32,badb56f
+ms GS.OS/NetBoot/Fizzy/Fizzy.aii <- d2e6e32,a8ac889
+ms GS.OS/NetBoot/Logon/BootLog16.aii <- 175e4dd
+ms GS.OS/NetBoot/Logon/BootLog8.aii <- d2e6e32,175e4dd
+ms GS.OS/NetBoot/Logon/LogApp8.aii <- d2e6e32
+ms GS.OS/NetBoot/QuickLogoff/Quick.aii <- d2e6e32
+ms GS.OS/NetBoot/Selector/Selector.aii <- 175e4dd
+ms GS.OS/NetBoot/Start/Start.aii <- d2e6e32
+ms GS.OS/OS/GQuit/GQuit.src <- badb56f,175e4dd,f2fc6a1,75d9959
+ms GS.OS/OS/InitManager/Init1.Src <- b8bdd0c,d2e6e32
+ms GS.OS/OS/InitManager/Init2.Src <- d2e6e32,badb56f
+ms GS.OS/OS/InitManager/Init3.Src <- fbc5168,d2e6e32,badb56f
+ms GS.OS/OS/InitManager/Init4.Src <- d2e6e32,badb56f
+ms GS.OS/OS/SCM/SCM.src <- badb56f,f2fc6a1,75d9959
+ms GS.OS/P8/MliSrc.aii <- badb56f
+ms GS.OS/P8/P8.Drivers/QuitCode.aii <- d2e6e32,175e4dd
+ms GS.OS/SetupFiles/QuickConsole/QuickConsole.aii <- badb56f
+ms GS.OS/SupervisoryDrivers/SCCManager/Driver.aii <- badb56f
+ms GS.OS/SupervisoryDrivers/SCSI.Manager(1meg)/SCSIM.Entry <- d8b2a9f
+ms GS.OS/SupervisoryDrivers/SCSI.Manager(1meg)/SCSIM.Mgmnt <- d8b2a9f,f2fc6a1
+ms GS.OS/SupervisoryDrivers/SCSI.Manager(1meg)/SCSIM.Misc <- d8b2a9f,fbc5168
+ms GS.OS/SupervisoryDrivers/SCSI.Manager(1meg)/SCSIM.Shutdown <- d8b2a9f
+ms GS.OS/SupervisoryDrivers/SCSIManager/SCSI.Manager.src <- f2fc6a1
+
+
+Re-bless 2026-10-25 (entry-name fix): 8 modules moved because a bare reference to an ENTRY name
+now binds the ENTRY, not a later same-named local in another PROC:
+ tb: ACE/ace.asm (beq NotActive -> bne+brl to the imported ENTRY), PrinterDrivers/Epson/epson.asm,
+     IW/IW.ASM, LW/lw.asm (reference/GLOBAL record retargets), WindMgr/WDefProc.asm (bra setLong 80 01 -> 80 F2/ED;
+     shipped TOOL014 has +8/+3, so this label is STILL wrong -- ledger row), desk/CDAMenu.asm (jmp done -> ChooseCDA).
+ ms: FSTs/HighSierra/HS.FST.src (jsr next_block), OS/SCM/SCM.src (save_y, out).
+
+Re-bless 2026-10-25 (X1: in-PROC ENTRY binding + cross-PROC short-branch displacement): 23 hashes moved
+(tb 18, ms 3, tb_a 2).  Every changed byte is the operand of a branch into ANOTHER PROC of the same
+source (93 sites across 25 roots in the whole corpus; 86 of them 2-byte short branches, 7 BRL
+operands), or a cINTERSEG target (WDefProc.asm: the two `jsr setLong`, hScroll's private label ->
+hSetInfoDraw's in-PROC ENTRY).  Before: the operand was the raw segment-relative difference (`80 FE`,
+`80 F8`) or, for a PROC not yet walked, a partial length.  After: the displacement in the packed OMF
+order, which for 93/93 sites lands exactly on a definition of the named label (pre: 2/93, both
+WDefProc's wrong-binding case).  ace.asm shrinks 3 bytes (`beq NotActive` fits short).  Oracles: the
+18 changed branch sites of WDefProc.asm and windmgr.asm match shipped TOOL014 byte-for-byte
+(`80 08`, `80 03`, `80 3C` ...); ace.asm's `F0 F3` matches TOOL029.
+ tb: ACE/ace.asm ADB/adb.asm ControlMgr/{ControlMgr,SuperControl,defprocs}.asm DialogMgr/dialog.asm
+     ListMgr/listmgr.asm MM/mm.asm QD/{env,polys,rects,regions,text}.asm SANE/elems.asm
+     StdFile/sf.asm WindMgr/{WDefProc,windmgr}.asm tl/tl.asm
+ ms: Drivers/ATRam/ATPatch/PAP/PAP.aii, Drivers/SCSI.Drivers/SCSI Driver Mgmt, SetupFiles/ConsPatch6.0/ConsPatch.aii
+ tb_a: TextEdit/key.aii, TextEdit/width.aii

@@ -1,0 +1,15 @@
+A2GSPU SPIKE: headless mode enabled, 900 frames
+A2GSPU PINS: seed=1 faketime=1000000000 ramdisk=1 bram=default/16D173BDFCDAE583 pace=fast platform=5 frames=900 rom=131072/4E6B6EE5B32F63CF build=0.11.1892+cac3acdb(configure-time) exe=631984C6A3161D7B machine=8/p5 slots=3:second_sight,7:bazfast3
+A2GSPU_STOP_ON_FAULT (halt on BRK/COP/SysFail): enabled
+SPIKE E1: SHR-window $2000-$9FFF nonzero=32456/32768 distinct=33 hash=A5AAD95E08F54D54
+SPIKE TRACE: wrote spike_trace.bin (39414 SHR writes) content-hash=BF4C38F5048CF789
+IIGS ASSERT: peek:E11E00 == $EA (234)  (actual=$F0 (240)) -> FAIL
+IIGS ASSERT: peek:E11E01 == $3 (3)  (actual=$3 (3)) -> PASS
+IIGS ASSERT: peek:E11E02 == $7A (122)  (actual=$70 (112)) -> FAIL
+IIGS ASSERT: peek:E11E03 == $E (14)  (actual=$E (14)) -> PASS
+IIGS ASSERT: peek:E11E10 == $4C (76)  (actual=$4C (76)) -> PASS
+IIGS ASSERT: peek:E11E11 == $30 (48)  (actual=$30 (48)) -> PASS
+IIGS ASSERT: peek:E11E12 == $31 (49)  (actual=$31 (49)) -> PASS
+IIGS ASSERT: peek:E11E13 == $0 (0)  (actual=$0 (0)) -> PASS
+IIGS ASSERT: 8 checks -> FAILED
+GSDIAG: status=GATE_FAIL rc=1 gate=FAIL gsos_err=$0000 brk=0 scb=640 hash=A5AAD95E08F54D54 warnings=0 cycles=35872365 insns=10568236 stores=1756499 run=5DD3CA556B82D2BA

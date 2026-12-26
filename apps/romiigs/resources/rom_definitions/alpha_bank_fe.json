@@ -1,0 +1,63 @@
+{
+  "bank_id": "FE",
+  "bank_name": "Toolbox Core (Bank $FE)",
+  "description": "Apple IIGS Alpha ROM 2.0 Bank $FE - Earliest known IIGS toolbox (1986-03-10). Only 4.4% similar to ROM 03/04.",
+  "address": "0xFE0000",
+  "size_bytes": 65536,
+  "checksum": "56269dfed01739d4",
+  "components": [
+    {
+      "id": "TOOL_LOCATOR",
+      "name": "Tool Locator (Alpha)",
+      "tool_number": "0x01",
+      "address": "0xFE0000",
+      "size": 2048,
+      "color": "#E91E63",
+      "description": "Early tool dispatch mechanism - significantly different from production",
+      "entry_points": [
+        {"address": "0xE10000", "name": "DISPATCH", "description": "Tool dispatch vector"}
+      ]
+    },
+    {
+      "id": "QUICKDRAW_ALPHA",
+      "name": "QuickDraw (Alpha)",
+      "tool_number": "0x04",
+      "address": "0xFE0800",
+      "size": 16384,
+      "color": "#2196F3",
+      "description": "Early QuickDraw implementation - prototype graphics engine"
+    },
+    {
+      "id": "MISC_TOOLS_ALPHA",
+      "name": "Misc Tools (Alpha)",
+      "tool_number": "0x03",
+      "address": "0xFE4800",
+      "size": 4096,
+      "color": "#FF9800",
+      "description": "Early system utilities"
+    },
+    {
+      "id": "ALPHA_RESERVED",
+      "name": "Reserved/Unused",
+      "address": "0xFE5800",
+      "size": 43008,
+      "color": "#9E9E9E",
+      "description": "Reserved space in Alpha ROM - likely placeholder for future tools",
+      "region_type": "FILL"
+    }
+  ],
+  "notes": [
+    "Alpha ROM 2.0 from March 10, 1986 - earliest known IIGS ROM",
+    "Toolbox is minimal - most functionality not yet implemented",
+    "Only 4.4% byte-similar to ROM 03/04 Bank $FE",
+    "Component boundaries are estimates - needs detailed disassembly"
+  ],
+  "generation_info": {
+    "method": "differential_analysis",
+    "source": "Byte comparison with ROM 04 Bank $FE",
+    "confidence": 0.50,
+    "verified": false,
+    "generated_date": "2026-01-31",
+    "similarity_to_rom04": 0.044
+  }
+}

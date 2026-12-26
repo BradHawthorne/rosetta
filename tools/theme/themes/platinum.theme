@@ -1,0 +1,17 @@
+# Apple Platinum — the OS 8/9 default look. Mostly the engine defaults.
+
+[theme]
+name = "Apple Platinum"
+id = "platinum"
+inherits = "_base"
+
+[provenance]
+origin  = "derived"
+author  = "Brad Hawthorne"
+source  = "Apple Mac OS 8/9 'Apple Platinum' Appearance (reference)"
+license = ""        # unclaimed: theme data describes a look, not our code — credit is the source
+note    = "Greys/bevels reconstructed from the Platinum reference; not Apple's resources."
+
+[colors.brush]
+titleBarActive = "#BBBBBB"
+mercury        = "#9C9CCB"

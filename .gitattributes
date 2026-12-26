@@ -1,0 +1,57 @@
+# Rosetta v3 -- line-ending and binary policy.
+#
+# WHY THIS FILE EXISTS
+#   core.autocrlf is commonly true on Windows dev machines.  Three classes of
+#   file in this repo are damaged or churned by text normalization:
+#
+#     1. Golden test fixtures (.omf/.lst/.bin) -- byte-exact expected outputs.
+#        Text conversion silently corrupts them and the corruption surfaces as
+#        a mysterious test failure, not as a diff.
+#     2. ORCA E16/M16 interface files -- classic-Mac CR-only line endings.
+#        asmiigs handles CR natively; v2 carried interfaces/.gitattributes
+#        specifically to preserve these byte-for-byte.
+#     3. Owned fact tables (data/*.tsv) -- consumed by byte-deterministic
+#        generators.  Normalization churn destroys the "a regen diff is
+#        reviewable" property those generators are built around.
+
+# ---- default -------------------------------------------------------------
+# Normalize text in the repository to LF; let the working tree follow platform.
+* text=auto eol=lf
+
+# ---- 1. binary fixtures: never touch ------------------------------------
+*.omf   -text
+*.lst   -text
+*.bin   -text
+*.o     -text
+*.sym   -text
+*.a     -text
+*.2mg   -text
+*.po    -text
+*.woz   -text
+*.dsk   -text
+*.rom   -text
+
+# ---- 2. ORCA interface libraries: preserve byte-for-byte ----------------
+# Carried forward from v2's interfaces/.gitattributes.
+interfaces/orca-ainclude/**   -text
+interfaces/owned/orca/**      -text
+sdk/orca/**                   -text
+sdk/system/**                 -text
+
+# ---- 3. owned fact tables: hard LF, no normalization surprises ----------
+data/*.tsv        text eol=lf
+data/*.json       text eol=lf
+
+# ---- source: explicit LF so generated output is stable ------------------
+*.c     text eol=lf
+*.h     text eol=lf
+*.s     text eol=lf
+*.py    text eol=lf
+*.md    text eol=lf
+*.cmake text eol=lf
+CMakeLists.txt text eol=lf
+
+# ---- Windows-native scripts keep CRLF -----------------------------------
+*.ps1   text eol=crlf
+*.bat   text eol=crlf
+*.cmd   text eol=crlf

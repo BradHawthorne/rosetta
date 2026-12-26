@@ -1,0 +1,14 @@
+# orca_pascal_lib.tsv -- Rosetta OWNED FACT TABLE: MPW Pascal unit routines that are library
+# code, not toolbox calls.
+#
+# MPW's SANE unit declares Num2Str and Str2Num beside the SANE tool calls; they are Pascal
+# library routines (built on FX2DEC/Dec2Str and Str2Dec/FDEC2X), so data/sigdb.tsv does not
+# list them.  tools/gen_orca_p.py declares each row in its unit's interface; the owned runtime
+# defines the routine (stdlib/runtime/rt_sane.s), which reaches an MPW link through the owned
+# PLib (scripts/build_mpw_libs.py).  Ledger P-sane-dec.
+#
+# Columns: unit <TAB> declaration <TAB> src <TAB> note
+#   declaration  the Pascal heading with EXTERNAL (the unit has no body for it)
+#   src          USE  as a GS/OS source calls it (named in the note)
+SANE	Procedure Num2Str(f: DecForm; x: Extended; var s: DecStr); EXTERNAL;	USE	GSCalc Num2Str(theFormat, MyReal2, DataString)
+SANE	Function Str2Num(s: DecStr): Extended; EXTERNAL;	USE	GSCalc MyReal2 := Str2Num(DataString)

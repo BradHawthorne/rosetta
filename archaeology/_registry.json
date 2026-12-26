@@ -1,0 +1,2480 @@
+{
+  "disks": {
+    "abm (muse 1980)": [
+      {
+        "category": "games/action",
+        "name": "ABM (Muse 1980)",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/action/abm.dsk",
+        "hash": "0a4acee6ab91195400d94884c471824433f8b6aa9e6b0a7ffba81232eb1c57bf"
+      }
+    ],
+    "aliens (activision 1987)": [
+      {
+        "category": "games/action",
+        "name": "Aliens (Activision 1987)",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/action/aliens/aliens_a.dsk",
+        "hash": "5f9f53dc80eaa1461597cdc0c28387e3f0337ec627b95fb146391dd624e92fee"
+      }
+    ],
+    "mystery house (on-line systems 1980)": [
+      {
+        "category": "games/adventure",
+        "name": "Mystery House (On-Line Systems 1980)",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/adventure/mystery_house.dsk",
+        "hash": "5e94463cf131fd16db831dc360adcb02aaada491e8d8325d2b447051b1ea4771"
+      }
+    ],
+    "genetic drift (broderbund 1981)": [
+      {
+        "category": "games/action",
+        "name": "Genetic Drift (Broderbund 1981)",
+        "version": null,
+        "source_path": "rosetta_v2/misc/Genetic Drift.dsk",
+        "hash": "805f89516ae3725e591d02cc0594f250fbc9ab74461f1e03faeed1649f24e9a2"
+      }
+    ],
+    "2400ad": [
+      {
+        "category": "games/rpg",
+        "name": "2400AD",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/2400ad/2400AD.2mg",
+        "hash": "faf37f92679a7973d5dde5f35df55732019da87942add0a2747ed1da11f66762"
+      }
+    ],
+    "2400ad-game-boot": [
+      {
+        "category": "games/rpg",
+        "name": "2400ad-game-boot",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/2400ad/2400ad-game-boot.dsk",
+        "hash": "b90a7329c986bd4ea938d30733e19a3c70dfcc9ab303dd582b3863ee3c621c6d"
+      }
+    ],
+    "2400ad-player": [
+      {
+        "category": "games/rpg",
+        "name": "2400ad-player",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/2400ad/2400ad-player.dsk",
+        "hash": "6510b301727694188bd69ad6f56d28167fb6424b8b386cc782c6d2ab721dc09f"
+      }
+    ],
+    "akawithdocs2": [
+      {
+        "category": "games/rpg",
+        "name": "AkaWithDocs2",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/akalabeth/AkaWithDocs2.dsk",
+        "hash": "34a446d4464e01a483eb098994c938fd987e91ed3890200e4b9ea5854b2cc805"
+      }
+    ],
+    "akalabeth_original": [
+      {
+        "category": "games/rpg",
+        "name": "Akalabeth_original",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/akalabeth/Akalabeth_original.dsk",
+        "hash": "d3d4f4d86077f9bdb7308597b8d86f5700fabe736a1dbbeab7c69c27eacd8df7"
+      }
+    ],
+    "akawithdocs": [
+      {
+        "category": "games/rpg",
+        "name": "akawithdocs",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/akalabeth/akawithdocs.dsk",
+        "hash": "d6492b1c707c1dbfc8e6d1a6d3c4f0b06a6fcffb6ab058e56d540d6869606087"
+      }
+    ],
+    "aklabeth": [
+      {
+        "category": "games/rpg",
+        "name": "aklabeth",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/akalabeth/aklabeth.dsk",
+        "hash": "6bceec95b80f8878ce0438a7d6dfcc7d6169ece89560f6d13cda743938fda2d3"
+      }
+    ],
+    "age of adventure (clean crack by passport)": [
+      {
+        "category": "games/rpg",
+        "name": "Age of Adventure (Clean Crack by Passport)",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/ali_baba/Age of Adventure (Clean Crack by Passport).DSK",
+        "hash": "e131fda5b1ecdd727226e82da8b1611eb9f3a946d994abfe146f466e6fd8b253"
+      }
+    ],
+    "ali baba and the 40 thieves": [
+      {
+        "category": "games/rpg",
+        "name": "Ali Baba and the 40 Thieves",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/ali_baba/Ali Baba and the 40 Thieves (Clean Crack).dsk",
+        "hash": "e654610d65fc3eec6bd06f6c00dfc61eecca7a6b6b7bffa8580ac5753be164b9"
+      }
+    ],
+    "ali baba and the forty thieves (dr. death crack)": [
+      {
+        "category": "games/rpg",
+        "name": "Ali Baba and the Forty Thieves (Dr. Death crack)",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/ali_baba/Ali Baba and the Forty Thieves (Dr. Death crack).dsk",
+        "hash": "bf15a9a9b5c83fa8219d59463a12f83e1979710b9e323c0b1f76a7d065b0230b"
+      }
+    ],
+    "alibaba": [
+      {
+        "category": "games/rpg",
+        "name": "alibaba",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/ali_baba/alibaba.do",
+        "hash": "52f74dd210c6f103c9e10086ef3c01278f32b6dc5de5031191b2ea0335c89b06"
+      }
+    ],
+    "alterego1a": [
+      {
+        "category": "games/rpg",
+        "name": "alterego1a",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/alt/alterego1a.dsk",
+        "hash": "c93137dcf2beec82e626ffa96d5cc3d421d53cacc31af17882f76de8bbdc2d65"
+      }
+    ],
+    "alterego1b": [
+      {
+        "category": "games/rpg",
+        "name": "alterego1b",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/alt/alterego1b.dsk",
+        "hash": "c7a947b97585c0354b60c588701b2f50ccde86e5c4ecfe6515f0c71d61d81382"
+      }
+    ],
+    "alterego2b": [
+      {
+        "category": "games/rpg",
+        "name": "alterego2b",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/alt/alterego2b.dsk",
+        "hash": "836058e47a01774b935427162d3d1c41542b9842ea81e92e913e0a9646987923"
+      }
+    ],
+    "alterego3a": [
+      {
+        "category": "games/rpg",
+        "name": "alterego3a",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/alt/alterego3a.dsk",
+        "hash": "9255dd4a5013cf8b68a3774e220021c8b2d062bc0b44c9c84b65d5d471c9cfbf"
+      }
+    ],
+    "alterego3b": [
+      {
+        "category": "games/rpg",
+        "name": "alterego3b",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/alt/alterego3b.dsk",
+        "hash": "cabf02346558a787dbecfb9b639811eb3a924091fd3b82f05391598a066743d1"
+      }
+    ],
+    "alteregofemale1a": [
+      {
+        "category": "games/rpg",
+        "name": "alteregofemale1a",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/alt/alteregofemale1a.dsk",
+        "hash": "796850af7b98124b312a6115d525a14bd4b332456773eb15108917705a9f5ca8"
+      }
+    ],
+    "alteregofemale1b": [
+      {
+        "category": "games/rpg",
+        "name": "alteregofemale1b",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/alt/alteregofemale1b.dsk",
+        "hash": "499d44f4951e09e5a42eb8192b0830ca60e18506967e91d7319a98a6aca54d14"
+      }
+    ],
+    "alteregofemale2a": [
+      {
+        "category": "games/rpg",
+        "name": "alteregofemale2a",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/alt/alteregofemale2a.dsk",
+        "hash": "354394851eff00c89beedb5af87ce09d63010b308031e1e1c0ee9a11b51d8d7e"
+      }
+    ],
+    "alteregofemale2b": [
+      {
+        "category": "games/rpg",
+        "name": "alteregofemale2b",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/alt/alteregofemale2b.dsk",
+        "hash": "421dc0701ed80dde0b34881d5d60b30507b6bd77ed01b933cbde693d5b0f2628"
+      }
+    ],
+    "alteregofemale3a": [
+      {
+        "category": "games/rpg",
+        "name": "alteregofemale3a",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/alt/alteregofemale3a.dsk",
+        "hash": "3269f45e68e50994f7241b49489cf401e5f13bcae396048947f438034b3efe51"
+      }
+    ],
+    "alteregofemale3b": [
+      {
+        "category": "games/rpg",
+        "name": "alteregofemale3b",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/alt/alteregofemale3b.dsk",
+        "hash": "473c58b17bd9f35bc8f335e567cd52a6e7ff3db3ac1bb57e1bf6e10846d62633"
+      }
+    ],
+    "altego-1-1a": [
+      {
+        "category": "games/rpg",
+        "name": "altego-1-1a",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/altego-1-1a.dsk",
+        "hash": "b11a096e766556571a9ab52b32de9d040c2693f63d5a72bd933e4b380bc077fd"
+      }
+    ],
+    "altego-1-1b": [
+      {
+        "category": "games/rpg",
+        "name": "altego-1-1b",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/altego-1-1b.dsk",
+        "hash": "f174d4b2b9861f1299ddd830c8ed37acac80ae9834d9852320df0e4d09b0c2f8"
+      }
+    ],
+    "altego-1-2a": [
+      {
+        "category": "games/rpg",
+        "name": "altego-1-2a",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/altego-1-2a.dsk",
+        "hash": "127d482c71d983e1d995e16ad57e732f1bc1737a73909f1e7bbc93c739864eae"
+      }
+    ],
+    "altego-1-2b": [
+      {
+        "category": "games/rpg",
+        "name": "altego-1-2b",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/altego-1-2b.dsk",
+        "hash": "5edc97eba12b63126a7ae8489032158683cce91f29243195276af35e7add34f9"
+      }
+    ],
+    "altego-1-3a": [
+      {
+        "category": "games/rpg",
+        "name": "altego-1-3a",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/altego-1-3a.dsk",
+        "hash": "fab1990768862fc37d3ee88e6ca9a2d224e6b5786d5e5f07b819bc354d2ef0eb"
+      }
+    ],
+    "altego-1-3b": [
+      {
+        "category": "games/rpg",
+        "name": "altego-1-3b",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/altego-1-3b.dsk",
+        "hash": "036aacbcc8599f08500411a755cf61ffc17312e7c276d600aabf2cbfdb931172"
+      }
+    ],
+    "alteregomale2a": [
+      {
+        "category": "games/rpg",
+        "name": "alteregomale2a",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/alteregomale2a.dsk",
+        "hash": "4783210c284099b367fc1dfb2b0278e69a1d478d6d1b4cf438e91e31e10564b0"
+      }
+    ],
+    "alternate_reality_the_city_1": [
+      {
+        "category": "games/rpg",
+        "name": "alternate_reality_the_city_1",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alternate_reality_the_city/alternate_reality_the_city_1.nib",
+        "hash": "1066cbfdd5323773dda409c26c9eac8fae12b8d0fbbcaf915cc2a85a797335b6"
+      }
+    ],
+    "alternate_reality_the_city_2": [
+      {
+        "category": "games/rpg",
+        "name": "alternate_reality_the_city_2",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alternate_reality_the_city/alternate_reality_the_city_2.nib",
+        "hash": "056f3321b3ad1eaaaeae166ff2b6f8d3f780641c64ee5b29a31cef5336aff6cb"
+      }
+    ],
+    "alternate_reality_the_city_char": [
+      {
+        "category": "games/rpg",
+        "name": "alternate_reality_the_city_char",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alternate_reality_the_city/alternate_reality_the_city_char.nib",
+        "hash": "8d08b675c2cf3955e3a37eb8e31f2579ca2e2e41a7256577c03f5f465418a809"
+      }
+    ],
+    "alternate reality - the dungeon - disk 1 - back": [
+      {
+        "category": "games/rpg",
+        "name": "Alternate Reality - The Dungeon - Disk 1 - Back",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alternate_reality_the_dungeon/Alternate Reality - The Dungeon - Disk 1 - Back.dsk",
+        "hash": "b189c9663f25a8c7028959b3269e2e94d0696fff0c0049daf3ef65d4e8f97cbb"
+      }
+    ],
+    "alternate reality - the dungeon - disk 1 - front": [
+      {
+        "category": "games/rpg",
+        "name": "Alternate Reality - The Dungeon - Disk 1 - Front",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alternate_reality_the_dungeon/Alternate Reality - The Dungeon - Disk 1 - Front.dsk",
+        "hash": "16def47d967961329e7484403f905b71e9cfb73bdc9be23afa7193145b858691"
+      }
+    ],
+    "alternate reality - the dungeon - disk 2 - back": [
+      {
+        "category": "games/rpg",
+        "name": "Alternate Reality - The Dungeon - Disk 2 - Back",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alternate_reality_the_dungeon/Alternate Reality - The Dungeon - Disk 2 - Back.dsk",
+        "hash": "6d11463a3aa41d570dff2d58022b8346876b23927a3a529b110410216ffde21b"
+      }
+    ],
+    "alternate reality - the dungeon - disk 2 - front": [
+      {
+        "category": "games/rpg",
+        "name": "Alternate Reality - The Dungeon - Disk 2 - Front",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alternate_reality_the_dungeon/Alternate Reality - The Dungeon - Disk 2 - Front.dsk",
+        "hash": "cb8916d86fc77a66b7522208fffcf7101515ab95b77d97075fd93aac9a9c3a7f"
+      }
+    ],
+    "alternate_reality_1_side1": [
+      {
+        "category": "games/rpg",
+        "name": "alternate_reality_1_side1",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alternate_reality_the_dungeon/alternate_reality_1_side1.nib",
+        "hash": "7a75bb8427246af98ff5947c3274639299e438ecee84d2964c19867bdaaa2b25"
+      }
+    ],
+    "alternate_reality_1_side2": [
+      {
+        "category": "games/rpg",
+        "name": "alternate_reality_1_side2",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alternate_reality_the_dungeon/alternate_reality_1_side2.nib",
+        "hash": "96a9124aaf6b30954d83ea33cd4e887ee18f02423d66749af1452d3a2fdef9e9"
+      }
+    ],
+    "alternate_reality_2_side1": [
+      {
+        "category": "games/rpg",
+        "name": "alternate_reality_2_side1",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alternate_reality_the_dungeon/alternate_reality_2_side1.nib",
+        "hash": "a70999957d8f37dbd3b45391aaf077ccc481e592187c4dda9bd5cde92ea60e00"
+      }
+    ],
+    "alternate_reality_char_disk": [
+      {
+        "category": "games/rpg",
+        "name": "alternate_reality_char_disk",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alternate_reality_the_dungeon/alternate_reality_char_disk.nib",
+        "hash": "e51070235b44d6ac3be2d86b71d76aa794f4bcba47a2070a7b4bbbde7d7a4b51"
+      }
+    ],
+    "ancient legends - 800k version": [
+      {
+        "category": "games/rpg",
+        "name": "Ancient Legends - 800k version",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/ancient_legends/Ancient Legends - 800k version.2mg",
+        "hash": "fe40a7acf2052bd9efc7ccb49c7bec4b333c823f68e0bd0a4f47ba50141252e7"
+      }
+    ],
+    "ancient legends - disk 1": [
+      {
+        "category": "games/rpg",
+        "name": "Ancient Legends - Disk 1",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/ancient_legends/Ancient Legends - Disk 1.dsk",
+        "hash": "087e05856d58be57e5d4ee987d0dc0db98480c28a8c06468cef16b757ab37b49"
+      }
+    ],
+    "ancient legends - disk 2": [
+      {
+        "category": "games/rpg",
+        "name": "Ancient Legends - Disk 2",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/ancient_legends/Ancient Legends - Disk 2.dsk",
+        "hash": "b75784ec9d5dab1a257ec0dae96d96e16db8b3970b4b6884c4ca3a6d8f1ee8a3"
+      }
+    ],
+    "apshai": [
+      {
+        "category": "games/rpg",
+        "name": "APSHAI",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/apshai/APSHAI.DSK",
+        "hash": "4788b0888262002aebb1a3277024eebec2648260ef522101ab46ff13a3088cc7"
+      }
+    ],
+    "dunjonquest - temple of apshai (automated simulations 1979)": [
+      {
+        "category": "games/rpg",
+        "name": "Dunjonquest - Temple of Apshai (Automated Simulations 1979)",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/apshai/Dunjonquest - Temple of Apshai (Automated Simulations 1979).dsk",
+        "hash": "ef124dfec0fec50195352e3a85cbdc102dfaeac0196a6540a70e97e4b0790504"
+      }
+    ],
+    "temple of apshai trilogy": [
+      {
+        "category": "games/rpg",
+        "name": "Temple of Apshai trilogy",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/apshai/Temple of Apshai trilogy.nib",
+        "hash": "dbd13a5239669c816479a13ff52ee51c2a1a09e4b46245c335f24f611bacdb79"
+      }
+    ],
+    "temple of apshai": [
+      {
+        "category": "games/rpg",
+        "name": "Temple of Apshai",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/apshai/Temple of Apshai.nib",
+        "hash": "20ba8f88ba939a22d2d9de93fae6d83d0a47d362bee75820128068cbe25b72d3"
+      }
+    ],
+    "apshai_trilogy": [
+      {
+        "category": "games/rpg",
+        "name": "apshai_trilogy",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/apshai/apshai_trilogy.dsk",
+        "hash": "684feb1c5d8144c61c569e442b2d478bb0f3f426b5b3e65dd259c42f9a0a9afc"
+      }
+    ],
+    "autoduel_char_editor_f": [
+      {
+        "category": "games/rpg",
+        "name": "AUTODUEL_CHAR_EDITOR_f",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/auto_duel/AUTODUEL_CHAR_EDITOR_f.dsk",
+        "hash": "cee65ed4c5661e7c5e0dbdbad9a5e2289027ab917e557cbf070e9c590378e2d1"
+      }
+    ],
+    "autoduel_docs_and_map": [
+      {
+        "category": "games/rpg",
+        "name": "autoduel_docs_and_map",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/auto_duel/autoduel_docs_and_map.dsk",
+        "hash": "f4412dba3704459e5b601659046d6123082491999aa553e4e7552a49454a2d9f"
+      }
+    ],
+    "bards_tale_iii_character": [
+      {
+        "category": "games/rpg",
+        "name": "bards_tale_iii_character",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/bards_tale/bards_tale_III/bards_tale_iii_character.dsk",
+        "hash": "f054d4cc54d2ca5eb3e2f2550d6c9f61722458c5a8af6ecb6fbd07b8775901d6"
+      }
+    ],
+    "bards_tale_iii_dungeon_s1": [
+      {
+        "category": "games/rpg",
+        "name": "bards_tale_iii_dungeon_s1",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/bards_tale/bards_tale_III/bards_tale_iii_dungeon_s1.dsk",
+        "hash": "e7b7ab7e838818c2db17a6dabbad6d9f0b3193bda5db555f20c1ef890718d1ec"
+      }
+    ],
+    "bards_tale_iii_dungeon_s2.": [
+      {
+        "category": "games/rpg",
+        "name": "bards_tale_iii_dungeon_s2.",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/bards_tale/bards_tale_III/bards_tale_iii_dungeon_s2..dsk",
+        "hash": "d0fbecba0f4c855b94d7dc1cf0e599c7b1d54068439b07c1832c744c547f80df"
+      }
+    ],
+    "wizardry iii - legacy of llylgamyn - boot disk (san inc crack)": [
+      {
+        "category": "games/rpg",
+        "name": "Wizardry III - Legacy of Llylgamyn - boot disk (san inc crack)",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_san_inc/images/games/rpg/wizardry/wizardry_III/Wizardry III - Legacy of Llylgamyn - boot disk (san inc crack).dsk",
+        "hash": "c7376b2df6edf441b174aed59ac1bdbe12d43891847c4cf8496883813c1ea21f"
+      }
+    ],
+    "kofm_bardstaleiisolve": [
+      {
+        "category": "games/rpg",
+        "name": "kofm_bardstaleiisolve",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/bards_tale/bards_tale_I/kofm_bardstaleiisolve.2mg",
+        "hash": "78e1f686a9ceccefbc93a110f246ca346400100d8975bb7098e0817a5aa2ba77"
+      }
+    ],
+    "star_wars_adventure": [
+      {
+        "category": "games/rpg",
+        "name": "STAR_WARS_ADVENTURE",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/misc/STAR_WARS_ADVENTURE.do",
+        "hash": "22ee166a07fcadc7435582a9c31e0cb1f0de29b409be3ddb7c73438e7eb77ef9"
+      }
+    ],
+    "silven.castle": [
+      {
+        "category": "games/rpg",
+        "name": "silven.castle",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/silvern_castle/silven.castle.hdv",
+        "hash": "ccc40643dd50bfd4441a8a90d748cc40774d5de7fdc331dc7ae26d7080062702"
+      }
+    ],
+    "bt3_character": [
+      {
+        "category": "games/rpg",
+        "name": "bt3_character",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/bards_tale/bards_tale_III/bt3_character.dsk",
+        "hash": "b35b284daf4e32b478490297e9913807fc0b0d3dfb108d457b757bf75b8d3c1e"
+      }
+    ],
+    "bt3_dungeon_a": [
+      {
+        "category": "games/rpg",
+        "name": "bt3_dungeon_a",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/bards_tale/bards_tale_III/bt3_dungeon_a.dsk",
+        "hash": "c61410e1595b536ed7152e8a6e207cbecd392c1a604088825f88250837ca1e4a"
+      }
+    ],
+    "bt3_dungeon_b": [
+      {
+        "category": "games/rpg",
+        "name": "bt3_dungeon_b",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/bards_tale/bards_tale_III/bt3_dungeon_b.dsk",
+        "hash": "43cb8b2f1e793657bbfc499c633171ba9b74b5be01603eba98536d471cd4cdc3"
+      }
+    ],
+    "bards_tale_ii_dox": [
+      {
+        "category": "games/rpg",
+        "name": "BARDS_TALE_II_DOX",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/bards_tale/bards_tale_II/BARDS_TALE_II_DOX.dsk",
+        "hash": "62de1ffd58519c10e839cda08b70b2e46fd2292d5ef23f8562e5faee6da810a2"
+      }
+    ],
+    "the bard's tale ii the destiny knight boot disk": [
+      {
+        "category": "games/rpg",
+        "name": "The Bard's Tale II The Destiny Knight boot disk",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/bards_tale/bards_tale_II/The Bard's Tale II The Destiny Knight boot disk.nib",
+        "hash": "cbe43fb02a3b04a6639109e58654de47e2708222e2fcf02618eba9e55ea2b6af"
+      }
+    ],
+    "the bard's tale ii the destiny knight character disk": [
+      {
+        "category": "games/rpg",
+        "name": "The Bard's Tale II The Destiny Knight character disk",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/bards_tale/bards_tale_II/The Bard's Tale II The Destiny Knight character disk.nib",
+        "hash": "a07758a3eb0e5d8540c5c3d4a9825d2ce1db1753ce0edc067c8464d366e66b9c"
+      }
+    ],
+    "demon's winter - disk 1,": [
+      {
+        "category": "games/rpg",
+        "name": "Demon's Winter - Disk 1,",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/demons_winter/Demon's Winter - Disk 1, Side A.woz",
+        "hash": "150d598f0602b12703aa451afd4b1c22cf566b8f95701aeef66dca88211b1d40"
+      }
+    ],
+    "apple fortran fort1": [
+      {
+        "category": "unknown",
+        "name": "Apple Fortran FORT1",
+        "version": null,
+        "source_path": "apple2_mirror/Apple II Diskware/Pascal/Apple Fortran FORT1.do",
+        "hash": "69b3416bdcc32616b5f856dea23f48e8003000815a83c16405189c6b985fa436"
+      }
+    ],
+    "apple presents dot matrix printer - 680-0190-a": [
+      {
+        "category": "unknown",
+        "name": "Apple Presents Dot Matrix Printer - 680-0190-A",
+        "version": null,
+        "source_path": "apple2_mirror/Apple II Diskware/DOS/Apple Presents Dot Matrix Printer - 680-0190-A.dsk",
+        "hash": "660f90023908b08c2ca749f2f9c5aa8661ec0ae6f46b9a46fd329be4eb2471f7"
+      }
+    ],
+    "parallax soundace v2.2": [
+      {
+        "category": "unknown",
+        "name": "Parallax SoundAce v2.2",
+        "version": null,
+        "source_path": "apple2_mirror/Apple II Documentation Project/Interface Cards/Apple IIGS/Parallax SoundAce/Disk Images/Parallax SoundAce v2.2.2mg",
+        "hash": "62b57e3898ed02f3113db770ceeb543dd257a2aecafa745219ec070d492a89d5"
+      }
+    ],
+    "lego technic tc logo": [
+      {
+        "category": "unknown",
+        "name": "Lego Technic TC Logo",
+        "version": null,
+        "source_path": "apple2_mirror/Apple II Documentation Project/Interface Cards/Digitizers/LEGO Technic 9767/Disk Images/Lego Technic TC Logo.do",
+        "hash": "e783099e6cdf7020980a832a1788b835547d18b2ee5a68b3c2d755323148a8dd"
+      }
+    ],
+    "wizardry iii - legacy of llylgamyn - master scenario disk (san inc crack)": [
+      {
+        "category": "games/rpg",
+        "name": "Wizardry III - Legacy of Llylgamyn - master scenario disk (san inc crack)",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_san_inc/images/games/rpg/wizardry/wizardry_III/Wizardry III - Legacy of Llylgamyn - master scenario disk (san inc crack).dsk",
+        "hash": "174d78b94cae48f783271f2cc55cc4ba7dda13b08bc871f75ea61dfeb50ed57d"
+      }
+    ],
+    "apple iie card 1.0": [
+      {
+        "category": "unknown",
+        "name": "Apple IIe Card 1.0",
+        "version": null,
+        "source_path": "apple2_mirror/Apple II Documentation Project/Computers/Apple II/Apple IIe Card/Disk Images/Apple IIe Card 1.0.img",
+        "hash": "c26c99e782f0f63d773edc48b20375614b42dca715e6c0fbce42ba2905dcc4d3"
+      }
+    ],
+    "alf_amii_13-3-7a_dos32": [
+      {
+        "category": "unknown",
+        "name": "alf_amii_13-3-7a_dos32",
+        "version": null,
+        "source_path": "apple2_mirror/Apple II Documentation Project/Interface Cards/Audio/ALF Apple Music II/Disk Images/alf_amii_13-3-7a_dos32.nib",
+        "hash": "0e4b20f5d5338715b974d1ff7396da8e35a4b71941b457d5a79f610febc917d4"
+      }
+    ],
+    "rocket chip utility disk 1": [
+      {
+        "category": "utility/misc",
+        "name": "Rocket Chip Utility Disk 1",
+        "version": null,
+        "source_path": "apple2_mirror/Apple II Documentation Project/Chips/Bits & Pieces Rocket Chip/Disk Images/Rocket Chip Utility Disk 1.po",
+        "hash": "1772329c6c709264ff6520424c57b7b8c52228f097b82f1d4207002ee3426cef"
+      }
+    ],
+    "crowther and woods adventure - disk 1,": [
+      {
+        "category": "unknown",
+        "name": "Crowther and Woods Adventure - Disk 1,",
+        "version": null,
+        "source_path": "apple2_mirror/Apple II Documentation Project/Interface Cards/Audio/Sweet Microsystems Mockingboard/Disk Images/Crowther and Woods Adventure - Disk 1, Side A.woz",
+        "hash": "bd584e9c6ffb7787d272181a86358fa0dd49da0e08330341df94070d6a0b986d"
+      }
+    ],
+    "locksmith 5.0 rev c": [
+      {
+        "category": "utility/disk",
+        "name": "Locksmith 5.0 rev C",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_4am/images/disk_utils/locksmith/Locksmith 5.0 rev C (4am crack).dsk",
+        "hash": "75fdc31a0eb5d1667e3c2fb8645ed948186761baf7af83d814066655ba58f530"
+      }
+    ],
+    "alge-blaster 800k": [
+      {
+        "category": "education/general",
+        "name": "Alge-Blaster 800K",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_4am/images/educational/Alge-Blaster 800K (4am crack).2mg",
+        "hash": "6d557cb3dbb04394a002e5a1c67d306ea9b39b8e097aaff882aef5eb8e4b59cb"
+      }
+    ],
+    "a treasure hunt of facts (4am crack) disk 1 - addition and subtraction": [
+      {
+        "category": "education/general",
+        "name": "A Treasure Hunt of Facts (4am crack) disk 1 - addition and subtraction",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_4am/images/educational/A Treasure Hunt of Facts (4am crack) disk 1 - addition and subtraction.dsk",
+        "hash": "5195d3e9e8d8d69946adc0e6a282203a2fcc73f187402d1c160f0e1a7ba45a80"
+      }
+    ],
+    "air traffic controller (4am crack) work disk": [
+      {
+        "category": "games/action",
+        "name": "Air Traffic Controller (4am crack) work disk",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_4am/images/games/action/Air Traffic Controller (4am crack) work disk.dsk",
+        "hash": "f06213cbc6c95093c01f5aac2c8327afec23ab60fa971f5c69c620e7ec8a4121"
+      }
+    ],
+    "mr. do": [
+      {
+        "category": "games/action",
+        "name": "Mr. Do",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_4am/images/games/action/mr_do/Mr. Do (4am crack).nib",
+        "hash": "514bd603596e6c755c5725cb5652949bb7ad4a47f2fd2ac454162fb7b534370b"
+      }
+    ],
+    "james bond 007 in a view to a kill (4am crack) work disk": [
+      {
+        "category": "games/adventure",
+        "name": "James Bond 007 in A View To A Kill (4am crack) work disk",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_4am/images/games/adventure/James Bond 007 in A View To A Kill (4am crack) work disk.dsk",
+        "hash": "0a58d75f3b8196932a00a901cebc2f48ebbb2929e853711b4c8efa6ceaf854e2"
+      }
+    ],
+    "bridge 4.0 (4am crack) work disk": [
+      {
+        "category": "games/board",
+        "name": "Bridge 4.0 (4am crack) work disk",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_4am/images/games/board/Bridge 4.0 (4am crack) work disk.dsk",
+        "hash": "722e6fd45c1895bf1cbf2da0cfffead8920cdf2ee9cd6e3485378e11437749f0"
+      }
+    ],
+    "a view to a kill (4am and san inc pack)": [
+      {
+        "category": "games/action",
+        "name": "A View to a Kill (4am and san inc pack)",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_4am/images/games/collections/4am_prodos/A View to a Kill (4am and san inc pack).po",
+        "hash": "31843f50e3cfb384d25d5e90c25de29126ebcc2f2e23afb1f181044633af17a4"
+      }
+    ],
+    "flip out (4am crack) work disk": [
+      {
+        "category": "games/puzzle",
+        "name": "Flip Out (4am crack) work disk",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_4am/images/games/misc/Flip Out (4am crack) work disk.dsk",
+        "hash": "d23f916d8018be30110caed3e2ec14dfbb8e14523758bc57f604cab924e5eae1"
+      }
+    ],
+    "flip out": [
+      {
+        "category": "games/puzzle",
+        "name": "Flip Out",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_4am/images/games/misc/Flip Out (4am crack).nib",
+        "hash": "e36c07ed9f84bb2943199828d9f1b05bde6dbdab02a6cb77f529009ed5cad859"
+      }
+    ],
+    "hi-res computer golf (4am crack) work disk": [
+      {
+        "category": "games/sports",
+        "name": "Hi-Res Computer Golf (4am crack) work disk",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_4am/images/games/sports/Hi-Res Computer Golf (4am crack) work disk.dsk",
+        "hash": "397ebc9a91c3969e9853fb115a3259d3e7493d10d4a7ace860581d990418c1c9"
+      }
+    ],
+    "conquering worlds": [
+      {
+        "category": "games/strategy",
+        "name": "Conquering Worlds",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_4am/images/games/strategy/Conquering Worlds (4am crack).dsk",
+        "hash": "5434dfa53e6c1d390f557ad55d3b2c81a50ab16d165e54a64d1789e73e3927d0"
+      }
+    ],
+    "word attack plus french 800k 1.3": [
+      {
+        "category": "unknown",
+        "name": "Word Attack Plus French 800K 1.3",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_4am/images/non-english/french/misc/Word Attack Plus French 800K 1.3 (4am crack).2mg",
+        "hash": "84211b16551a70104fbdcd538e95fc3846080f126cca56efe4513b3372407f60"
+      }
+    ],
+    "word attack german (4am crack) disk 1": [
+      {
+        "category": "unknown",
+        "name": "Word Attack German (4am crack) disk 1",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_4am/images/non-english/german/Word Attack German (4am crack) disk 1.dsk",
+        "hash": "96fbcc439ad81165bc783870e64f9b5aef5711593ef89a66a600984589eeeea6"
+      }
+    ],
+    "your personal net worth (4am crack) work disk": [
+      {
+        "category": "productivity/business",
+        "name": "Your Personal Net Worth (4am crack) work disk",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_4am/images/productivity/finance/Your Personal Net Worth (4am crack) work disk.dsk",
+        "hash": "1d078401b44551381e45484344010e48995d88374d1b8cd7b13536e7794a3c62"
+      }
+    ],
+    "alice in logoland (4am crack) work disk": [
+      {
+        "category": "development/languages",
+        "name": "Alice in LogoLand (4am crack) work disk",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_4am/images/programming/logo/krells/Alice in LogoLand (4am crack) work disk.dsk",
+        "hash": "9765288900b8ed12e8e8e3268aa18dc7d5f2c4d2ec80c8663f3d3a675cb61d78"
+      }
+    ],
+    "donkey kong (4am crack) ijkl": [
+      {
+        "category": "unknown",
+        "name": "Donkey Kong (4am crack) IJKL",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_4am/unsorted/Donkey Kong (4am crack) IJKL.dsk",
+        "hash": "d065e9acd61d4ba46392e32cb77569a8175e5ab4433d29fcefc4e3c66e274fc3"
+      }
+    ],
+    "1-2-3 sequence me (hdd compatible)(4am pack)": [
+      {
+        "category": "unknown",
+        "name": "1-2-3 Sequence Me (HDD compatible)(4am pack)",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_4am/unsorted/1-2-3 Sequence Me (HDD compatible)(4am pack).po",
+        "hash": "995e5c467e987277342d1ed0642383fcc5f74b1463f48405935a72bab2b22399"
+      }
+    ],
+    "lifesaver 17k file dos (san inc pack)": [
+      {
+        "category": "utility/disk",
+        "name": "lifesaver 17k file DOS (san inc pack)",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_san_inc/images/disk_utils/lifesaver 17k file DOS (san inc pack).dsk",
+        "hash": "f4523229e19e6d53c8fd0111822e1cea1c389e6f2918894fe2311bb596debc55"
+      }
+    ],
+    "bird's eye view (hartley courseware) (san inc crack)": [
+      {
+        "category": "education/general",
+        "name": "Bird's Eye View (Hartley Courseware) (san inc crack)",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_san_inc/images/educational/Bird's Eye View (Hartley Courseware) (san inc crack).DSK",
+        "hash": "74455b53d03129de8fdad253ec8856da3ab87187956c35d84b55e7bcd26f9f98"
+      }
+    ],
+    "dangerous dave returns 6502 (san inc pack)": [
+      {
+        "category": "games/action",
+        "name": "Dangerous Dave Returns 6502 (san inc pack)",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_san_inc/images/games/action/Dangerous Dave Returns 6502 (san inc pack).dsk",
+        "hash": "8c6acce894ee06b06ee568276ffd466eef4d9dc46593764af9e9312eaee399ff"
+      }
+    ],
+    "brimstone disk 1 (san inc crack)": [
+      {
+        "category": "games/adventure",
+        "name": "Brimstone disk 1 (san inc crack)",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_san_inc/images/games/adventure/Brimstone disk 1 (san inc crack).dsk",
+        "hash": "0b5324b678d9866a01bc1b1d2aa050e8279134c4a11e43d71453e8fb61527cd1"
+      }
+    ],
+    "silvern_castle_v2.1": [
+      {
+        "category": "games/rpg",
+        "name": "silvern_castle_v2.1",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/silvern_castle/silvern_castle_v2.1.hdv",
+        "hash": "dd62357613bee6399ca875f64af9cf758109e8b0976c783b7959e618a65f5470"
+      }
+    ],
+    "amnesia disk 1a (san inc crack)": [
+      {
+        "category": "games/action",
+        "name": "Amnesia disk 1A (san inc crack)",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_san_inc/images/games/collections/san_inc_dos/Amnesia disk 1A (san inc crack).dsk",
+        "hash": "31f3fe2ab5309fc02b2b26a812394a9c42586a2f8c0fd81b72432b1fdc8741d4"
+      }
+    ],
+    "4th & inches gs prodos (san inc pack)": [
+      {
+        "category": "games/action",
+        "name": "4th & inches GS PRODOS (san inc pack)",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_san_inc/images/games/collections/san_inc_gs/4th & inches GS PRODOS (san inc pack).po",
+        "hash": "a05a0d687c04fe9528d117c086562827e11514eacd0d595458193e323fa97f77"
+      }
+    ],
+    "the arcade machine side a (san inc crack)": [
+      {
+        "category": "games/puzzle",
+        "name": "The Arcade Machine side A (san inc crack)",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_san_inc/images/games/misc/arcade_machine/The Arcade Machine side A (san inc crack).dsk",
+        "hash": "22980bce0745decf6e2886a0a702667924504021f67caf4eeeb2dc46f9327120"
+      }
+    ],
+    "strike fleet a (san inc crack)": [
+      {
+        "category": "games/simulation",
+        "name": "Strike Fleet A (san inc crack)",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_san_inc/images/games/simulation/Strike Fleet A (san inc crack).dsk",
+        "hash": "4f3b7161fc2648f6ef062715158e8a4dbe2d87fc560b961eca3b8313c289ba97"
+      }
+    ],
+    "bank street writer iii 20-column version (san inc crack)": [
+      {
+        "category": "productivity/word_proc",
+        "name": "Bank Street Writer III 20-column version (san inc crack)",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_san_inc/images/productivity/word_processing/bank_street_writer/Bank Street Writer III 20-column version (san inc crack).dsk",
+        "hash": "fcc20c743c0916a6b156da1f4508a6d09ca995a371bdec3e086051dc45cde640"
+      }
+    ],
+    "apple logo 28k+11k file (san inc pack)": [
+      {
+        "category": "development/languages",
+        "name": "apple logo 28k+11k file (san inc pack)",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_san_inc/images/programming/logo/apple logo 28k+11k file (san inc pack).dsk",
+        "hash": "b6d0b20c3cf00d2c573fd057ff5853c53d1110e2eac819d7acd594b3f1079711"
+      }
+    ],
+    "prince of persia one-sided (san inc crack)": [
+      {
+        "category": "unknown",
+        "name": "prince of persia one-sided (san inc crack)",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_san_inc/unsorted/prince of persia one-sided (san inc crack).do",
+        "hash": "1449d6912fbb7954028842321d797c10bfc67bc8a03b2a265b13d773fbf9102a"
+      }
+    ],
+    "aeronauts 17k file prodos (san inc pack)": [
+      {
+        "category": "unknown",
+        "name": "aeronauts 17k file PRODOS (san inc pack)",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_san_inc/unsorted/aeronauts 17k file PRODOS (san inc pack).dsk",
+        "hash": "af1e2298473bbdc97b8e7226a44a3dcba18aeaad6eae7dadbb035ae304ebe282"
+      }
+    ],
+    "chuck yeager's advanced flight trainer prodos (san inc crack)": [
+      {
+        "category": "unknown",
+        "name": "Chuck Yeager's Advanced Flight Trainer PRODOS (san inc crack)",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_san_inc/unsorted/Chuck Yeager's Advanced Flight Trainer PRODOS (san inc crack).po",
+        "hash": "120b882c568c311e9f20011e3b77e6ca6147c9085804d926e607d80d495faacd"
+      }
+    ],
+    "dankforest": [
+      {
+        "category": "games/action",
+        "name": "DANKFOREST",
+        "version": null,
+        "source_path": "apple2_mirror/apple.cabi.net/Games/8bit/DANKFOREST.DSK",
+        "hash": "a43eece8b5ec34cfb2a049fc8bc303332eb686a98df6bb57c8b3f2dfba911c94"
+      }
+    ],
+    "wiz4codes": [
+      {
+        "category": "games/action",
+        "name": "WIZ4CODES",
+        "version": null,
+        "source_path": "apple2_mirror/apple.cabi.net/Games/A2GameCracks/Wiz4Codes/WIZ4CODES.DSK",
+        "hash": "07c0f4b1a995d562e763826e9608a278ee1c6016ed18eca2bbc3978db1fed37e"
+      }
+    ],
+    "disk": [
+      {
+        "category": "games/action",
+        "name": "DISK",
+        "version": null,
+        "source_path": "apple2_mirror/apple.cabi.net/Games/zany golf/DISK.DSK",
+        "hash": "9176af7523335d715801d0258c9d02c145eae30d45343c12b92113e446d847e2"
+      }
+    ],
+    "sxgsdemo4": [
+      {
+        "category": "demo",
+        "name": "SXGSDEMO4",
+        "version": null,
+        "source_path": "apple2_mirror/apple.cabi.net/Demos/SXGSDEMO4.DSK",
+        "hash": "3e34f94082579a9aa6707c75537a28f5182749af0751864f4268550953821b8d"
+      }
+    ],
+    "cpsmultifunctiondos": [
+      {
+        "category": "unknown",
+        "name": "CPSMultifunctionDOS",
+        "version": null,
+        "source_path": "apple2_mirror/apple.cabi.net/Z80.CPM/CPSMultifunctionDOS.img",
+        "hash": "7e6d862a6c0932b9117daccbe5b041cedba0fc901b6a7f77642b7ac3f295bb3b"
+      }
+    ],
+    "hc-1-2": [
+      {
+        "category": "unknown",
+        "name": "HC-1-2",
+        "version": null,
+        "source_path": "apple2_mirror/computist-project.net/Hardcore Computist/Disks/HC-1-2.DSK",
+        "hash": "6a0cdacdbaf045b56bbadbfcb3bb6671e811870b13bd5dd478389bf4936810d9"
+      }
+    ],
+    "apple 1 age difference by matteo trevisan.dsk": [
+      {
+        "category": "apple1",
+        "name": "APPLE 1 AGE DIFFERENCE BY MATTEO TREVISAN.dsk",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/apple1/APPLE 1 AGE DIFFERENCE BY MATTEO TREVISAN.dsk.dsk",
+        "hash": "6c10472278b3a028b0dc881faa0070377b57fa6596ea5eb8f4453a2ca60f030c"
+      }
+    ],
+    "hacker ii": [
+      {
+        "category": "games/rpg",
+        "name": "Hacker II",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_4am/images/games/rpg/hacker/Hacker II (4am crack).dsk",
+        "hash": "7cc63c43065fd3ee78300d3c393b81974b2f56b2d335e88da879a6a9edd38033"
+      },
+      {
+        "category": "games/rpg",
+        "name": "Hacker II",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_4am/images/games/rpg/hacker/Hacker II (4am crack).dsk",
+        "hash": "7cc63c43065fd3ee78300d3c393b81974b2f56b2d335e88da879a6a9edd38033"
+      },
+      {
+        "category": "games/rpg",
+        "name": "Hacker II",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_4am/images/games/rpg/hacker/Hacker II (4am crack).dsk",
+        "hash": "7cc63c43065fd3ee78300d3c393b81974b2f56b2d335e88da879a6a9edd38033"
+      }
+    ],
+    "wizardry ii - knight of diamonds - boot disk (san inc crack)": [
+      {
+        "category": "games/rpg",
+        "name": "Wizardry II - Knight of Diamonds - boot disk (san inc crack)",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_san_inc/images/games/rpg/wizardry/wizardry_II/Wizardry II - Knight of Diamonds - boot disk (san inc crack).dsk",
+        "hash": "94e0ac72ec1888a85b3e8e5f27cdf559fbc1d42e97d848b8783969b82abef96b"
+      }
+    ],
+    "u5boot": [
+      {
+        "category": "games/rpg",
+        "name": "u5boot",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/ultima/ultima_V/u5boot.do",
+        "hash": "eb8bfb9df2aae4a830795f1e0485dd93b964bc7eb9aa2c7e7c203a35569588ca"
+      },
+      {
+        "category": "games/rpg",
+        "name": "u5boot",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/ultima/ultima_V/u5boot.do",
+        "hash": "eb8bfb9df2aae4a830795f1e0485dd93b964bc7eb9aa2c7e7c203a35569588ca"
+      },
+      {
+        "category": "games/rpg",
+        "name": "u5boot",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/ultima/ultima_V/u5boot.do",
+        "hash": "eb8bfb9df2aae4a830795f1e0485dd93b964bc7eb9aa2c7e7c203a35569588ca"
+      }
+    ],
+    "u3p_dsk1": [
+      {
+        "category": "games/rpg",
+        "name": "u3p_dsk1",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/ultima/ultima_III_prodos/u3p_dsk1.po",
+        "hash": "b63ff5a4eafddbbdf93286cf779f94032869580bd7c1dcb2468699707b1fca0b"
+      },
+      {
+        "category": "games/rpg",
+        "name": "u3p_dsk1",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/ultima/ultima_III_prodos/u3p_dsk1.po",
+        "hash": "b63ff5a4eafddbbdf93286cf779f94032869580bd7c1dcb2468699707b1fca0b"
+      },
+      {
+        "category": "games/rpg",
+        "name": "u3p_dsk1",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/ultima/ultima_III_prodos/u3p_dsk1.po",
+        "hash": "b63ff5a4eafddbbdf93286cf779f94032869580bd7c1dcb2468699707b1fca0b"
+      }
+    ],
+    "demon's winter - disk 2,": [
+      {
+        "category": "games/rpg",
+        "name": "Demon's Winter - Disk 2,",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/demons_winter/Demon's Winter - Disk 2, Side A.woz",
+        "hash": "1a2c17c3aa429357b3f03004f54f5115b93c97b5ddaf40374a26cb73348a1f57"
+      }
+    ],
+    "applesoft sampler - 680-0179-a": [
+      {
+        "category": "unknown",
+        "name": "Applesoft Sampler - 680-0179-A",
+        "version": null,
+        "source_path": "apple2_mirror/Apple II Diskware/DOS/Applesoft Sampler - 680-0179-A.dsk",
+        "hash": "2ab66161b7504015b47050ccc1e5500a864b8428d8499683af78ca3b9aa64dd5"
+      }
+    ],
+    "floating point engine tools": [
+      {
+        "category": "unknown",
+        "name": "Floating Point Engine Tools",
+        "version": null,
+        "source_path": "apple2_mirror/Apple II Documentation Project/Interface Cards/CPU/Innovative Floating Point Engine/Disk Images/Floating Point Engine Tools.2mg",
+        "hash": "ea2c6d209bb68bb7f356edbaf2e8e0c7d05065b6f4a8a4c723f9f1d916b5205d"
+      }
+    ],
+    "a800 cpm laing": [
+      {
+        "category": "unknown",
+        "name": "A800 CPM Laing",
+        "version": null,
+        "source_path": "apple2_mirror/Apple II Documentation Project/Interface Cards/Disk Drive Controllers/Vista A800 Disk Controller/Disk Images/A800 CPM Laing.do",
+        "hash": "60cac29a1c2cab579c273e427669a3c880663b1720510a7a3be6d7f22c2b707f"
+      }
+    ],
+    "beneath apple dos": [
+      {
+        "category": "unknown",
+        "name": "Beneath Apple DOS",
+        "version": null,
+        "source_path": "apple2_mirror/Apple II Documentation Project/Books/Beneath Apple DOS.dsk",
+        "hash": "983110550b586659dd69e372e15a84863f28192daa9eea4e6b737760971fca2f"
+      },
+      {
+        "category": "documentation/books",
+        "name": "Beneath Apple DOS",
+        "version": null,
+        "source_path": "apple2_mirror/Apple II Documentation Project/Books/Beneath Apple DOS.dsk",
+        "hash": "983110550b586659dd69e372e15a84863f28192daa9eea4e6b737760971fca2f"
+      }
+    ],
+    "apple iie card 2.2.1": [
+      {
+        "category": "unknown",
+        "name": "Apple IIe Card 2.2.1",
+        "version": null,
+        "source_path": "apple2_mirror/Apple II Documentation Project/Computers/Apple II/Apple IIe Card/Disk Images/Apple IIe Card 2.2.1.img",
+        "hash": "2186e09b0c57a9fe92f10dee64d665a465401d3a30da98cbeea7d5e633580dff"
+      }
+    ],
+    "alf_amii_applesoft_13-3-8a_dos32": [
+      {
+        "category": "unknown",
+        "name": "alf_amii_applesoft_13-3-8a_dos32",
+        "version": null,
+        "source_path": "apple2_mirror/Apple II Documentation Project/Interface Cards/Audio/ALF Apple Music II/Disk Images/alf_amii_applesoft_13-3-8a_dos32.nib",
+        "hash": "81e9d4264c3da8784f4210cf2989d27345aa8d364c19736eeacc94d9cb78e797"
+      }
+    ],
+    "rocket chip utility disk 2": [
+      {
+        "category": "utility/misc",
+        "name": "Rocket Chip Utility Disk 2",
+        "version": null,
+        "source_path": "apple2_mirror/Apple II Documentation Project/Chips/Bits & Pieces Rocket Chip/Disk Images/Rocket Chip Utility Disk 2.po",
+        "hash": "4964c0a9761024496d84819404c079cbe7d2015378e5343778b17de559f46809"
+      }
+    ],
+    "mockingboard sound and speech development tools with demonstrations - disk 1,": [
+      {
+        "category": "unknown",
+        "name": "Mockingboard Sound and Speech Development Tools with Demonstrations - Disk 1,",
+        "version": null,
+        "source_path": "apple2_mirror/Apple II Documentation Project/Interface Cards/Audio/Sweet Microsystems Mockingboard/Disk Images/Mockingboard Sound and Speech Development Tools with Demonstrations - Disk 1, Side A.woz",
+        "hash": "96f37b397f044026fa92c5ad68e8631759e96762f7e047c0db551f3cf579a967"
+      }
+    ],
+    "alge-blaster plus 800k": [
+      {
+        "category": "education/general",
+        "name": "Alge-Blaster Plus 800K",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_4am/images/educational/Alge-Blaster Plus 800K (4am crack).2mg",
+        "hash": "a959c4e04abdcb477ad28cf4b60ed320f49478e51486889a0ea8301e76608c14"
+      }
+    ],
+    "a treasure hunt of facts (4am crack) disk 2 - multiplication and division": [
+      {
+        "category": "education/general",
+        "name": "A Treasure Hunt of Facts (4am crack) disk 2 - multiplication and division",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_4am/images/educational/A Treasure Hunt of Facts (4am crack) disk 2 - multiplication and division.dsk",
+        "hash": "8eeeb24f2719d2533bdc6f2d92820833ccc4a7fd4e9d15b66cade824b83394e2"
+      }
+    ],
+    "air traffic controller": [
+      {
+        "category": "games/action",
+        "name": "Air Traffic Controller",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_4am/images/games/action/Air Traffic Controller (4am crack).dsk",
+        "hash": "83c6928a709016db6a3d963d7066566c7adbb0e548d86d8c809615f9a51c83f5"
+      }
+    ],
+    "james bond 007 in a view to a kill": [
+      {
+        "category": "games/adventure",
+        "name": "James Bond 007 in A View To A Kill",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_4am/images/games/adventure/James Bond 007 in A View To A Kill (4am crack).dsk",
+        "hash": "46541c22734c269950dcd941936ce0043614a1985a459d8e4ee3fee991477ce1"
+      }
+    ],
+    "bridge 4.0": [
+      {
+        "category": "games/board",
+        "name": "Bridge 4.0",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_4am/images/games/board/Bridge 4.0 (4am crack).dsk",
+        "hash": "2888952f4f60a52dff13e2d0e77c5603b7764fa252a4c26807a8577f18ac2fdd"
+      }
+    ],
+    "akalebeth+": [
+      {
+        "category": "games/rpg",
+        "name": "akalebeth+",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/akalabeth/akalebeth+.dsk",
+        "hash": "a94ee163b0754d87f56cdb4e429b67dc799ccbb22833c4016902d071b2cb7081"
+      }
+    ],
+    "bard's tale iii (san inc crack)": [
+      {
+        "category": "games/action",
+        "name": "Bard's Tale III (san inc crack)",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_san_inc/images/games/collections/san_inc_dos/Bard's Tale III (san inc crack).2mg",
+        "hash": "84a70d6506fad127a586bb89f96845152dfe05c59c9c0d452f1bf81b4ae0a7f8"
+      },
+      {
+        "category": "games/rpg",
+        "name": "Bard's Tale III (san inc crack)",
+        "version": null,
+        "source_path": "apple2_mirror/Collection_san_inc/images/games/collections/san_inc_dos/Bard's Tale III (san inc crack).2mg",
+        "hash": "84a70d6506fad127a586bb89f96845152dfe05c59c9c0d452f1bf81b4ae0a7f8"
+      }
+    ],
+    "bard's tale i - disk 1": [
+      {
+        "category": "games/rpg",
+        "name": "Bard's Tale I - Disk 1",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/bards_tale/bards_tale_I/The Bard's Tale disk 1.dsk",
+        "hash": "901b634f08893c8661dec6a271824e7807ae4cb5fbb8137f3e4912e77f18abf7"
+      }
+    ],
+    "ultima iv - side a boot": [
+      {
+        "category": "games/rpg",
+        "name": "Ultima IV - Side A Boot",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/ultima/ultima_IV/Ultima IV - Side A BOOT (Cracked by Overbyte).dsk",
+        "hash": "8eb45c6f1b3d84cf73895551fd6bf1df41b1420e57b83d95d6d0bc6f7368c095"
+      }
+    ],
+    "ultima v - side 1": [
+      {
+        "category": "games/rpg",
+        "name": "Ultima V - Side 1",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/misc/3d0g_knight_collection/412a - Ultima V - Side 1.dsk",
+        "hash": "4cb6c560f0124018e3d2560e89ac0f515d7e5b8c73a94966f7988c46f6d9eed1"
+      }
+    ],
+    "bard's tale i - side a boot (nib)": [
+      {
+        "category": "games/rpg",
+        "name": "Bard's Tale I - Side A Boot (nib)",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/bards_tale/bards_tale_I/The Bard's Tale I side A boot disk.nib",
+        "hash": "6c4b8488065aa37ede2f201dd57712855872b4280e4c0091e320f5e3d3829267"
+      }
+    ],
+    "bard's tale ii - boot": [
+      {
+        "category": "games/rpg",
+        "name": "Bard's Tale II - Boot",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/bards_tale/bards_tale_II/bards_tale_ii_boot.dsk",
+        "hash": "df4c16cf0acbe801ae8f3159b1ecaa31f41d8b7d873187e1b90dac4fbd2f4376"
+      }
+    ],
+    "ultima iv - side b town": [
+      {
+        "category": "games/rpg",
+        "name": "Ultima IV - Side B Town",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/ultima/ultima_IV/Ultima IV - Side B TOWN (Cracked by Overbyte).dsk",
+        "hash": "925b0f594a70ec08237b7c7ff29de9194163a9397b0e9275e6f1f9ed26a9bb07"
+      }
+    ],
+    "the bard's tale disk 1": [
+      {
+        "category": "games/rpg",
+        "name": "The Bard's Tale disk 1",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/bards_tale/bards_tale_I/The Bard's Tale disk 1.dsk",
+        "hash": "901b634f08893c8661dec6a271824e7807ae4cb5fbb8137f3e4912e77f18abf7"
+      }
+    ],
+    "bards_tale_ii_boot": [
+      {
+        "category": "games/rpg",
+        "name": "bards_tale_ii_boot",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/bards_tale/bards_tale_II/bards_tale_ii_boot.dsk",
+        "hash": "df4c16cf0acbe801ae8f3159b1ecaa31f41d8b7d873187e1b90dac4fbd2f4376"
+      }
+    ],
+    "locksmith 5.0 (clean)": [
+      {
+        "category": "utility\\disk",
+        "name": "Locksmith 5.0 (Clean)",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/disk_utils/locksmith/Locksmith 5.0 (Clean).DSK",
+        "hash": "16f8f085e92ce8c03bd770f39bb3528d254ec811c1705e3acbdb8e481a047176"
+      }
+    ],
+    "advanced demuffin 1.5 (boot tracer + source)": [
+      {
+        "category": "utility\\disk",
+        "name": "Advanced Demuffin 1.5 (Boot Tracer + Source)",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/disk_utils/Advanced Demuffin 1.5 with Boot Tracer and Source Code.dsk",
+        "hash": "c43e982de77c1ef5938bb63d82bc4a9faea36592954031af4fbb46035b91026f"
+      }
+    ],
+    "disk muncher 8.0/9.0": [
+      {
+        "category": "utility\\disk",
+        "name": "Disk Muncher 8.0/9.0",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/disk_utils/DISK_MUNCHER_8.0_9.0_f.dsk",
+        "hash": "7eae6ceac8100ba5fd4ec6efe7aadd33039dd819c02ce92e2d7e4c5c88e3ee3a"
+      }
+    ],
+    "copy ii plus 3.0": [
+      {
+        "category": "utility\\disk",
+        "name": "Copy II Plus 3.0",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/disk_utils/copy_ii/Copy II Plus 3.0.dsk",
+        "hash": "6d209fcf5aed06111ec57b7b134cf25ea4d77be12a8a71c3c958e6a3673ff79f"
+      }
+    ],
+    "copy5 3 + test fdu": [
+      {
+        "category": "utility\\disk",
+        "name": "Copy5 3 + Test FDU",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/disk_utils/Copy5_3&Test_FDU.dsk",
+        "hash": "65071c5a5f794ad9d7d54027575033140440f6e743cdb6f11ecdcd46f150bd80"
+      }
+    ],
+    "apple aids (patched)": [
+      {
+        "category": "utility\\disk",
+        "name": "Apple Aids (patched)",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/disk_utils/Apple Aids - Advanced Operating Systems (patched).dsk",
+        "hash": "182bce41d56642e6280d710071310ed58d128ad7b90ca570f7aa2d0de6aa65fa"
+      }
+    ],
+    "back it up iii": [
+      {
+        "category": "utility\\disk",
+        "name": "Back It Up III",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/disk_utils/Back It Up III.dsk",
+        "hash": "6626a7d61ae13e8e4161b000dca1bd9759913c2abccbe952731350b2af248459"
+      }
+    ],
+    "apple backup ii 1.0.1": [
+      {
+        "category": "utility\\disk",
+        "name": "Apple Backup II 1.0.1",
+        "version": null,
+        "source_path": "apple2_mirror/ftp.apple.asimov.net/images/disk_utils/Apple Backup II 1.0.1 - 680-0220-B.dsk",
+        "hash": "09e8893c7dd8008c8bce374218253e3126e7cd932670d765f41e5039db883dd5"
+      }
+    ]
+  },
+  "hashes": {
+    "0a4acee6ab91195400d94884c471824433f8b6aa9e6b0a7ffba81232eb1c57bf": {
+      "category": "games/action",
+      "name": "ABM (Muse 1980)",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/action/abm.dsk",
+      "hash": "0a4acee6ab91195400d94884c471824433f8b6aa9e6b0a7ffba81232eb1c57bf"
+    },
+    "5f9f53dc80eaa1461597cdc0c28387e3f0337ec627b95fb146391dd624e92fee": {
+      "category": "games/action",
+      "name": "Aliens (Activision 1987)",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/action/aliens/aliens_a.dsk",
+      "hash": "5f9f53dc80eaa1461597cdc0c28387e3f0337ec627b95fb146391dd624e92fee"
+    },
+    "5e94463cf131fd16db831dc360adcb02aaada491e8d8325d2b447051b1ea4771": {
+      "category": "games/adventure",
+      "name": "Mystery House (On-Line Systems 1980)",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/adventure/mystery_house.dsk",
+      "hash": "5e94463cf131fd16db831dc360adcb02aaada491e8d8325d2b447051b1ea4771"
+    },
+    "805f89516ae3725e591d02cc0594f250fbc9ab74461f1e03faeed1649f24e9a2": {
+      "category": "games/action",
+      "name": "Genetic Drift (Broderbund 1981)",
+      "version": null,
+      "source_path": "rosetta_v2/misc/Genetic Drift.dsk",
+      "hash": "805f89516ae3725e591d02cc0594f250fbc9ab74461f1e03faeed1649f24e9a2"
+    },
+    "faf37f92679a7973d5dde5f35df55732019da87942add0a2747ed1da11f66762": {
+      "category": "games/rpg",
+      "name": "2400AD",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/2400ad/2400AD.2mg",
+      "hash": "faf37f92679a7973d5dde5f35df55732019da87942add0a2747ed1da11f66762"
+    },
+    "b90a7329c986bd4ea938d30733e19a3c70dfcc9ab303dd582b3863ee3c621c6d": {
+      "category": "games/rpg",
+      "name": "2400ad-game-boot",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/2400ad/2400ad-game-boot.dsk",
+      "hash": "b90a7329c986bd4ea938d30733e19a3c70dfcc9ab303dd582b3863ee3c621c6d"
+    },
+    "6510b301727694188bd69ad6f56d28167fb6424b8b386cc782c6d2ab721dc09f": {
+      "category": "games/rpg",
+      "name": "2400ad-player",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/2400ad/2400ad-player.dsk",
+      "hash": "6510b301727694188bd69ad6f56d28167fb6424b8b386cc782c6d2ab721dc09f"
+    },
+    "34a446d4464e01a483eb098994c938fd987e91ed3890200e4b9ea5854b2cc805": {
+      "category": "games/rpg",
+      "name": "AkaWithDocs2",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/akalabeth/AkaWithDocs2.dsk",
+      "hash": "34a446d4464e01a483eb098994c938fd987e91ed3890200e4b9ea5854b2cc805"
+    },
+    "d3d4f4d86077f9bdb7308597b8d86f5700fabe736a1dbbeab7c69c27eacd8df7": {
+      "category": "games/rpg",
+      "name": "Akalabeth_original",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/akalabeth/Akalabeth_original.dsk",
+      "hash": "d3d4f4d86077f9bdb7308597b8d86f5700fabe736a1dbbeab7c69c27eacd8df7"
+    },
+    "d6492b1c707c1dbfc8e6d1a6d3c4f0b06a6fcffb6ab058e56d540d6869606087": {
+      "category": "games/rpg",
+      "name": "akawithdocs",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/akalabeth/akawithdocs.dsk",
+      "hash": "d6492b1c707c1dbfc8e6d1a6d3c4f0b06a6fcffb6ab058e56d540d6869606087"
+    },
+    "6bceec95b80f8878ce0438a7d6dfcc7d6169ece89560f6d13cda743938fda2d3": {
+      "category": "games/rpg",
+      "name": "aklabeth",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/akalabeth/aklabeth.dsk",
+      "hash": "6bceec95b80f8878ce0438a7d6dfcc7d6169ece89560f6d13cda743938fda2d3"
+    },
+    "e131fda5b1ecdd727226e82da8b1611eb9f3a946d994abfe146f466e6fd8b253": {
+      "category": "games/rpg",
+      "name": "Age of Adventure (Clean Crack by Passport)",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/ali_baba/Age of Adventure (Clean Crack by Passport).DSK",
+      "hash": "e131fda5b1ecdd727226e82da8b1611eb9f3a946d994abfe146f466e6fd8b253"
+    },
+    "e654610d65fc3eec6bd06f6c00dfc61eecca7a6b6b7bffa8580ac5753be164b9": {
+      "category": "games/rpg",
+      "name": "Ali Baba and the 40 Thieves",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/ali_baba/Ali Baba and the 40 Thieves (Clean Crack).dsk",
+      "hash": "e654610d65fc3eec6bd06f6c00dfc61eecca7a6b6b7bffa8580ac5753be164b9"
+    },
+    "bf15a9a9b5c83fa8219d59463a12f83e1979710b9e323c0b1f76a7d065b0230b": {
+      "category": "games/rpg",
+      "name": "Ali Baba and the Forty Thieves (Dr. Death crack)",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/ali_baba/Ali Baba and the Forty Thieves (Dr. Death crack).dsk",
+      "hash": "bf15a9a9b5c83fa8219d59463a12f83e1979710b9e323c0b1f76a7d065b0230b"
+    },
+    "52f74dd210c6f103c9e10086ef3c01278f32b6dc5de5031191b2ea0335c89b06": {
+      "category": "games/rpg",
+      "name": "alibaba",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/ali_baba/alibaba.do",
+      "hash": "52f74dd210c6f103c9e10086ef3c01278f32b6dc5de5031191b2ea0335c89b06"
+    },
+    "c93137dcf2beec82e626ffa96d5cc3d421d53cacc31af17882f76de8bbdc2d65": {
+      "category": "games/rpg",
+      "name": "alterego1a",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/alt/alterego1a.dsk",
+      "hash": "c93137dcf2beec82e626ffa96d5cc3d421d53cacc31af17882f76de8bbdc2d65"
+    },
+    "c7a947b97585c0354b60c588701b2f50ccde86e5c4ecfe6515f0c71d61d81382": {
+      "category": "games/rpg",
+      "name": "alterego1b",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/alt/alterego1b.dsk",
+      "hash": "c7a947b97585c0354b60c588701b2f50ccde86e5c4ecfe6515f0c71d61d81382"
+    },
+    "836058e47a01774b935427162d3d1c41542b9842ea81e92e913e0a9646987923": {
+      "category": "games/rpg",
+      "name": "alterego2b",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/alt/alterego2b.dsk",
+      "hash": "836058e47a01774b935427162d3d1c41542b9842ea81e92e913e0a9646987923"
+    },
+    "9255dd4a5013cf8b68a3774e220021c8b2d062bc0b44c9c84b65d5d471c9cfbf": {
+      "category": "games/rpg",
+      "name": "alterego3a",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/alt/alterego3a.dsk",
+      "hash": "9255dd4a5013cf8b68a3774e220021c8b2d062bc0b44c9c84b65d5d471c9cfbf"
+    },
+    "cabf02346558a787dbecfb9b639811eb3a924091fd3b82f05391598a066743d1": {
+      "category": "games/rpg",
+      "name": "alterego3b",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/alt/alterego3b.dsk",
+      "hash": "cabf02346558a787dbecfb9b639811eb3a924091fd3b82f05391598a066743d1"
+    },
+    "796850af7b98124b312a6115d525a14bd4b332456773eb15108917705a9f5ca8": {
+      "category": "games/rpg",
+      "name": "alteregofemale1a",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/alt/alteregofemale1a.dsk",
+      "hash": "796850af7b98124b312a6115d525a14bd4b332456773eb15108917705a9f5ca8"
+    },
+    "499d44f4951e09e5a42eb8192b0830ca60e18506967e91d7319a98a6aca54d14": {
+      "category": "games/rpg",
+      "name": "alteregofemale1b",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/alt/alteregofemale1b.dsk",
+      "hash": "499d44f4951e09e5a42eb8192b0830ca60e18506967e91d7319a98a6aca54d14"
+    },
+    "354394851eff00c89beedb5af87ce09d63010b308031e1e1c0ee9a11b51d8d7e": {
+      "category": "games/rpg",
+      "name": "alteregofemale2a",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/alt/alteregofemale2a.dsk",
+      "hash": "354394851eff00c89beedb5af87ce09d63010b308031e1e1c0ee9a11b51d8d7e"
+    },
+    "421dc0701ed80dde0b34881d5d60b30507b6bd77ed01b933cbde693d5b0f2628": {
+      "category": "games/rpg",
+      "name": "alteregofemale2b",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/alt/alteregofemale2b.dsk",
+      "hash": "421dc0701ed80dde0b34881d5d60b30507b6bd77ed01b933cbde693d5b0f2628"
+    },
+    "3269f45e68e50994f7241b49489cf401e5f13bcae396048947f438034b3efe51": {
+      "category": "games/rpg",
+      "name": "alteregofemale3a",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/alt/alteregofemale3a.dsk",
+      "hash": "3269f45e68e50994f7241b49489cf401e5f13bcae396048947f438034b3efe51"
+    },
+    "473c58b17bd9f35bc8f335e567cd52a6e7ff3db3ac1bb57e1bf6e10846d62633": {
+      "category": "games/rpg",
+      "name": "alteregofemale3b",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/alt/alteregofemale3b.dsk",
+      "hash": "473c58b17bd9f35bc8f335e567cd52a6e7ff3db3ac1bb57e1bf6e10846d62633"
+    },
+    "b11a096e766556571a9ab52b32de9d040c2693f63d5a72bd933e4b380bc077fd": {
+      "category": "games/rpg",
+      "name": "altego-1-1a",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/altego-1-1a.dsk",
+      "hash": "b11a096e766556571a9ab52b32de9d040c2693f63d5a72bd933e4b380bc077fd"
+    },
+    "f174d4b2b9861f1299ddd830c8ed37acac80ae9834d9852320df0e4d09b0c2f8": {
+      "category": "games/rpg",
+      "name": "altego-1-1b",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/altego-1-1b.dsk",
+      "hash": "f174d4b2b9861f1299ddd830c8ed37acac80ae9834d9852320df0e4d09b0c2f8"
+    },
+    "127d482c71d983e1d995e16ad57e732f1bc1737a73909f1e7bbc93c739864eae": {
+      "category": "games/rpg",
+      "name": "altego-1-2a",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/altego-1-2a.dsk",
+      "hash": "127d482c71d983e1d995e16ad57e732f1bc1737a73909f1e7bbc93c739864eae"
+    },
+    "5edc97eba12b63126a7ae8489032158683cce91f29243195276af35e7add34f9": {
+      "category": "games/rpg",
+      "name": "altego-1-2b",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/altego-1-2b.dsk",
+      "hash": "5edc97eba12b63126a7ae8489032158683cce91f29243195276af35e7add34f9"
+    },
+    "fab1990768862fc37d3ee88e6ca9a2d224e6b5786d5e5f07b819bc354d2ef0eb": {
+      "category": "games/rpg",
+      "name": "altego-1-3a",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/altego-1-3a.dsk",
+      "hash": "fab1990768862fc37d3ee88e6ca9a2d224e6b5786d5e5f07b819bc354d2ef0eb"
+    },
+    "036aacbcc8599f08500411a755cf61ffc17312e7c276d600aabf2cbfdb931172": {
+      "category": "games/rpg",
+      "name": "altego-1-3b",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/altego-1-3b.dsk",
+      "hash": "036aacbcc8599f08500411a755cf61ffc17312e7c276d600aabf2cbfdb931172"
+    },
+    "4783210c284099b367fc1dfb2b0278e69a1d478d6d1b4cf438e91e31e10564b0": {
+      "category": "games/rpg",
+      "name": "alteregomale2a",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alter_ego/alteregomale2a.dsk",
+      "hash": "4783210c284099b367fc1dfb2b0278e69a1d478d6d1b4cf438e91e31e10564b0"
+    },
+    "1066cbfdd5323773dda409c26c9eac8fae12b8d0fbbcaf915cc2a85a797335b6": {
+      "category": "games/rpg",
+      "name": "alternate_reality_the_city_1",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alternate_reality_the_city/alternate_reality_the_city_1.nib",
+      "hash": "1066cbfdd5323773dda409c26c9eac8fae12b8d0fbbcaf915cc2a85a797335b6"
+    },
+    "056f3321b3ad1eaaaeae166ff2b6f8d3f780641c64ee5b29a31cef5336aff6cb": {
+      "category": "games/rpg",
+      "name": "alternate_reality_the_city_2",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alternate_reality_the_city/alternate_reality_the_city_2.nib",
+      "hash": "056f3321b3ad1eaaaeae166ff2b6f8d3f780641c64ee5b29a31cef5336aff6cb"
+    },
+    "8d08b675c2cf3955e3a37eb8e31f2579ca2e2e41a7256577c03f5f465418a809": {
+      "category": "games/rpg",
+      "name": "alternate_reality_the_city_char",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alternate_reality_the_city/alternate_reality_the_city_char.nib",
+      "hash": "8d08b675c2cf3955e3a37eb8e31f2579ca2e2e41a7256577c03f5f465418a809"
+    },
+    "b189c9663f25a8c7028959b3269e2e94d0696fff0c0049daf3ef65d4e8f97cbb": {
+      "category": "games/rpg",
+      "name": "Alternate Reality - The Dungeon - Disk 1 - Back",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alternate_reality_the_dungeon/Alternate Reality - The Dungeon - Disk 1 - Back.dsk",
+      "hash": "b189c9663f25a8c7028959b3269e2e94d0696fff0c0049daf3ef65d4e8f97cbb"
+    },
+    "16def47d967961329e7484403f905b71e9cfb73bdc9be23afa7193145b858691": {
+      "category": "games/rpg",
+      "name": "Alternate Reality - The Dungeon - Disk 1 - Front",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alternate_reality_the_dungeon/Alternate Reality - The Dungeon - Disk 1 - Front.dsk",
+      "hash": "16def47d967961329e7484403f905b71e9cfb73bdc9be23afa7193145b858691"
+    },
+    "6d11463a3aa41d570dff2d58022b8346876b23927a3a529b110410216ffde21b": {
+      "category": "games/rpg",
+      "name": "Alternate Reality - The Dungeon - Disk 2 - Back",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alternate_reality_the_dungeon/Alternate Reality - The Dungeon - Disk 2 - Back.dsk",
+      "hash": "6d11463a3aa41d570dff2d58022b8346876b23927a3a529b110410216ffde21b"
+    },
+    "cb8916d86fc77a66b7522208fffcf7101515ab95b77d97075fd93aac9a9c3a7f": {
+      "category": "games/rpg",
+      "name": "Alternate Reality - The Dungeon - Disk 2 - Front",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alternate_reality_the_dungeon/Alternate Reality - The Dungeon - Disk 2 - Front.dsk",
+      "hash": "cb8916d86fc77a66b7522208fffcf7101515ab95b77d97075fd93aac9a9c3a7f"
+    },
+    "7a75bb8427246af98ff5947c3274639299e438ecee84d2964c19867bdaaa2b25": {
+      "category": "games/rpg",
+      "name": "alternate_reality_1_side1",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alternate_reality_the_dungeon/alternate_reality_1_side1.nib",
+      "hash": "7a75bb8427246af98ff5947c3274639299e438ecee84d2964c19867bdaaa2b25"
+    },
+    "96a9124aaf6b30954d83ea33cd4e887ee18f02423d66749af1452d3a2fdef9e9": {
+      "category": "games/rpg",
+      "name": "alternate_reality_1_side2",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alternate_reality_the_dungeon/alternate_reality_1_side2.nib",
+      "hash": "96a9124aaf6b30954d83ea33cd4e887ee18f02423d66749af1452d3a2fdef9e9"
+    },
+    "a70999957d8f37dbd3b45391aaf077ccc481e592187c4dda9bd5cde92ea60e00": {
+      "category": "games/rpg",
+      "name": "alternate_reality_2_side1",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alternate_reality_the_dungeon/alternate_reality_2_side1.nib",
+      "hash": "a70999957d8f37dbd3b45391aaf077ccc481e592187c4dda9bd5cde92ea60e00"
+    },
+    "e51070235b44d6ac3be2d86b71d76aa794f4bcba47a2070a7b4bbbde7d7a4b51": {
+      "category": "games/rpg",
+      "name": "alternate_reality_char_disk",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/alternate_reality_the_dungeon/alternate_reality_char_disk.nib",
+      "hash": "e51070235b44d6ac3be2d86b71d76aa794f4bcba47a2070a7b4bbbde7d7a4b51"
+    },
+    "fe40a7acf2052bd9efc7ccb49c7bec4b333c823f68e0bd0a4f47ba50141252e7": {
+      "category": "games/rpg",
+      "name": "Ancient Legends - 800k version",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/ancient_legends/Ancient Legends - 800k version.2mg",
+      "hash": "fe40a7acf2052bd9efc7ccb49c7bec4b333c823f68e0bd0a4f47ba50141252e7"
+    },
+    "087e05856d58be57e5d4ee987d0dc0db98480c28a8c06468cef16b757ab37b49": {
+      "category": "games/rpg",
+      "name": "Ancient Legends - Disk 1",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/ancient_legends/Ancient Legends - Disk 1.dsk",
+      "hash": "087e05856d58be57e5d4ee987d0dc0db98480c28a8c06468cef16b757ab37b49"
+    },
+    "b75784ec9d5dab1a257ec0dae96d96e16db8b3970b4b6884c4ca3a6d8f1ee8a3": {
+      "category": "games/rpg",
+      "name": "Ancient Legends - Disk 2",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/ancient_legends/Ancient Legends - Disk 2.dsk",
+      "hash": "b75784ec9d5dab1a257ec0dae96d96e16db8b3970b4b6884c4ca3a6d8f1ee8a3"
+    },
+    "4788b0888262002aebb1a3277024eebec2648260ef522101ab46ff13a3088cc7": {
+      "category": "games/rpg",
+      "name": "APSHAI",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/apshai/APSHAI.DSK",
+      "hash": "4788b0888262002aebb1a3277024eebec2648260ef522101ab46ff13a3088cc7"
+    },
+    "ef124dfec0fec50195352e3a85cbdc102dfaeac0196a6540a70e97e4b0790504": {
+      "category": "games/rpg",
+      "name": "Dunjonquest - Temple of Apshai (Automated Simulations 1979)",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/apshai/Dunjonquest - Temple of Apshai (Automated Simulations 1979).dsk",
+      "hash": "ef124dfec0fec50195352e3a85cbdc102dfaeac0196a6540a70e97e4b0790504"
+    },
+    "dbd13a5239669c816479a13ff52ee51c2a1a09e4b46245c335f24f611bacdb79": {
+      "category": "games/rpg",
+      "name": "Temple of Apshai trilogy",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/apshai/Temple of Apshai trilogy.nib",
+      "hash": "dbd13a5239669c816479a13ff52ee51c2a1a09e4b46245c335f24f611bacdb79"
+    },
+    "20ba8f88ba939a22d2d9de93fae6d83d0a47d362bee75820128068cbe25b72d3": {
+      "category": "games/rpg",
+      "name": "Temple of Apshai",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/apshai/Temple of Apshai.nib",
+      "hash": "20ba8f88ba939a22d2d9de93fae6d83d0a47d362bee75820128068cbe25b72d3"
+    },
+    "684feb1c5d8144c61c569e442b2d478bb0f3f426b5b3e65dd259c42f9a0a9afc": {
+      "category": "games/rpg",
+      "name": "apshai_trilogy",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/apshai/apshai_trilogy.dsk",
+      "hash": "684feb1c5d8144c61c569e442b2d478bb0f3f426b5b3e65dd259c42f9a0a9afc"
+    },
+    "cee65ed4c5661e7c5e0dbdbad9a5e2289027ab917e557cbf070e9c590378e2d1": {
+      "category": "games/rpg",
+      "name": "AUTODUEL_CHAR_EDITOR_f",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/auto_duel/AUTODUEL_CHAR_EDITOR_f.dsk",
+      "hash": "cee65ed4c5661e7c5e0dbdbad9a5e2289027ab917e557cbf070e9c590378e2d1"
+    },
+    "f4412dba3704459e5b601659046d6123082491999aa553e4e7552a49454a2d9f": {
+      "category": "games/rpg",
+      "name": "autoduel_docs_and_map",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/auto_duel/autoduel_docs_and_map.dsk",
+      "hash": "f4412dba3704459e5b601659046d6123082491999aa553e4e7552a49454a2d9f"
+    },
+    "f054d4cc54d2ca5eb3e2f2550d6c9f61722458c5a8af6ecb6fbd07b8775901d6": {
+      "category": "games/rpg",
+      "name": "bards_tale_iii_character",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/bards_tale/bards_tale_III/bards_tale_iii_character.dsk",
+      "hash": "f054d4cc54d2ca5eb3e2f2550d6c9f61722458c5a8af6ecb6fbd07b8775901d6"
+    },
+    "e7b7ab7e838818c2db17a6dabbad6d9f0b3193bda5db555f20c1ef890718d1ec": {
+      "category": "games/rpg",
+      "name": "bards_tale_iii_dungeon_s1",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/bards_tale/bards_tale_III/bards_tale_iii_dungeon_s1.dsk",
+      "hash": "e7b7ab7e838818c2db17a6dabbad6d9f0b3193bda5db555f20c1ef890718d1ec"
+    },
+    "d0fbecba0f4c855b94d7dc1cf0e599c7b1d54068439b07c1832c744c547f80df": {
+      "category": "games/rpg",
+      "name": "bards_tale_iii_dungeon_s2.",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/bards_tale/bards_tale_III/bards_tale_iii_dungeon_s2..dsk",
+      "hash": "d0fbecba0f4c855b94d7dc1cf0e599c7b1d54068439b07c1832c744c547f80df"
+    },
+    "c7376b2df6edf441b174aed59ac1bdbe12d43891847c4cf8496883813c1ea21f": {
+      "category": "games/rpg",
+      "name": "Wizardry III - Legacy of Llylgamyn - boot disk (san inc crack)",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_san_inc/images/games/rpg/wizardry/wizardry_III/Wizardry III - Legacy of Llylgamyn - boot disk (san inc crack).dsk",
+      "hash": "c7376b2df6edf441b174aed59ac1bdbe12d43891847c4cf8496883813c1ea21f"
+    },
+    "78e1f686a9ceccefbc93a110f246ca346400100d8975bb7098e0817a5aa2ba77": {
+      "category": "games/rpg",
+      "name": "kofm_bardstaleiisolve",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/bards_tale/bards_tale_I/kofm_bardstaleiisolve.2mg",
+      "hash": "78e1f686a9ceccefbc93a110f246ca346400100d8975bb7098e0817a5aa2ba77"
+    },
+    "22ee166a07fcadc7435582a9c31e0cb1f0de29b409be3ddb7c73438e7eb77ef9": {
+      "category": "games/rpg",
+      "name": "STAR_WARS_ADVENTURE",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/misc/STAR_WARS_ADVENTURE.do",
+      "hash": "22ee166a07fcadc7435582a9c31e0cb1f0de29b409be3ddb7c73438e7eb77ef9"
+    },
+    "ccc40643dd50bfd4441a8a90d748cc40774d5de7fdc331dc7ae26d7080062702": {
+      "category": "games/rpg",
+      "name": "silven.castle",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/silvern_castle/silven.castle.hdv",
+      "hash": "ccc40643dd50bfd4441a8a90d748cc40774d5de7fdc331dc7ae26d7080062702"
+    },
+    "b35b284daf4e32b478490297e9913807fc0b0d3dfb108d457b757bf75b8d3c1e": {
+      "category": "games/rpg",
+      "name": "bt3_character",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/bards_tale/bards_tale_III/bt3_character.dsk",
+      "hash": "b35b284daf4e32b478490297e9913807fc0b0d3dfb108d457b757bf75b8d3c1e"
+    },
+    "c61410e1595b536ed7152e8a6e207cbecd392c1a604088825f88250837ca1e4a": {
+      "category": "games/rpg",
+      "name": "bt3_dungeon_a",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/bards_tale/bards_tale_III/bt3_dungeon_a.dsk",
+      "hash": "c61410e1595b536ed7152e8a6e207cbecd392c1a604088825f88250837ca1e4a"
+    },
+    "43cb8b2f1e793657bbfc499c633171ba9b74b5be01603eba98536d471cd4cdc3": {
+      "category": "games/rpg",
+      "name": "bt3_dungeon_b",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/bards_tale/bards_tale_III/bt3_dungeon_b.dsk",
+      "hash": "43cb8b2f1e793657bbfc499c633171ba9b74b5be01603eba98536d471cd4cdc3"
+    },
+    "62de1ffd58519c10e839cda08b70b2e46fd2292d5ef23f8562e5faee6da810a2": {
+      "category": "games/rpg",
+      "name": "BARDS_TALE_II_DOX",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/bards_tale/bards_tale_II/BARDS_TALE_II_DOX.dsk",
+      "hash": "62de1ffd58519c10e839cda08b70b2e46fd2292d5ef23f8562e5faee6da810a2"
+    },
+    "cbe43fb02a3b04a6639109e58654de47e2708222e2fcf02618eba9e55ea2b6af": {
+      "category": "games/rpg",
+      "name": "The Bard's Tale II The Destiny Knight boot disk",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/bards_tale/bards_tale_II/The Bard's Tale II The Destiny Knight boot disk.nib",
+      "hash": "cbe43fb02a3b04a6639109e58654de47e2708222e2fcf02618eba9e55ea2b6af"
+    },
+    "a07758a3eb0e5d8540c5c3d4a9825d2ce1db1753ce0edc067c8464d366e66b9c": {
+      "category": "games/rpg",
+      "name": "The Bard's Tale II The Destiny Knight character disk",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/bards_tale/bards_tale_II/The Bard's Tale II The Destiny Knight character disk.nib",
+      "hash": "a07758a3eb0e5d8540c5c3d4a9825d2ce1db1753ce0edc067c8464d366e66b9c"
+    },
+    "150d598f0602b12703aa451afd4b1c22cf566b8f95701aeef66dca88211b1d40": {
+      "category": "games/rpg",
+      "name": "Demon's Winter - Disk 1,",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/demons_winter/Demon's Winter - Disk 1, Side A.woz",
+      "hash": "150d598f0602b12703aa451afd4b1c22cf566b8f95701aeef66dca88211b1d40"
+    },
+    "69b3416bdcc32616b5f856dea23f48e8003000815a83c16405189c6b985fa436": {
+      "category": "unknown",
+      "name": "Apple Fortran FORT1",
+      "version": null,
+      "source_path": "apple2_mirror/Apple II Diskware/Pascal/Apple Fortran FORT1.do",
+      "hash": "69b3416bdcc32616b5f856dea23f48e8003000815a83c16405189c6b985fa436"
+    },
+    "660f90023908b08c2ca749f2f9c5aa8661ec0ae6f46b9a46fd329be4eb2471f7": {
+      "category": "unknown",
+      "name": "Apple Presents Dot Matrix Printer - 680-0190-A",
+      "version": null,
+      "source_path": "apple2_mirror/Apple II Diskware/DOS/Apple Presents Dot Matrix Printer - 680-0190-A.dsk",
+      "hash": "660f90023908b08c2ca749f2f9c5aa8661ec0ae6f46b9a46fd329be4eb2471f7"
+    },
+    "62b57e3898ed02f3113db770ceeb543dd257a2aecafa745219ec070d492a89d5": {
+      "category": "unknown",
+      "name": "Parallax SoundAce v2.2",
+      "version": null,
+      "source_path": "apple2_mirror/Apple II Documentation Project/Interface Cards/Apple IIGS/Parallax SoundAce/Disk Images/Parallax SoundAce v2.2.2mg",
+      "hash": "62b57e3898ed02f3113db770ceeb543dd257a2aecafa745219ec070d492a89d5"
+    },
+    "e783099e6cdf7020980a832a1788b835547d18b2ee5a68b3c2d755323148a8dd": {
+      "category": "unknown",
+      "name": "Lego Technic TC Logo",
+      "version": null,
+      "source_path": "apple2_mirror/Apple II Documentation Project/Interface Cards/Digitizers/LEGO Technic 9767/Disk Images/Lego Technic TC Logo.do",
+      "hash": "e783099e6cdf7020980a832a1788b835547d18b2ee5a68b3c2d755323148a8dd"
+    },
+    "174d78b94cae48f783271f2cc55cc4ba7dda13b08bc871f75ea61dfeb50ed57d": {
+      "category": "games/rpg",
+      "name": "Wizardry III - Legacy of Llylgamyn - master scenario disk (san inc crack)",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_san_inc/images/games/rpg/wizardry/wizardry_III/Wizardry III - Legacy of Llylgamyn - master scenario disk (san inc crack).dsk",
+      "hash": "174d78b94cae48f783271f2cc55cc4ba7dda13b08bc871f75ea61dfeb50ed57d"
+    },
+    "c26c99e782f0f63d773edc48b20375614b42dca715e6c0fbce42ba2905dcc4d3": {
+      "category": "unknown",
+      "name": "Apple IIe Card 1.0",
+      "version": null,
+      "source_path": "apple2_mirror/Apple II Documentation Project/Computers/Apple II/Apple IIe Card/Disk Images/Apple IIe Card 1.0.img",
+      "hash": "c26c99e782f0f63d773edc48b20375614b42dca715e6c0fbce42ba2905dcc4d3"
+    },
+    "0e4b20f5d5338715b974d1ff7396da8e35a4b71941b457d5a79f610febc917d4": {
+      "category": "unknown",
+      "name": "alf_amii_13-3-7a_dos32",
+      "version": null,
+      "source_path": "apple2_mirror/Apple II Documentation Project/Interface Cards/Audio/ALF Apple Music II/Disk Images/alf_amii_13-3-7a_dos32.nib",
+      "hash": "0e4b20f5d5338715b974d1ff7396da8e35a4b71941b457d5a79f610febc917d4"
+    },
+    "1772329c6c709264ff6520424c57b7b8c52228f097b82f1d4207002ee3426cef": {
+      "category": "utility/misc",
+      "name": "Rocket Chip Utility Disk 1",
+      "version": null,
+      "source_path": "apple2_mirror/Apple II Documentation Project/Chips/Bits & Pieces Rocket Chip/Disk Images/Rocket Chip Utility Disk 1.po",
+      "hash": "1772329c6c709264ff6520424c57b7b8c52228f097b82f1d4207002ee3426cef"
+    },
+    "bd584e9c6ffb7787d272181a86358fa0dd49da0e08330341df94070d6a0b986d": {
+      "category": "unknown",
+      "name": "Crowther and Woods Adventure - Disk 1,",
+      "version": null,
+      "source_path": "apple2_mirror/Apple II Documentation Project/Interface Cards/Audio/Sweet Microsystems Mockingboard/Disk Images/Crowther and Woods Adventure - Disk 1, Side A.woz",
+      "hash": "bd584e9c6ffb7787d272181a86358fa0dd49da0e08330341df94070d6a0b986d"
+    },
+    "75fdc31a0eb5d1667e3c2fb8645ed948186761baf7af83d814066655ba58f530": {
+      "category": "utility/disk",
+      "name": "Locksmith 5.0 rev C",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_4am/images/disk_utils/locksmith/Locksmith 5.0 rev C (4am crack).dsk",
+      "hash": "75fdc31a0eb5d1667e3c2fb8645ed948186761baf7af83d814066655ba58f530"
+    },
+    "6d557cb3dbb04394a002e5a1c67d306ea9b39b8e097aaff882aef5eb8e4b59cb": {
+      "category": "education/general",
+      "name": "Alge-Blaster 800K",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_4am/images/educational/Alge-Blaster 800K (4am crack).2mg",
+      "hash": "6d557cb3dbb04394a002e5a1c67d306ea9b39b8e097aaff882aef5eb8e4b59cb"
+    },
+    "5195d3e9e8d8d69946adc0e6a282203a2fcc73f187402d1c160f0e1a7ba45a80": {
+      "category": "education/general",
+      "name": "A Treasure Hunt of Facts (4am crack) disk 1 - addition and subtraction",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_4am/images/educational/A Treasure Hunt of Facts (4am crack) disk 1 - addition and subtraction.dsk",
+      "hash": "5195d3e9e8d8d69946adc0e6a282203a2fcc73f187402d1c160f0e1a7ba45a80"
+    },
+    "f06213cbc6c95093c01f5aac2c8327afec23ab60fa971f5c69c620e7ec8a4121": {
+      "category": "games/action",
+      "name": "Air Traffic Controller (4am crack) work disk",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_4am/images/games/action/Air Traffic Controller (4am crack) work disk.dsk",
+      "hash": "f06213cbc6c95093c01f5aac2c8327afec23ab60fa971f5c69c620e7ec8a4121"
+    },
+    "514bd603596e6c755c5725cb5652949bb7ad4a47f2fd2ac454162fb7b534370b": {
+      "category": "games/action",
+      "name": "Mr. Do",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_4am/images/games/action/mr_do/Mr. Do (4am crack).nib",
+      "hash": "514bd603596e6c755c5725cb5652949bb7ad4a47f2fd2ac454162fb7b534370b"
+    },
+    "0a58d75f3b8196932a00a901cebc2f48ebbb2929e853711b4c8efa6ceaf854e2": {
+      "category": "games/adventure",
+      "name": "James Bond 007 in A View To A Kill (4am crack) work disk",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_4am/images/games/adventure/James Bond 007 in A View To A Kill (4am crack) work disk.dsk",
+      "hash": "0a58d75f3b8196932a00a901cebc2f48ebbb2929e853711b4c8efa6ceaf854e2"
+    },
+    "722e6fd45c1895bf1cbf2da0cfffead8920cdf2ee9cd6e3485378e11437749f0": {
+      "category": "games/board",
+      "name": "Bridge 4.0 (4am crack) work disk",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_4am/images/games/board/Bridge 4.0 (4am crack) work disk.dsk",
+      "hash": "722e6fd45c1895bf1cbf2da0cfffead8920cdf2ee9cd6e3485378e11437749f0"
+    },
+    "31843f50e3cfb384d25d5e90c25de29126ebcc2f2e23afb1f181044633af17a4": {
+      "category": "games/action",
+      "name": "A View to a Kill (4am and san inc pack)",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_4am/images/games/collections/4am_prodos/A View to a Kill (4am and san inc pack).po",
+      "hash": "31843f50e3cfb384d25d5e90c25de29126ebcc2f2e23afb1f181044633af17a4"
+    },
+    "d23f916d8018be30110caed3e2ec14dfbb8e14523758bc57f604cab924e5eae1": {
+      "category": "games/puzzle",
+      "name": "Flip Out (4am crack) work disk",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_4am/images/games/misc/Flip Out (4am crack) work disk.dsk",
+      "hash": "d23f916d8018be30110caed3e2ec14dfbb8e14523758bc57f604cab924e5eae1"
+    },
+    "e36c07ed9f84bb2943199828d9f1b05bde6dbdab02a6cb77f529009ed5cad859": {
+      "category": "games/puzzle",
+      "name": "Flip Out",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_4am/images/games/misc/Flip Out (4am crack).nib",
+      "hash": "e36c07ed9f84bb2943199828d9f1b05bde6dbdab02a6cb77f529009ed5cad859"
+    },
+    "397ebc9a91c3969e9853fb115a3259d3e7493d10d4a7ace860581d990418c1c9": {
+      "category": "games/sports",
+      "name": "Hi-Res Computer Golf (4am crack) work disk",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_4am/images/games/sports/Hi-Res Computer Golf (4am crack) work disk.dsk",
+      "hash": "397ebc9a91c3969e9853fb115a3259d3e7493d10d4a7ace860581d990418c1c9"
+    },
+    "5434dfa53e6c1d390f557ad55d3b2c81a50ab16d165e54a64d1789e73e3927d0": {
+      "category": "games/strategy",
+      "name": "Conquering Worlds",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_4am/images/games/strategy/Conquering Worlds (4am crack).dsk",
+      "hash": "5434dfa53e6c1d390f557ad55d3b2c81a50ab16d165e54a64d1789e73e3927d0"
+    },
+    "84211b16551a70104fbdcd538e95fc3846080f126cca56efe4513b3372407f60": {
+      "category": "unknown",
+      "name": "Word Attack Plus French 800K 1.3",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_4am/images/non-english/french/misc/Word Attack Plus French 800K 1.3 (4am crack).2mg",
+      "hash": "84211b16551a70104fbdcd538e95fc3846080f126cca56efe4513b3372407f60"
+    },
+    "96fbcc439ad81165bc783870e64f9b5aef5711593ef89a66a600984589eeeea6": {
+      "category": "unknown",
+      "name": "Word Attack German (4am crack) disk 1",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_4am/images/non-english/german/Word Attack German (4am crack) disk 1.dsk",
+      "hash": "96fbcc439ad81165bc783870e64f9b5aef5711593ef89a66a600984589eeeea6"
+    },
+    "1d078401b44551381e45484344010e48995d88374d1b8cd7b13536e7794a3c62": {
+      "category": "productivity/business",
+      "name": "Your Personal Net Worth (4am crack) work disk",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_4am/images/productivity/finance/Your Personal Net Worth (4am crack) work disk.dsk",
+      "hash": "1d078401b44551381e45484344010e48995d88374d1b8cd7b13536e7794a3c62"
+    },
+    "9765288900b8ed12e8e8e3268aa18dc7d5f2c4d2ec80c8663f3d3a675cb61d78": {
+      "category": "development/languages",
+      "name": "Alice in LogoLand (4am crack) work disk",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_4am/images/programming/logo/krells/Alice in LogoLand (4am crack) work disk.dsk",
+      "hash": "9765288900b8ed12e8e8e3268aa18dc7d5f2c4d2ec80c8663f3d3a675cb61d78"
+    },
+    "d065e9acd61d4ba46392e32cb77569a8175e5ab4433d29fcefc4e3c66e274fc3": {
+      "category": "unknown",
+      "name": "Donkey Kong (4am crack) IJKL",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_4am/unsorted/Donkey Kong (4am crack) IJKL.dsk",
+      "hash": "d065e9acd61d4ba46392e32cb77569a8175e5ab4433d29fcefc4e3c66e274fc3"
+    },
+    "995e5c467e987277342d1ed0642383fcc5f74b1463f48405935a72bab2b22399": {
+      "category": "unknown",
+      "name": "1-2-3 Sequence Me (HDD compatible)(4am pack)",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_4am/unsorted/1-2-3 Sequence Me (HDD compatible)(4am pack).po",
+      "hash": "995e5c467e987277342d1ed0642383fcc5f74b1463f48405935a72bab2b22399"
+    },
+    "f4523229e19e6d53c8fd0111822e1cea1c389e6f2918894fe2311bb596debc55": {
+      "category": "utility/disk",
+      "name": "lifesaver 17k file DOS (san inc pack)",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_san_inc/images/disk_utils/lifesaver 17k file DOS (san inc pack).dsk",
+      "hash": "f4523229e19e6d53c8fd0111822e1cea1c389e6f2918894fe2311bb596debc55"
+    },
+    "74455b53d03129de8fdad253ec8856da3ab87187956c35d84b55e7bcd26f9f98": {
+      "category": "education/general",
+      "name": "Bird's Eye View (Hartley Courseware) (san inc crack)",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_san_inc/images/educational/Bird's Eye View (Hartley Courseware) (san inc crack).DSK",
+      "hash": "74455b53d03129de8fdad253ec8856da3ab87187956c35d84b55e7bcd26f9f98"
+    },
+    "8c6acce894ee06b06ee568276ffd466eef4d9dc46593764af9e9312eaee399ff": {
+      "category": "games/action",
+      "name": "Dangerous Dave Returns 6502 (san inc pack)",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_san_inc/images/games/action/Dangerous Dave Returns 6502 (san inc pack).dsk",
+      "hash": "8c6acce894ee06b06ee568276ffd466eef4d9dc46593764af9e9312eaee399ff"
+    },
+    "0b5324b678d9866a01bc1b1d2aa050e8279134c4a11e43d71453e8fb61527cd1": {
+      "category": "games/adventure",
+      "name": "Brimstone disk 1 (san inc crack)",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_san_inc/images/games/adventure/Brimstone disk 1 (san inc crack).dsk",
+      "hash": "0b5324b678d9866a01bc1b1d2aa050e8279134c4a11e43d71453e8fb61527cd1"
+    },
+    "dd62357613bee6399ca875f64af9cf758109e8b0976c783b7959e618a65f5470": {
+      "category": "games/rpg",
+      "name": "silvern_castle_v2.1",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/silvern_castle/silvern_castle_v2.1.hdv",
+      "hash": "dd62357613bee6399ca875f64af9cf758109e8b0976c783b7959e618a65f5470"
+    },
+    "31f3fe2ab5309fc02b2b26a812394a9c42586a2f8c0fd81b72432b1fdc8741d4": {
+      "category": "games/action",
+      "name": "Amnesia disk 1A (san inc crack)",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_san_inc/images/games/collections/san_inc_dos/Amnesia disk 1A (san inc crack).dsk",
+      "hash": "31f3fe2ab5309fc02b2b26a812394a9c42586a2f8c0fd81b72432b1fdc8741d4"
+    },
+    "a05a0d687c04fe9528d117c086562827e11514eacd0d595458193e323fa97f77": {
+      "category": "games/action",
+      "name": "4th & inches GS PRODOS (san inc pack)",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_san_inc/images/games/collections/san_inc_gs/4th & inches GS PRODOS (san inc pack).po",
+      "hash": "a05a0d687c04fe9528d117c086562827e11514eacd0d595458193e323fa97f77"
+    },
+    "22980bce0745decf6e2886a0a702667924504021f67caf4eeeb2dc46f9327120": {
+      "category": "games/puzzle",
+      "name": "The Arcade Machine side A (san inc crack)",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_san_inc/images/games/misc/arcade_machine/The Arcade Machine side A (san inc crack).dsk",
+      "hash": "22980bce0745decf6e2886a0a702667924504021f67caf4eeeb2dc46f9327120"
+    },
+    "4f3b7161fc2648f6ef062715158e8a4dbe2d87fc560b961eca3b8313c289ba97": {
+      "category": "games/simulation",
+      "name": "Strike Fleet A (san inc crack)",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_san_inc/images/games/simulation/Strike Fleet A (san inc crack).dsk",
+      "hash": "4f3b7161fc2648f6ef062715158e8a4dbe2d87fc560b961eca3b8313c289ba97"
+    },
+    "fcc20c743c0916a6b156da1f4508a6d09ca995a371bdec3e086051dc45cde640": {
+      "category": "productivity/word_proc",
+      "name": "Bank Street Writer III 20-column version (san inc crack)",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_san_inc/images/productivity/word_processing/bank_street_writer/Bank Street Writer III 20-column version (san inc crack).dsk",
+      "hash": "fcc20c743c0916a6b156da1f4508a6d09ca995a371bdec3e086051dc45cde640"
+    },
+    "b6d0b20c3cf00d2c573fd057ff5853c53d1110e2eac819d7acd594b3f1079711": {
+      "category": "development/languages",
+      "name": "apple logo 28k+11k file (san inc pack)",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_san_inc/images/programming/logo/apple logo 28k+11k file (san inc pack).dsk",
+      "hash": "b6d0b20c3cf00d2c573fd057ff5853c53d1110e2eac819d7acd594b3f1079711"
+    },
+    "1449d6912fbb7954028842321d797c10bfc67bc8a03b2a265b13d773fbf9102a": {
+      "category": "unknown",
+      "name": "prince of persia one-sided (san inc crack)",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_san_inc/unsorted/prince of persia one-sided (san inc crack).do",
+      "hash": "1449d6912fbb7954028842321d797c10bfc67bc8a03b2a265b13d773fbf9102a"
+    },
+    "af1e2298473bbdc97b8e7226a44a3dcba18aeaad6eae7dadbb035ae304ebe282": {
+      "category": "unknown",
+      "name": "aeronauts 17k file PRODOS (san inc pack)",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_san_inc/unsorted/aeronauts 17k file PRODOS (san inc pack).dsk",
+      "hash": "af1e2298473bbdc97b8e7226a44a3dcba18aeaad6eae7dadbb035ae304ebe282"
+    },
+    "120b882c568c311e9f20011e3b77e6ca6147c9085804d926e607d80d495faacd": {
+      "category": "unknown",
+      "name": "Chuck Yeager's Advanced Flight Trainer PRODOS (san inc crack)",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_san_inc/unsorted/Chuck Yeager's Advanced Flight Trainer PRODOS (san inc crack).po",
+      "hash": "120b882c568c311e9f20011e3b77e6ca6147c9085804d926e607d80d495faacd"
+    },
+    "a43eece8b5ec34cfb2a049fc8bc303332eb686a98df6bb57c8b3f2dfba911c94": {
+      "category": "games/action",
+      "name": "DANKFOREST",
+      "version": null,
+      "source_path": "apple2_mirror/apple.cabi.net/Games/8bit/DANKFOREST.DSK",
+      "hash": "a43eece8b5ec34cfb2a049fc8bc303332eb686a98df6bb57c8b3f2dfba911c94"
+    },
+    "07c0f4b1a995d562e763826e9608a278ee1c6016ed18eca2bbc3978db1fed37e": {
+      "category": "games/action",
+      "name": "WIZ4CODES",
+      "version": null,
+      "source_path": "apple2_mirror/apple.cabi.net/Games/A2GameCracks/Wiz4Codes/WIZ4CODES.DSK",
+      "hash": "07c0f4b1a995d562e763826e9608a278ee1c6016ed18eca2bbc3978db1fed37e"
+    },
+    "9176af7523335d715801d0258c9d02c145eae30d45343c12b92113e446d847e2": {
+      "category": "games/action",
+      "name": "DISK",
+      "version": null,
+      "source_path": "apple2_mirror/apple.cabi.net/Games/zany golf/DISK.DSK",
+      "hash": "9176af7523335d715801d0258c9d02c145eae30d45343c12b92113e446d847e2"
+    },
+    "3e34f94082579a9aa6707c75537a28f5182749af0751864f4268550953821b8d": {
+      "category": "demo",
+      "name": "SXGSDEMO4",
+      "version": null,
+      "source_path": "apple2_mirror/apple.cabi.net/Demos/SXGSDEMO4.DSK",
+      "hash": "3e34f94082579a9aa6707c75537a28f5182749af0751864f4268550953821b8d"
+    },
+    "7e6d862a6c0932b9117daccbe5b041cedba0fc901b6a7f77642b7ac3f295bb3b": {
+      "category": "unknown",
+      "name": "CPSMultifunctionDOS",
+      "version": null,
+      "source_path": "apple2_mirror/apple.cabi.net/Z80.CPM/CPSMultifunctionDOS.img",
+      "hash": "7e6d862a6c0932b9117daccbe5b041cedba0fc901b6a7f77642b7ac3f295bb3b"
+    },
+    "6a0cdacdbaf045b56bbadbfcb3bb6671e811870b13bd5dd478389bf4936810d9": {
+      "category": "unknown",
+      "name": "HC-1-2",
+      "version": null,
+      "source_path": "apple2_mirror/computist-project.net/Hardcore Computist/Disks/HC-1-2.DSK",
+      "hash": "6a0cdacdbaf045b56bbadbfcb3bb6671e811870b13bd5dd478389bf4936810d9"
+    },
+    "6c10472278b3a028b0dc881faa0070377b57fa6596ea5eb8f4453a2ca60f030c": {
+      "category": "apple1",
+      "name": "APPLE 1 AGE DIFFERENCE BY MATTEO TREVISAN.dsk",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/apple1/APPLE 1 AGE DIFFERENCE BY MATTEO TREVISAN.dsk.dsk",
+      "hash": "6c10472278b3a028b0dc881faa0070377b57fa6596ea5eb8f4453a2ca60f030c"
+    },
+    "7cc63c43065fd3ee78300d3c393b81974b2f56b2d335e88da879a6a9edd38033": {
+      "category": "games/rpg",
+      "name": "Hacker II",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_4am/images/games/rpg/hacker/Hacker II (4am crack).dsk",
+      "hash": "7cc63c43065fd3ee78300d3c393b81974b2f56b2d335e88da879a6a9edd38033"
+    },
+    "94e0ac72ec1888a85b3e8e5f27cdf559fbc1d42e97d848b8783969b82abef96b": {
+      "category": "games/rpg",
+      "name": "Wizardry II - Knight of Diamonds - boot disk (san inc crack)",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_san_inc/images/games/rpg/wizardry/wizardry_II/Wizardry II - Knight of Diamonds - boot disk (san inc crack).dsk",
+      "hash": "94e0ac72ec1888a85b3e8e5f27cdf559fbc1d42e97d848b8783969b82abef96b"
+    },
+    "eb8bfb9df2aae4a830795f1e0485dd93b964bc7eb9aa2c7e7c203a35569588ca": {
+      "category": "games/rpg",
+      "name": "u5boot",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/ultima/ultima_V/u5boot.do",
+      "hash": "eb8bfb9df2aae4a830795f1e0485dd93b964bc7eb9aa2c7e7c203a35569588ca"
+    },
+    "b63ff5a4eafddbbdf93286cf779f94032869580bd7c1dcb2468699707b1fca0b": {
+      "category": "games/rpg",
+      "name": "u3p_dsk1",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/ultima/ultima_III_prodos/u3p_dsk1.po",
+      "hash": "b63ff5a4eafddbbdf93286cf779f94032869580bd7c1dcb2468699707b1fca0b"
+    },
+    "1a2c17c3aa429357b3f03004f54f5115b93c97b5ddaf40374a26cb73348a1f57": {
+      "category": "games/rpg",
+      "name": "Demon's Winter - Disk 2,",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/demons_winter/Demon's Winter - Disk 2, Side A.woz",
+      "hash": "1a2c17c3aa429357b3f03004f54f5115b93c97b5ddaf40374a26cb73348a1f57"
+    },
+    "2ab66161b7504015b47050ccc1e5500a864b8428d8499683af78ca3b9aa64dd5": {
+      "category": "unknown",
+      "name": "Applesoft Sampler - 680-0179-A",
+      "version": null,
+      "source_path": "apple2_mirror/Apple II Diskware/DOS/Applesoft Sampler - 680-0179-A.dsk",
+      "hash": "2ab66161b7504015b47050ccc1e5500a864b8428d8499683af78ca3b9aa64dd5"
+    },
+    "ea2c6d209bb68bb7f356edbaf2e8e0c7d05065b6f4a8a4c723f9f1d916b5205d": {
+      "category": "unknown",
+      "name": "Floating Point Engine Tools",
+      "version": null,
+      "source_path": "apple2_mirror/Apple II Documentation Project/Interface Cards/CPU/Innovative Floating Point Engine/Disk Images/Floating Point Engine Tools.2mg",
+      "hash": "ea2c6d209bb68bb7f356edbaf2e8e0c7d05065b6f4a8a4c723f9f1d916b5205d"
+    },
+    "60cac29a1c2cab579c273e427669a3c880663b1720510a7a3be6d7f22c2b707f": {
+      "category": "unknown",
+      "name": "A800 CPM Laing",
+      "version": null,
+      "source_path": "apple2_mirror/Apple II Documentation Project/Interface Cards/Disk Drive Controllers/Vista A800 Disk Controller/Disk Images/A800 CPM Laing.do",
+      "hash": "60cac29a1c2cab579c273e427669a3c880663b1720510a7a3be6d7f22c2b707f"
+    },
+    "983110550b586659dd69e372e15a84863f28192daa9eea4e6b737760971fca2f": {
+      "category": "documentation/books",
+      "name": "Beneath Apple DOS",
+      "version": null,
+      "source_path": "apple2_mirror/Apple II Documentation Project/Books/Beneath Apple DOS.dsk",
+      "hash": "983110550b586659dd69e372e15a84863f28192daa9eea4e6b737760971fca2f"
+    },
+    "2186e09b0c57a9fe92f10dee64d665a465401d3a30da98cbeea7d5e633580dff": {
+      "category": "unknown",
+      "name": "Apple IIe Card 2.2.1",
+      "version": null,
+      "source_path": "apple2_mirror/Apple II Documentation Project/Computers/Apple II/Apple IIe Card/Disk Images/Apple IIe Card 2.2.1.img",
+      "hash": "2186e09b0c57a9fe92f10dee64d665a465401d3a30da98cbeea7d5e633580dff"
+    },
+    "81e9d4264c3da8784f4210cf2989d27345aa8d364c19736eeacc94d9cb78e797": {
+      "category": "unknown",
+      "name": "alf_amii_applesoft_13-3-8a_dos32",
+      "version": null,
+      "source_path": "apple2_mirror/Apple II Documentation Project/Interface Cards/Audio/ALF Apple Music II/Disk Images/alf_amii_applesoft_13-3-8a_dos32.nib",
+      "hash": "81e9d4264c3da8784f4210cf2989d27345aa8d364c19736eeacc94d9cb78e797"
+    },
+    "4964c0a9761024496d84819404c079cbe7d2015378e5343778b17de559f46809": {
+      "category": "utility/misc",
+      "name": "Rocket Chip Utility Disk 2",
+      "version": null,
+      "source_path": "apple2_mirror/Apple II Documentation Project/Chips/Bits & Pieces Rocket Chip/Disk Images/Rocket Chip Utility Disk 2.po",
+      "hash": "4964c0a9761024496d84819404c079cbe7d2015378e5343778b17de559f46809"
+    },
+    "96f37b397f044026fa92c5ad68e8631759e96762f7e047c0db551f3cf579a967": {
+      "category": "unknown",
+      "name": "Mockingboard Sound and Speech Development Tools with Demonstrations - Disk 1,",
+      "version": null,
+      "source_path": "apple2_mirror/Apple II Documentation Project/Interface Cards/Audio/Sweet Microsystems Mockingboard/Disk Images/Mockingboard Sound and Speech Development Tools with Demonstrations - Disk 1, Side A.woz",
+      "hash": "96f37b397f044026fa92c5ad68e8631759e96762f7e047c0db551f3cf579a967"
+    },
+    "a959c4e04abdcb477ad28cf4b60ed320f49478e51486889a0ea8301e76608c14": {
+      "category": "education/general",
+      "name": "Alge-Blaster Plus 800K",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_4am/images/educational/Alge-Blaster Plus 800K (4am crack).2mg",
+      "hash": "a959c4e04abdcb477ad28cf4b60ed320f49478e51486889a0ea8301e76608c14"
+    },
+    "8eeeb24f2719d2533bdc6f2d92820833ccc4a7fd4e9d15b66cade824b83394e2": {
+      "category": "education/general",
+      "name": "A Treasure Hunt of Facts (4am crack) disk 2 - multiplication and division",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_4am/images/educational/A Treasure Hunt of Facts (4am crack) disk 2 - multiplication and division.dsk",
+      "hash": "8eeeb24f2719d2533bdc6f2d92820833ccc4a7fd4e9d15b66cade824b83394e2"
+    },
+    "83c6928a709016db6a3d963d7066566c7adbb0e548d86d8c809615f9a51c83f5": {
+      "category": "games/action",
+      "name": "Air Traffic Controller",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_4am/images/games/action/Air Traffic Controller (4am crack).dsk",
+      "hash": "83c6928a709016db6a3d963d7066566c7adbb0e548d86d8c809615f9a51c83f5"
+    },
+    "46541c22734c269950dcd941936ce0043614a1985a459d8e4ee3fee991477ce1": {
+      "category": "games/adventure",
+      "name": "James Bond 007 in A View To A Kill",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_4am/images/games/adventure/James Bond 007 in A View To A Kill (4am crack).dsk",
+      "hash": "46541c22734c269950dcd941936ce0043614a1985a459d8e4ee3fee991477ce1"
+    },
+    "2888952f4f60a52dff13e2d0e77c5603b7764fa252a4c26807a8577f18ac2fdd": {
+      "category": "games/board",
+      "name": "Bridge 4.0",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_4am/images/games/board/Bridge 4.0 (4am crack).dsk",
+      "hash": "2888952f4f60a52dff13e2d0e77c5603b7764fa252a4c26807a8577f18ac2fdd"
+    },
+    "a94ee163b0754d87f56cdb4e429b67dc799ccbb22833c4016902d071b2cb7081": {
+      "category": "games/rpg",
+      "name": "akalebeth+",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/akalabeth/akalebeth+.dsk",
+      "hash": "a94ee163b0754d87f56cdb4e429b67dc799ccbb22833c4016902d071b2cb7081"
+    },
+    "84a70d6506fad127a586bb89f96845152dfe05c59c9c0d452f1bf81b4ae0a7f8": {
+      "category": "games/rpg",
+      "name": "Bard's Tale III (san inc crack)",
+      "version": null,
+      "source_path": "apple2_mirror/Collection_san_inc/images/games/collections/san_inc_dos/Bard's Tale III (san inc crack).2mg",
+      "hash": "84a70d6506fad127a586bb89f96845152dfe05c59c9c0d452f1bf81b4ae0a7f8"
+    },
+    "901b634f08893c8661dec6a271824e7807ae4cb5fbb8137f3e4912e77f18abf7": {
+      "category": "games/rpg",
+      "name": "The Bard's Tale disk 1",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/bards_tale/bards_tale_I/The Bard's Tale disk 1.dsk",
+      "hash": "901b634f08893c8661dec6a271824e7807ae4cb5fbb8137f3e4912e77f18abf7"
+    },
+    "8eb45c6f1b3d84cf73895551fd6bf1df41b1420e57b83d95d6d0bc6f7368c095": {
+      "category": "games/rpg",
+      "name": "Ultima IV - Side A Boot",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/ultima/ultima_IV/Ultima IV - Side A BOOT (Cracked by Overbyte).dsk",
+      "hash": "8eb45c6f1b3d84cf73895551fd6bf1df41b1420e57b83d95d6d0bc6f7368c095"
+    },
+    "4cb6c560f0124018e3d2560e89ac0f515d7e5b8c73a94966f7988c46f6d9eed1": {
+      "category": "games/rpg",
+      "name": "Ultima V - Side 1",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/misc/3d0g_knight_collection/412a - Ultima V - Side 1.dsk",
+      "hash": "4cb6c560f0124018e3d2560e89ac0f515d7e5b8c73a94966f7988c46f6d9eed1"
+    },
+    "6c4b8488065aa37ede2f201dd57712855872b4280e4c0091e320f5e3d3829267": {
+      "category": "games/rpg",
+      "name": "Bard's Tale I - Side A Boot (nib)",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/bards_tale/bards_tale_I/The Bard's Tale I side A boot disk.nib",
+      "hash": "6c4b8488065aa37ede2f201dd57712855872b4280e4c0091e320f5e3d3829267"
+    },
+    "df4c16cf0acbe801ae8f3159b1ecaa31f41d8b7d873187e1b90dac4fbd2f4376": {
+      "category": "games/rpg",
+      "name": "bards_tale_ii_boot",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/bards_tale/bards_tale_II/bards_tale_ii_boot.dsk",
+      "hash": "df4c16cf0acbe801ae8f3159b1ecaa31f41d8b7d873187e1b90dac4fbd2f4376"
+    },
+    "925b0f594a70ec08237b7c7ff29de9194163a9397b0e9275e6f1f9ed26a9bb07": {
+      "category": "games/rpg",
+      "name": "Ultima IV - Side B Town",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/games/rpg/ultima/ultima_IV/Ultima IV - Side B TOWN (Cracked by Overbyte).dsk",
+      "hash": "925b0f594a70ec08237b7c7ff29de9194163a9397b0e9275e6f1f9ed26a9bb07"
+    },
+    "16f8f085e92ce8c03bd770f39bb3528d254ec811c1705e3acbdb8e481a047176": {
+      "category": "utility\\disk",
+      "name": "Locksmith 5.0 (Clean)",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/disk_utils/locksmith/Locksmith 5.0 (Clean).DSK",
+      "hash": "16f8f085e92ce8c03bd770f39bb3528d254ec811c1705e3acbdb8e481a047176"
+    },
+    "c43e982de77c1ef5938bb63d82bc4a9faea36592954031af4fbb46035b91026f": {
+      "category": "utility\\disk",
+      "name": "Advanced Demuffin 1.5 (Boot Tracer + Source)",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/disk_utils/Advanced Demuffin 1.5 with Boot Tracer and Source Code.dsk",
+      "hash": "c43e982de77c1ef5938bb63d82bc4a9faea36592954031af4fbb46035b91026f"
+    },
+    "7eae6ceac8100ba5fd4ec6efe7aadd33039dd819c02ce92e2d7e4c5c88e3ee3a": {
+      "category": "utility\\disk",
+      "name": "Disk Muncher 8.0/9.0",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/disk_utils/DISK_MUNCHER_8.0_9.0_f.dsk",
+      "hash": "7eae6ceac8100ba5fd4ec6efe7aadd33039dd819c02ce92e2d7e4c5c88e3ee3a"
+    },
+    "6d209fcf5aed06111ec57b7b134cf25ea4d77be12a8a71c3c958e6a3673ff79f": {
+      "category": "utility\\disk",
+      "name": "Copy II Plus 3.0",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/disk_utils/copy_ii/Copy II Plus 3.0.dsk",
+      "hash": "6d209fcf5aed06111ec57b7b134cf25ea4d77be12a8a71c3c958e6a3673ff79f"
+    },
+    "65071c5a5f794ad9d7d54027575033140440f6e743cdb6f11ecdcd46f150bd80": {
+      "category": "utility\\disk",
+      "name": "Copy5 3 + Test FDU",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/disk_utils/Copy5_3&Test_FDU.dsk",
+      "hash": "65071c5a5f794ad9d7d54027575033140440f6e743cdb6f11ecdcd46f150bd80"
+    },
+    "182bce41d56642e6280d710071310ed58d128ad7b90ca570f7aa2d0de6aa65fa": {
+      "category": "utility\\disk",
+      "name": "Apple Aids (patched)",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/disk_utils/Apple Aids - Advanced Operating Systems (patched).dsk",
+      "hash": "182bce41d56642e6280d710071310ed58d128ad7b90ca570f7aa2d0de6aa65fa"
+    },
+    "6626a7d61ae13e8e4161b000dca1bd9759913c2abccbe952731350b2af248459": {
+      "category": "utility\\disk",
+      "name": "Back It Up III",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/disk_utils/Back It Up III.dsk",
+      "hash": "6626a7d61ae13e8e4161b000dca1bd9759913c2abccbe952731350b2af248459"
+    },
+    "09e8893c7dd8008c8bce374218253e3126e7cd932670d765f41e5039db883dd5": {
+      "category": "utility\\disk",
+      "name": "Apple Backup II 1.0.1",
+      "version": null,
+      "source_path": "apple2_mirror/ftp.apple.asimov.net/images/disk_utils/Apple Backup II 1.0.1 - 680-0220-B.dsk",
+      "hash": "09e8893c7dd8008c8bce374218253e3126e7cd932670d765f41e5039db883dd5"
+    }
+  }
+}

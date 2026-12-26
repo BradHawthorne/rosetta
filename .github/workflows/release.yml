@@ -1,0 +1,175 @@
+# Rosetta Release Pipeline
+# Creates releases with pre-built binaries for all platforms
+
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  # ROS-3: a tag that disagrees with platform/include/rosetta_version.h would
+  # publish binaries whose --version names another release.  Refuse it before
+  # anything is built.
+  verify:
+    name: Tag matches the source version
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Compare the tag with ROSETTA_VERSION_STRING
+        shell: bash
+        run: |
+          want="${GITHUB_REF_NAME#v}"
+          have=$(sed -n 's/^#define ROSETTA_VERSION_STRING "\(.*\)"/\1/p' platform/include/rosetta_version.h)
+          echo "tag ${GITHUB_REF_NAME} -> ${want}; source says ${have}"
+          test -n "${have}" && test "${want}" = "${have}"
+
+  build:
+    name: Build (${{ matrix.name }})
+    needs: verify
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Windows x64 (MSVC)
+          - name: windows-x64
+            os: windows-latest
+            compiler: msvc
+            generator: "Visual Studio 17 2022"
+            arch: x64
+            ext: .exe
+
+          # macOS Intel
+          - name: macos-x64
+            os: macos-15-intel
+            compiler: clang
+            generator: "Unix Makefiles"
+            arch: x64
+            ext: ""
+
+          # macOS ARM64
+          - name: macos-arm64
+            os: macos-latest
+            compiler: clang
+            generator: "Unix Makefiles"
+            arch: arm64
+            ext: ""
+
+          # Linux x64
+          - name: linux-x64
+            os: ubuntu-latest
+            compiler: gcc
+            generator: "Unix Makefiles"
+            arch: x64
+            ext: ""
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Configure (MSVC)
+        if: matrix.compiler == 'msvc'
+        run: cmake -B build -G "${{ matrix.generator }}" -A ${{ matrix.arch }} -DCMAKE_BUILD_TYPE=Release
+
+      - name: Configure (Unix)
+        if: matrix.compiler != 'msvc'
+        run: cmake -B build -G "${{ matrix.generator }}" -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build (MSVC)
+        if: matrix.compiler == 'msvc'
+        run: cmake --build build --config Release --parallel
+
+      - name: Build (Unix)
+        if: matrix.compiler != 'msvc'
+        run: cmake --build build --parallel
+
+      - name: Test and report coverage
+        shell: bash
+        run: |
+          code=0
+          ctest --test-dir build -C Release --output-on-failure > ctest.log 2>&1 || code=$?
+          cat ctest.log
+          python scripts/check_ctest_coverage.py --log ctest.log --min-registered 150
+          exit $code
+
+      # Use the same install layout as users.  The old executable-only copy
+      # omitted templates, runtime assembly, equates, Rez includes, and DLLs.
+      - name: Stage package
+        run: python scripts/package_release.py --build-dir build --output-dir dist --config Release
+
+      - name: Verify staged package
+        run: python scripts/check_package.py --prefix dist
+
+      - name: Create archive (Windows)
+        if: matrix.os == 'windows-latest'
+        run: Compress-Archive -Path dist\* -DestinationPath rosetta-${{ matrix.name }}.zip
+
+      - name: Create archive (Unix)
+        if: matrix.os != 'windows-latest'
+        run: tar -czvf rosetta-${{ matrix.name }}.tar.gz -C dist .
+
+      - name: Upload artifact (Windows)
+        if: matrix.os == 'windows-latest'
+        uses: actions/upload-artifact@v7
+        with:
+          name: rosetta-${{ matrix.name }}
+          path: rosetta-${{ matrix.name }}.zip
+
+      - name: Upload artifact (Unix)
+        if: matrix.os != 'windows-latest'
+        uses: actions/upload-artifact@v7
+        with:
+          name: rosetta-${{ matrix.name }}
+          path: rosetta-${{ matrix.name }}.tar.gz
+
+  release:
+    name: Create Release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+
+      - name: List artifacts
+        run: find artifacts -type f
+
+      # ROS-3: one SHA256SUMS.txt for every archive, attached to the release, so
+      # a download can be checked with `sha256sum -c SHA256SUMS.txt`.
+      - name: Checksums
+        shell: bash
+        run: |
+          mkdir -p dist
+          find artifacts -type f \( -name 'rosetta-*.zip' -o -name 'rosetta-*.tar.gz' \) -exec cp {} dist/ \;
+          cd dist
+          test "$(ls | wc -l)" -eq 4
+          sha256sum rosetta-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          # ROS-3: a draft, so the owner reads the notes and the checksums
+          # before anything is published.
+          draft: true
+          files: |
+            dist/rosetta-windows-x64.zip
+            dist/rosetta-macos-x64.tar.gz
+            dist/rosetta-macos-arm64.tar.gz
+            dist/rosetta-linux-x64.tar.gz
+            dist/SHA256SUMS.txt

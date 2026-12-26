@@ -1,0 +1,23 @@
+Re-bless of the asmiigs masters corpus baseline for ledger ASM-82 (a relocatable value below its segment's ORG is still
+rebased), 2026-11-04.  Base: rosetta_v3 d9ea09c (LNK-27; asmiigs unchanged since 03a32e8).
+
+Change: codegen_seg_relative() rebased a relocation value only when it was at or above the segment's ORG.  A value
+below ORG was written un-rebased and the link added ORG a second time.  It now always subtracts ORG (modulo 2^32);
+the linker's addition wraps back to the source's value.
+
+Measured by assembling every module of the three corpus scopes (323 invocations) with asmiigs 03a32e8 (scratch
+worktree) and this one, with the corpus harness's own arguments: 321 objects identical, 2 changed (both masters scope),
+one relocation record each:
+  GS.OS/OS/GQuit/GQuit.src  segment seg_gldr (ORG $6800), `lda #^prog_draw_start` at $750A:
+      cRELOC size=2 val=$00E1  ->  RELOC size=2 val=$FFFF98E1 (= $E1 - $6800).
+      prog_draw_start is `equ $E12000+14240+73` = $E157E9, absolute.  Linked, the old record gives $68E1, the new $00E1,
+      the value the listing shows (A9 E1 00).
+  GS.OS/OS/SCM/SCM.src      segment start_seg0 (ORG $99D0), `DC.W seg_0_end-seg_0_start` at $99D0:
+      cINTERSEG seg=end_seg0 (ORG $A280) segoff=$0880  ->  INTERSEG segoff=$FFFF6600 (= $0880 - $A280).
+      Linked, the old record gives end_seg0+$880 = $AB00, the new $0880, the value the listing shows (80 08).
+Both records exist only because asmiigs relocates a value that is a constant (the bank byte of an absolute equate; a
+difference of labels in two fixed segments); that is ledger ASM-83.  Neither module links alone (unresolved
+externals), so the linked values above are computed from the records, not measured.
+Oracle: Apple's Applesoft.make chain (AsmIIGS -> LinkIIGS -> MakeBinIIGS) on Apple's APPLESOFT.aii now equals
+Apple's shipped 10240-byte GSFirmware/Applesoft/Applesoft byte for byte; before, `#>RESLST-$100` gave $9F twice where
+Apple has $CF.

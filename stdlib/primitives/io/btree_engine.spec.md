@@ -1,0 +1,29 @@
+# prim.io.btree_engine — CANONICAL SPEC
+
+**CANONICAL PRIMITIVE:** `prim.io.btree_engine`
+**TAGS:** `{level: manager, form: spec-only}`  **DOMAIN:** `io/`
+
+> MODE-S owned-redrawn distillation (GS/OS 6.0.1). No Apple code copied.
+
+## ALGORITHM
+A generic B-tree engine over fixed 512-byte nodes, instantiated TWICE per HFS volume (the Catalog Tree keyed by {parentDirID, name}, and the Extents Tree keyed by {forkType, fileID, startABN}). The engine is data-driven entirely by a BTree Control Record (BCR) embedded in the tree's File Control Record, so the SAME code serves both trees; the only per-tree difference is the comparator (bcr_key_cmp_ptr) and the key/record sizes. Operations: SEARCH — bt_tree_search descends from the root, at each level calling bt_search_node (an in-node binary search via the vectored comparator) to find the child to follow; at every level it writes a Tree-Path-Record {node#, record-index} into the Tree Path Table (TPT) so the path is remembered for any subsequent structural fixup; descent ends at the leaf, returning found/not-found + the insert index. INSERT — search to the leaf, then bt_insert_rec attempts a simple in-node insert; if the record won't fit, bt_split_lt splits the node, promotes the median's index key to the parent (using the TPT breadcrumb to find the parent slot), and the split can CASCADE up the TPT to the root, growing tree depth by one if the root splits. DELETE — locate via search, bt_delete_rec removes the record and compacts the node; underflow triggers bt_rotate_lt / bt_rot_rec_lt (borrow a record from the left sibling) or a node free (bt_free_node) and an upward index-key fixup along the TPT. The index keys in interior nodes are the FIRST key of each child subtree, padded to bcr_max_key; after any structural change bt_upd_i_key rewrites the parent's index key. All node reads/writes go through bt_get_node/bt_rel_node (the node-buffer cache) and node allocation goes through bt_get_map/bt_alloc_node/bt_free_node (the allocation-map node, node 2 of the tree).
+
+## DATA MODEL
+BCR (in t-FCR): flags, key_cmp_ptr(L), idx_rec_ptr(L), tpt_ptr(L), level(W), node_mark(L), index_mark(W), depth(W), root_node(L), num_recs(L), first_node(L), last_node(L), node_size(W), max_key(W), num_nodes(L), free_nodes(L). Tree Path Table = max_btree_depth(8) * Tree-Path-Record{node_num(L), rec_index(W)} = 48 bytes. Node Descriptor (14B at node head): fLink(L), bLink(L) (doubly-linked leaf chain + map chain), type(B: 0=index/$ff=leaf/1=header/2=map), level(B), num_recs(W), reserved(W). A node = a 512B block: header descriptor at the front, records packed forward, and a BACKWARD-GROWING table of 2-byte record offsets at the END of the node (offset[0] at node_size-2, offset[N] at node_size-2-2N); see prim.fs.btree_node_offsets. The header node (node 0) holds a Header Record (depth/root/numRecs/first/last/nodeSize/maxKey/numNodes/freeNodes) + a map record (the free-node bitmap).
+
+## INVARIANTS
+- The TPT MUST be rebuilt by a fresh bt_tree_search before any insert/delete that may rebalance — every structural fixup reads the breadcrumb {node#, rec_index} the descent left at each level; a stale TPT updates the wrong parent key.
+- Interior (index) keys are FIXED length (bcr_max_key), leaf keys are VARIABLE length — bt_upd_i_key pads the variable source key with $00 to max_key when promoting it; descent comparators must compare against the padded form.
+- Tree depth <= max_btree_depth (8). A split that would exceed it is a structural error (bt_depth_err); the engine reports it masked to SCM rather than corrupting the tree.
+- Every node fetched by bt_get_node MUST be released by bt_rel_node (the buffer cache is tiny — 4 node buffers); a leaked pin starves the cache (bt_no_node_buffers).
+- Splits/deletes update the global counts in the BCR (num_recs, num_nodes, free_nodes, first/last_node) AND mark the t-FCR dirty so bt_flush writes the header node back; the on-disk Header Record must match the in-memory BCR at flush.
+- The leaf chain (fLink/bLink) MUST stay consistent across split/delete so sequential traversal (get_dir_entry, et_search) can walk leaves in key order without re-descending.
+
+## EVIDENCE
+Recovered in full from hfs.fst.btree: bt_tree_search (lines ~13491) shows the per-level TPT write (bt_loc_tpr + tpr_node_num/tpr_rec_index store) and the descent loop following the child node# at the parent index; bt_search_node (~11861) is the in-node bsearch; bt_split_lt/bt_rotate_lt/bt_rot_rec_lt the rebalancing; bt_upd_i_key (~12036) the 'pad variable key to max_key' promotion; the BCR field layout is fully enumerated in hfs.fst.equ (bcr_*); node-descriptor/header-record layout in equ (nd_*/hdr_*). The TWO-trees-one-engine claim is proven by ct_compare_key vs et_compare_key being the only per-tree comparators, both installed via bcr_key_cmp_ptr and invoked by the generic bt_search_node `jsr (d5,x)`. Reasoning: the depth-8 + 512B-node + doubly-linked-leaf + index-key-is-first-child-key shape is exactly Bruffey's HFS B*-tree, here a faithful 65816 re-implementation.
+
+## PROVENANCE
+GS/OS 6.0.1 HFS FST hfs.fst.btree (Cary Farrier 65816 port of Bill Bruffey's 68k HFS B-tree; Cheryl Ewy FST integration; Monte Benaresh 1992 perf) (occ. 1)
+
+## SIGNATURE
+an FCR carries a BTree Control Record {key_cmp_ptr, idx_rec_ptr, tpt_ptr, level, node_mark, index_mark, depth, root_node, num_recs, first/last_node, node_size, max_key, num_nodes, free_nodes}; ops Search/Insert/Delete/Update/Flush operate by (a) bt_tree_search descent that builds a Tree Path Table (one Tree-Path-Record {node#, rec_index} per level, max depth 8) recording the breadcrumb at every level, (b) an in-node search, (c) on overflow a split/rotate cascade that walks the TPT back UP fixing index keys, (d) all node I/O through a small node-buffer cache + a node-allocation map node

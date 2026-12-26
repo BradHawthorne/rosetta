@@ -1,0 +1,66 @@
+# Base theme — engine defaults (the shared spine every theme inherits).
+# Mirrors the engine's libmui System-7 palette. Hidden from the gallery (leading _).
+
+[theme]
+name = "Base (engine defaults)"
+id = "_base"
+
+[provenance]
+origin = "original"
+author = "Brad Hawthorne"
+source = "engine defaults (libmui System-7 palette, Michel Pollet, MIT)"
+license = ""        # unclaimed: theme data, not our code — credit is the source
+
+[colors.brush]
+documentWindowBackground = "#CCCCCC"
+dialogBackground         = "#DDDDDD"
+titleBarActive           = "#BBBBBB"
+titleBarInactive         = "#DDDDDD"
+content                  = "#F0F0F0"
+listViewBackground       = "#FFFFFF"
+deco                     = "#888888"
+mercury                  = "#9999CC"
+mercuryBg                = "#FFFFFF"
+
+[colors.text]
+windowTitleActive   = "#000000"
+windowTitleInactive = "#888888"
+
+[colors.state]
+# [normal, pressed, disabled]
+buttonFill  = ["#EEEEEE", "#777777", "#EEEEEE"]
+buttonFrame = ["#000000", "#000000", "#888888"]
+buttonText  = ["#000000", "#FFFFFF", "#AAAAAA"]
+
+[fonts]
+title = "Charcoal-12"
+label = "Geneva-9"
+value = "Monaco-9"
+
+[metrics]
+# Platinum metric values, BAKED IN (GetThemeMetric is Carbon-only — see WIDGET_COVERAGE_MATRIX).
+# Tab geometry is exact from Appearance.h 3.4.1. Calibration verified against the reference renderer's
+# emitted geometry (host render): titleBarHeight=19 and menuBar=20 are what the renderer's
+# font-relative math actually produces at Chicago-12; scrollBarWidth=16 and tabHeightLarge=21
+# match the renderer's drawing. (Re-check with the calibration measure if fonts/metrics change.)
+titleBarHeight       = 19
+menuBarHeight        = 20
+titleBarControlsH    = 13
+scrollBarWidth       = 16
+sliderThumb          = 12
+smallScrollBarWidth  = 11
+checkBoxSize         = 12
+radioButtonSize      = 12
+pushButtonHeight     = 20
+popupButtonHeight    = 20
+focusRectOutset      = 3
+defaultRingPen       = 3
+disclosureTriangleW  = 12
+disclosureTriangleH  = 12
+littleArrowsW        = 13
+littleArrowsH        = 22
+progressBarThickness = 12
+groupBoxInset        = 6
+tabHeightLarge       = 21
+tabHeightSmall       = 16
+tabPaneOverlap       = 3

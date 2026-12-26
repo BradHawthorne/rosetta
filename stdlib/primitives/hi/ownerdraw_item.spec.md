@@ -1,0 +1,33 @@
+# prim.hi.ownerdraw_item — CANONICAL SPEC
+
+**CANONICAL PRIMITIVE:** `prim.hi.ownerdraw_item`
+**TAGS:** `{level: hi-behavior, form: spec-only}`  **DOMAIN:** `hi/`
+
+> Owned-redrawn distillation (GS/OS 6.0.1 Dialog Manager, UserItemDefProc / UserItem.asm). No Apple code copied.
+> ROLE: The DialogMgr's user-item control definition procedure — a "control" whose entire visible behavior is delegated to one app-supplied callback. On the Draw message the defproc draws nothing itself; it fetches the client proc pointer out of the control's data field and long-calls it as `MyItem(dialogPort, itemID)`. It is the GS/OS-Toolbox realization of "owner-draw": the toolbox owns the control record, the message dispatch, the port/origin setup and the hit-test part code, while the application owns every pixel.
+
+## ALGORITHM
+A standard control defproc entered with `{message:WORD, param:LONG, theControl:LONG handle}` and returning `RetValue:LONG`. It links its locals (`ControlPtr, Rect, Dialog, UserItemProc`) and zeroes the LONG `RetValue`. For every message EXCEPT `RecSize` it dereferences the control handle into `ControlPtr`, reads the owning dialog grafport pointer from the control's `CtrlOwner` field into `Dialog`, `_SetPort`s to it, `_SetOrigin 0,0`, then RE-dereferences the handle (both `_SetPort` and `_SetOrigin` may compact memory and move the block). `RecSize` deliberately skips all of that because the control's internal pointers are not yet valid at record-sizing time. It then dispatches `message*2` through `CmdTable` using the push-`(address-1)` / `rts` trick. `CmdTable` routes `drawCntl` AND `newValue` to `DrawUserItem`, `testCntl` to `TestUserItem`, `recSize` to `RecUserItem`, and every other task number (`calcCRect, initCntl, dispCntl, posCntl, thumbCntl, dragCntl, autoTrack, setParams, moveCntl`) to a no-op `UserItemExit`. `DrawUserItem` loads the client proc pointer from the control's `CtrlData` field into `UserItemProc`; if that 4-byte pointer is null (low word zero AND high word zero) it exits drawing nothing, otherwise it pushes the dialog port pointer and the item ID (control refcon low word, `iitemid`) and `jsl long_call` to invoke the app proc as `MyItem(theDialog, itemID)` with no result. `TestUserItem` unconditionally returns the part code `inUserItem` (12). `RecUserItem` returns `UserItemSIZE` (= `STDCTRLSIZE`; the user item carries no data beyond the standard control record).
+
+## DATA MODEL
+- Standard GS/OS control record: `CtrlOwner` (LONG, owning dialog grafport pointer), `CtrlData` (LONG, the app-supplied user-item proc pointer = the owner-draw callback), `CtrlRefCon` low word = `iitemid` (the dialog item ID). `UserItemSIZE` = `STDCTRLSIZE` (no extra fields).
+- Defproc ABI: input `{message:WORD, param:LONG, theControl:LONG}`; output `RetValue:LONG`.
+- Callback ABI (`MyItem`): Pascal stack — push dialog grafport (LONG), push item ID (WORD); no return value. Invoked through `long_call`, which turns `{X = address bits 8-23, A = address bits 0-15}` into a `jsl` to that 24-bit destination.
+- `CmdTable`: a 13-entry WORD table of `(routine-1)` addresses indexed by message word; the vector for the `rts`-trick dispatch.
+
+## INVARIANTS
+- TOTAL DRAW DELEGATION: the defproc renders nothing of its own; the Draw message's sole action is the callback, so the application owns every pixel of the item. [channel: side-effect (the client proc draws into the current port)]
+- NULL-PROC = DRAW NOTHING: if the `CtrlData` pointer is all-zero (both low word and high word) the Draw path takes `DrawExit` and produces neither output nor a call — a user item with no installed proc is silently blank. [channel: internal]
+- CALLBACK CONTRACT `MyItem(dialogPort:LONG, itemID:WORD) -> void`: the client proc always receives exactly the owning dialog's grafport pointer and the item's ID, pushed in that order, and returns nothing. [channel: internal (stack ABI)]
+- PORT + ORIGIN NORMALIZED BEFORE EVERY NON-RECSIZE MESSAGE: the defproc `_SetPort`s to the owning dialog and `_SetOrigin 0,0` before dispatch, so the callback always draws in the dialog's coordinate frame with a reset origin; `RecSize` is the single message that skips this (control pointers not yet valid). [channel: side-effect (grafport current-port / origin state)]
+- RE-DEREFERENCE AFTER RELOCATABLE CALLS: the control handle is dereferenced to `ControlPtr`, then dereferenced AGAIN after `_SetPort`/`_SetOrigin`, because those toolbox calls may compact memory and relocate the handle's block. [channel: internal (memory-safety)]
+- HIT TEST IS UNCONDITIONAL `inUserItem`; NEW-VALUE FALLS THROUGH TO DRAW: `testCntl` always returns part code `inUserItem` (12) with no rect test of its own (the enclosing item search does containment), and `newValue` is table-routed to `DrawUserItem` so setting a value redraws. [channel: output (RetValue) / control dispatch]
+
+## IMPROVEMENT
+none
+
+## EVIDENCE
+`dialog.asm` (copy `UserItem.asm`, TITLE 'UserItem Definition Procedure', Jean-Charles Mourey). `ENTRY UserItemDefProc` / `UserItemDefProc PROC` with locals `ControlPtr / Rect / Dialog / UserItemProc / SizeLocals`; the RecSize guard `lda <CtlMessage / cmp #RecSize / beq SkipThisShit`; the port setup `movelong [<ControlPtr],CtrlOwner,<Dialog` + `_SetPort` + `_SetOrigin` bracketed by two `movelong [<theControl],0,<ControlPtr` deref points; the rts-trick dispatch `lda <CtlMessage / asl a / tax / lda >CmdTable,x / pha / rts`; `CmdTable` (`DC.W DrawUserItem-1`, `... TestUserItem-1`, the `DC.W DrawUserItem-1 ; new value fall thru draw routine` slot, and `RecUserItem-1`); `DrawUserItem` (`movelong [<ControlPtr],CtrlData,<UserItemProc`, the `lda <UserItemProc / bne CallIt / lda <UserItemProc+2 / beq DrawExit` null-guard, `pushlongdp <Dialog`, `ldy #iitemid / lda [<ControlPtr],y / pha`, `lda <UserItemProc / ldx <UserItemProc+1 / jsl long_call`); `TestUserItem` (`movelong #inUserItem,<RetValue`); `RecUserItem` (`movelong #UserItemSIZE,<RetValue`); `long_call PROC` (the computed `jsl (ax)` helper: `phx / phb / dec a / sta 1,s / rtl`). Field equates: `CtrlOwner equ CtrlNext+4`, `CtrlData equ CtrlAction+4`, `iitemid equ CtrlRefCon`, `UserItemSIZE equ STDCTRLSIZE`, `inUserItem equ 12`. Source-line-verified against `GSToolbox\DialogMgr\dialog.asm`.
+
+## PROVENANCE
+GS/OS 6.0.1 Dialog Manager (`dialog.asm` / `UserItem.asm`, `UserItemDefProc`). Apple 1988-92 (Written by Dan Oliver / UserItem by Jean-Charles Mourey). occ. 1 (NEW; PASS-2 Toolbox DEPTH re-walk 2026-07-07). Cross-refs: `long_call` (the computed long-jsl helper the callback rides), and the sibling dialog item defprocs (StatText / EditLine / IconItem / ScrollBar) which share the identical `CmdTable` rts-trick dispatch shell.

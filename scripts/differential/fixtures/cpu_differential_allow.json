@@ -1,0 +1,134 @@
+{
+  "schema": "rosetta-cpu-differential-allow-v1",
+  "ledger": "LOOP-04 (accepted); LOOPA-09 made it enforced; LOOPA-06 (2026-10-23) widened it to 207 legal-state vectors over a 16 MB reference with banks 0-3 digested",
+  "vectors": 208,
+  "note": "Each entry is keyed by (vector, expected difference): the exact set of differing fields AND the exact value each side reports for every differing field. Any other STATE or CYCLE divergence fails the gate; so does an entry whose difference changes, and an entry that no longer differs (tighten this file). Recorded 2026-10-23 against GSSquared build lib/ of 813914fe (fork working tree cac3acdb). The reference side now addresses all 16 MB (audit A15 fixed), and every DBR and PBR term in sim.c is reached by some vector with a non-zero bank (mutation-measured; see the README).",
+  "known_differences": [
+    {
+      "vector": "COP 12 native",
+      "kind": "STATE",
+      "fields": [
+        "CYC",
+        "MEM",
+        "P",
+        "PC",
+        "S"
+      ],
+      "ros": {
+        "CYC": "7",
+        "MEM": "C2B9696D",
+        "P": "30",
+        "PC": "1002",
+        "S": "01FF"
+      },
+      "gsq": {
+        "CYC": "8",
+        "MEM": "FD67F39F",
+        "P": "34",
+        "PC": "4000",
+        "S": "01FB"
+      },
+      "reason": "stop policy: lib65816 stops at COP (SIM_STOP_COP) without taking the trap; GSSquared takes it -- pushes PBR/PC/P (S-4), sets I, jumps through the native COP vector ($4000) and charges the native 8th cycle"
+    },
+    {
+      "vector": "BRK native",
+      "kind": "STATE",
+      "fields": [
+        "CYC",
+        "MEM",
+        "P",
+        "PC",
+        "S"
+      ],
+      "ros": {
+        "CYC": "7",
+        "MEM": "DF00BAF5",
+        "P": "30",
+        "PC": "1002",
+        "S": "01FF"
+      },
+      "gsq": {
+        "CYC": "8",
+        "MEM": "878A5297",
+        "P": "34",
+        "PC": "4010",
+        "S": "01FB"
+      },
+      "reason": "stop policy: lib65816 stops at BRK (SIM_STOP_BRK); GSSquared takes the native BRK trap through its vector ($4010)"
+    },
+    {
+      "vector": "BRK emulation",
+      "kind": "STATE",
+      "fields": [
+        "MEM",
+        "P",
+        "PC",
+        "S"
+      ],
+      "ros": {
+        "MEM": "DF00BAF5",
+        "P": "30",
+        "PC": "1002",
+        "S": "01FF"
+      },
+      "gsq": {
+        "MEM": "5117CC5B",
+        "P": "34",
+        "PC": "4030",
+        "S": "01FC"
+      },
+      "reason": "stop policy: lib65816 stops at BRK; GSSquared takes the emulation-mode IRQ/BRK trap (PC/P pushed, S-3) through $4030; both charge 7 cycles"
+    },
+    {
+      "vector": "MVN X8 wrap",
+      "kind": "STATE",
+      "fields": [
+        "MEM",
+        "X"
+      ],
+      "ros": {
+        "MEM": "9C6B3C97",
+        "X": "0001"
+      },
+      "gsq": {
+        "MEM": "015DDBF6",
+        "X": "0101"
+      },
+      "reason": "fork defect, audit A12 (fork companion): with x=1 or E=1 a block move steps X/Y as 8-bit values (Eyes/Lichty; bsnes instructionBlockMove8), which lib65816 does since LOOPA-06; the fork's move_memory has stepped 16 bits since 4bcab908 (2026-09-11), a change made to agree with vectors that began in an illegal state. lib65816 is right here; remove this entry when the fork is fixed"
+    },
+    {
+      "vector": "MVP X8 wrap",
+      "kind": "STATE",
+      "fields": [
+        "MEM",
+        "X"
+      ],
+      "ros": {
+        "MEM": "F4DA6B95",
+        "X": "00FE"
+      },
+      "gsq": {
+        "MEM": "5BD21236",
+        "X": "FFFE"
+      },
+      "reason": "fork defect, audit A12 (fork companion): with x=1 or E=1 a block move steps X/Y as 8-bit values (Eyes/Lichty; bsnes instructionBlockMove8), which lib65816 does since LOOPA-06; the fork's move_memory has stepped 16 bits since 4bcab908 (2026-09-11), a change made to agree with vectors that began in an illegal state. lib65816 is right here; remove this entry when the fork is fixed"
+    },
+    {
+      "vector": "MVN E-mode",
+      "kind": "STATE",
+      "fields": [
+        "MEM",
+        "X"
+      ],
+      "ros": {
+        "MEM": "9C6B3C97",
+        "X": "0001"
+      },
+      "gsq": {
+        "MEM": "015DDBF6",
+        "X": "0101"
+      },
+      "reason": "fork defect, audit A12 (fork companion): with x=1 or E=1 a block move steps X/Y as 8-bit values (Eyes/Lichty; bsnes instructionBlockMove8), which lib65816 does since LOOPA-06; the fork's move_memory has stepped 16 bits since 4bcab908 (2026-09-11), a change made to agree with vectors that began in an illegal state. lib65816 is right here; remove this entry when the fork is fixed"
+    }
+  ]
+}

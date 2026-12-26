@@ -1,0 +1,1 @@
+test	equ	1\t	;comment			+2	END

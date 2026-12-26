@@ -1,0 +1,172 @@
+{
+  "bank_id": "FF",
+  "bank_name": "Firmware (Bank $FF)",
+  "description": "Apple IIGS ROM 03 Tenspeed Bank $FF - 99.9% identical to ROM 03, 82.9% to ROM 04. Has ROM 03 versions of AD35/SmartPort (before ROM 04 bug fixes).",
+  "address": "0xFF0000",
+  "size_bytes": 65536,
+  "checksum": "0e5f2c076a37b310",
+  "components": [
+    {
+      "id": "SERIAL",
+      "name": "Serial Driver",
+      "address": "0xFF0000",
+      "size": 7174,
+      "color": "#4CAF50",
+      "description": "SCC serial port driver - IDENTICAL to ROM 03/04",
+      "entry_points": [
+        {"address": "0xFF0000", "name": "SerialEntry", "description": "Main entry point (JMP $000C)"},
+        {"address": "0xFF0003", "name": "SerialPascal", "description": "Pascal entry"}
+      ],
+      "doc_ref": "Serial/Serial.md"
+    },
+    {
+      "id": "ATALK",
+      "name": "AppleTalk",
+      "address": "0xFF1C06",
+      "size": 3,
+      "color": "#9C27B0",
+      "description": "AppleTalk ROM stub - IDENTICAL to ROM 03/04"
+    },
+    {
+      "id": "SERIAL_DATA",
+      "name": "Serial/AppleTalk Data",
+      "address": "0xFF1C09",
+      "size": 6135,
+      "color": "#81C784",
+      "description": "Data tables - IDENTICAL to ROM 03/04",
+      "region_type": "DATA_BYTE"
+    },
+    {
+      "id": "AD35",
+      "name": "AD 3.5\" Driver",
+      "address": "0xFF3400",
+      "size": 8704,
+      "color": "#FF9800",
+      "description": "Apple 3.5\" floppy driver - IDENTICAL to ROM 03 (only 9% similar to ROM 04 - major rewrite)",
+      "entry_points": [
+        {"address": "0xFF3400", "name": "AD35Entry", "description": "Main entry point"},
+        {"address": "0xFF3403", "name": "AD35Init", "description": "Driver initialization"}
+      ],
+      "notes": [
+        "ROM 04 has completely rewritten AD35 driver (bug fixes)",
+        "Tenspeed uses ROM 03 version before the rewrite"
+      ]
+    },
+    {
+      "id": "SMARTPORT",
+      "name": "SmartPort",
+      "address": "0xFF5600",
+      "size": 3584,
+      "color": "#2196F3",
+      "description": "SmartPort driver - 99.1% similar to ROM 03 (only 18% to ROM 04 - major rewrite)",
+      "entry_points": [
+        {"address": "0xFF5600", "name": "SmartPortEntry", "description": "Main entry point"}
+      ],
+      "notes": [
+        "ROM 04 has completely rewritten SmartPort driver (bug fixes)",
+        "Tenspeed uses nearly identical ROM 03 version"
+      ]
+    },
+    {
+      "id": "DIAG",
+      "name": "Diagnostics",
+      "address": "0xFF6400",
+      "size": 4608,
+      "color": "#F44336",
+      "description": "Power-on self-test - IDENTICAL to ROM 03/04",
+      "entry_points": [
+        {"address": "0xFF6400", "name": "DiagEntry", "description": "Diagnostics entry"}
+      ],
+      "doc_ref": "Diagnostics/Diagnostics.md"
+    },
+    {
+      "id": "MONITOR",
+      "name": "Monitor",
+      "address": "0xFF7600",
+      "size": 18944,
+      "color": "#607D8B",
+      "description": "System monitor - IDENTICAL to ROM 03 (98% similar to ROM 04)",
+      "entry_points": [
+        {"address": "0xFF7600", "name": "MonitorEntry", "description": "Monitor entry"},
+        {"address": "0xFFF800", "name": "AutoStart", "description": "Reset vector handler"}
+      ],
+      "doc_ref": "Monitor/Monitor.md"
+    },
+    {
+      "id": "SLOT_ROMS",
+      "name": "Slot ROMs ($C0-$C7)",
+      "address": "0xFFC000",
+      "size": 2048,
+      "color": "#9E9E9E",
+      "description": "Slot firmware - IDENTICAL to ROM 03/04"
+    },
+    {
+      "id": "VIDEO_FIRMWARE",
+      "name": "80-Column Video Firmware",
+      "address": "0xFFC800",
+      "size": 2048,
+      "color": "#607D8B",
+      "description": "80-column text firmware - IDENTICAL to ROM 03/04",
+      "entry_points": [
+        {"address": "0xFFC800", "name": "PINIT1_0", "description": "Pascal 1.0 video init"},
+        {"address": "0xFFC803", "name": "BASICINIT", "description": "BASIC video initialization"}
+      ],
+      "doc_ref": "Monitor/SLOT3.C8.CF.md"
+    },
+    {
+      "id": "APPLESOFT",
+      "name": "Applesoft BASIC",
+      "address": "0xFFD000",
+      "size": 12288,
+      "color": "#795548",
+      "description": "Applesoft BASIC interpreter - IDENTICAL to ROM 03/04",
+      "entry_points": [
+        {"address": "0xFFD000", "name": "ApplesoftCold", "description": "Cold start"},
+        {"address": "0xFFD003", "name": "ApplesoftWarm", "description": "Warm start"}
+      ],
+      "doc_ref": "Applesoft/Applesoft.md"
+    },
+    {
+      "id": "VECTORS",
+      "name": "CPU Vectors",
+      "address": "0xFFFFE0",
+      "size": 32,
+      "color": "#F44336",
+      "description": "6502/65816 interrupt vectors",
+      "region_type": "DATA_WORD"
+    }
+  ],
+  "vectors": {
+    "reset": "0xFA62",
+    "irq": "0xFA40",
+    "nmi": "0xFA43"
+  },
+  "notes": [
+    "Tenspeed Bank $FF is 99.9% identical to ROM 03",
+    "Only 82.9% similar to ROM 04 due to AD35/SmartPort rewrites",
+    "AD35: 9% similar to ROM 04 (major bug fixes in ROM 04)",
+    "SmartPort: 18% similar to ROM 04 (major bug fixes in ROM 04)",
+    "All other components are 100% identical to ROM 03/04"
+  ],
+  "generation_info": {
+    "method": "differential_analysis",
+    "source": "Component-by-component comparison with ROM 03 and ROM 04",
+    "confidence": 0.95,
+    "verified": true,
+    "generated_date": "2026-01-31",
+    "similarity_to_rom03": 0.999,
+    "similarity_to_rom04": 0.829,
+    "component_similarity_to_rom04": {
+      "Serial": 1.0,
+      "AppleTalk": 1.0,
+      "SerialData": 1.0,
+      "AD35": 0.09,
+      "SmartPort": 0.18,
+      "Diagnostics": 1.0,
+      "Monitor": 0.98,
+      "SlotROMs": 1.0,
+      "VideoFW": 1.0,
+      "Applesoft": 1.0
+    }
+  }
+}

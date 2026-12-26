@@ -1,0 +1,22 @@
+Re-bless of all three asmiigs corpus baselines (toolbox .asm, toolbox .a/.aii, masters) for ledger ASM-86 (immediate
+width follows LONGA/LONGI, never REP/SEP/XCE), 2026-11-05.  Base: rosetta_v3 617be65 (ASM-85).
+
+Change: ROSETTA_LONGA_WINS is now default ON (=0 disables), and it no longer waits for the first LONGA/LONGI of a pass
+before pinning the width.  MPW IIgs asm and ORCA/M size `#imm` operands from the directives alone; asmiigs tracked
+REP/SEP/XCE/PLP into the width.  Apple's source relies on the directive rule (TextEdit key.aii: `rep #$20 ;switch back
+to long mode, but still ..assemble in short mode`).
+
+Measured by assembling every module of the three corpus scopes (323 invocations) with the same asmiigs, flag 0 vs 1,
+with the corpus harness's own arguments: 303 objects identical, 20 change, all rc 0 both ways with the same
+diagnostics.  Segments grow or shrink by the immediate bytes the width rule moves.
+Checked against Apple's shipped binaries (each differing site, 6 bytes of context, searched in Apple's file):
+  GS.OS/OS/SCM/SCM.src       vs SYSTEM/GS.OS        44 sites match the new rule, 0 the old;  all four code
+                                                     segments now equal the lengths in Apple's segment headers
+                                                     (oscall $87B, misc $6EC, main $2FFA, bank_e1 $67E)
+  GS.OS/P8/MliSrc.aii        vs SYSTEM/P8           3 new, 0 old
+  GSToolbox/TextEdit/text.aii vs SYSTEM/TOOLS/TOOL034 5 new, 0 old
+  GSToolbox/TextEdit/key.aii  -- its code is not in the shipped TOOL034 (a different build); no evidence either way
+The latch removal changes one object of its own: GS.OS/Drivers/ETalk/ETalk.aii in its NetBoot build, where no LONGI
+precedes GoComp and the `sec / xce ... clc / xce` stack code left X 8-bit: `ldx #$0c03` (_ReadBParam) was `A2 03`.
+Baseline entries changed: masters 7, toolbox 4, toolbox_a 9 (= 20).
+Gate: asmiigs_longa_wins.

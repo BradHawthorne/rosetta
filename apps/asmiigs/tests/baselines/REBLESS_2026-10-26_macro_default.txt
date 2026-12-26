@@ -1,0 +1,19 @@
+Re-bless of the asmiigs toolbox corpus baseline (gsos_corpus_toolbox.json) for the MPW macro function &DEFAULT (gsos61 blocker register, unit A2), 2026-10-26.
+Base: rosetta_v3 e990e52.  Change: `&DEFAULT(value,fallback)` expands to value, or to fallback when value is empty.  It was unknown, so
+`&SL setc &DEFAULT(&SizeLocals,'0')` left the text in place and the assembler took it for an external symbol.
+Measured on all 853 asm rows (corpus_sweep.py, pre = e990e52 build, post = this change): 851 outputs byte-identical, 2 changed:
+ GSToolbox/LineEdit/lineeditproc.asm   UNVERIFIED -> CLEAN, 1711 -> 1711 bytes, hash a88adaf354b7ad6b -> 7ff946e52145c3bb
+ GSToolbox/DialogMgr/dialog.asm        UNVERIFIED -> CLEAN, 20276 -> 20221 bytes, hash 41997ac95903a9f6 -> 4012bc4cb12f4490
+Every changed byte range (omf_range_diff of the pre/post OMF; macros link/tlink in lineeditproc.asm line 151 and DialogMgr/special.macros line 94):
+ lineeditproc.asm, segment LineEditProc, 44 single-byte ranges, no size change.  `sbc #&SL` and `input equ &SL+3` had SL unresolved (0);
+   with `link 10,SizeLocals` they now carry the real local-frame size.  First range +$0003: 00 -> 1E (the frame size, 30, in
+   `sbc #SL`); every stack-relative operand that is `input+n`/`output+n` moves by +$21 = 30 + 3 (0A->2B, 0C->2D, 08->29,
+   FF->20, 09->2A, FE->1F ...): the old stack offsets pointed into the caller's frame instead of past the locals.
+ dialog.asm, segments DialogStartup/NewModalDialog/NewModelessDialog/CloseDialog/GetNewModalDialog (-5 bytes each): `tlink 2` with no
+   locals now resolves &SL = '0', so `if &SL='0' GOTO .DontSubtract` skips `sec / sbc #SL / tcs` (38 E9 xx xx 1B = 5 bytes) exactly as the
+   macro author wrote it; before, &SL was the unexpanded text and the test was false.  NewDialog (27 ranges) and DialogFromTemplate (18 ranges), same size: +$0003 00 -> 18 and 00 -> 08 (the frame sizes in sbc #SL),
+   and the stack-relative operands above them move by the same SL+offset rule (NewDialog +$0092 16 -> 31, +$00B7 12 -> 2D, +$00C4 0A -> 25;
+   DialogFromTemplate +$000C 0A -> 15, +$000E 08 -> 13, +$0010 06 -> 11, +$0012 04 -> 0F: all +$0B or +$1B = SL + 3 for their SL).
+No other byte in the two files moved, and no other root changed.
+Not covered: no shipped LineEdit/Dialog Manager object matches these standalone sources here, so the evidence is the macro text itself
+(its own comments and the `if &SL='0'` guard) and the internal consistency of the offsets (+$21 = SL+3 for SL=30).

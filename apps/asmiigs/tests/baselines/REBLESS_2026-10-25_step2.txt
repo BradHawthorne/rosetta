@@ -1,0 +1,24 @@
+Re-bless of the asmiigs toolbox corpus baseline for FIRST_PRINCIPLES step 2 (bare GOTO/AGO in open code), 2026-10-25.
+Base: rosetta_v3 b52a101 (step 1).  Change: an unconditional `GOTO .label` / `AGO .label` outside a macro now skips
+the lines up to the line that carries its target label (it used to be accepted and ignored, so the lines it guards
+assembled anyway).  A GOTO inside a false IF block is not executed.  A target that never appears is an error.
+Measured on all 853 asm rows (evidence/harness/corpus_sweep.py): 846 outputs byte-identical, 7 changed, 0 newly
+failing; 8 rows leave UNVERIFIED (exit 0 with warnings) for CLEAN: the 3 dialogdata above plus shifts.asm, and 4
+roots whose bytes are unchanged and whose only warnings were MULTIDEF notices for the duplicate definitions inside
+the now-skipped text (QD/QDEquates/TEXTEQUATES, QD/text.asm, QDAux/faces.asm, QDAux/text.asm).
+Proof method (evidence/harness/skip_oracle.py): physically DELETE the lines between each executed GOTO/AGO and its
+target label, assemble the edited source with the PRE-change binary (which ignores GOTO), and compare its OMF with the
+new binary's OMF of the original source.  All 7 changed roots are byte-IDENTICAL under that oracle, so every changed
+byte range - including the shifted label-address words - is the deletion and nothing else.  IW.ASM's GOTOs are in its
+included files (dialogdata.asm, hld.asm, lld.asm); the oracle edits those too.
+Re-blessed hashes (the only six that moved in a baseline; every other blessed hash is unchanged; masters 96/96 and
+toolbox_a 95/95 unchanged):
+ tb  GSToolbox/PrinterDrivers/Epson/dialogdata.asm  6449 -> 6017 bytes (-432): `GOTO .suite` (L245), `.FRXPF1` (L534), `.FRXPF2` (L557) skip the other-language/other-printer variant text.
+ tb  GSToolbox/PrinterDrivers/IW/dialogdata.asm     6489 -> 6054 (-435): same construct (3 GOTOs).
+ tb  GSToolbox/PrinterDrivers/LW/dialogdata.asm     4910 -> 4404 (-506): same construct.
+ tb  GSToolbox/PrinterDrivers/IW/IW.ASM            36677 -> 36166 (-511): GOTOs in dialogdata.asm/hld.asm/lld.asm (68/28/206 skipped lines).
+ tb  GSToolbox/QD/init.asm                          8104 -> 8040 (-64): 50 skipped lines.
+ tb  GSToolbox/QD/shifts.asm                         593 -> 583 (-10): `GOTO .skip` (L122) skips the Shift7 routine variant (L123-133).
+Changed but not in a blessed baseline: A.U.G/CtlPanel/ModemCDEV/modem.aii 1024 -> 933 (-91; 63 skipped lines), oracle-identical.
+Not covered: no original-tool oracle exists; "the lines the original skipped" is the documented meaning of GOTO/AGO, and
+the oracle proves only that the new binary does exactly that and nothing else.

@@ -1,0 +1,29 @@
+# Charcoal — the OS 8.5 high-contrast dark theme.
+# Inherits PLATINUM (2-level chain) and darkens it — demonstrates inheritance depth.
+
+[theme]
+name = "Charcoal"
+id = "charcoal"
+inherits = "platinum"
+
+[provenance]
+origin  = "derived"
+author  = "Brad Hawthorne"
+source  = "Mac OS 8.5 'Charcoal' high-contrast theme (reference)"
+license = ""        # unclaimed: theme data, not our code — credit is the source
+
+[colors.brush]
+documentWindowBackground = "#888888"
+titleBarActive           = "#555555"
+titleBarInactive         = "#777777"
+content                  = "#AAAAAA"
+deco                     = "#222222"
+
+[colors.text]
+windowTitleActive   = "#FFFFFF"
+windowTitleInactive = "#CCCCCC"
+
+[colors.state]
+buttonFill  = ["#666666", "#222222", "#666666"]
+buttonFrame = ["#000000", "#000000", "#444444"]
+buttonText  = ["#FFFFFF", "#FFFFFF", "#999999"]

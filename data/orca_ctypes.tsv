@@ -1,0 +1,167 @@
+# orca_ctypes.tsv -- Rosetta OWNED ORCA/C interface type-name FACT TABLE.
+#
+# The type names, macros and globals the ORCA/C (APW C) interface headers
+# publish, by the header that publishes them.  tools/gen_orca_c.py emits them,
+# with the call prototypes (data/sigdb.tsv), constants (data/equates.tsv) and
+# record layouts (apps/asmiigs/include/sigdb_gen.h), as the ORCA/C header names
+# GS/OS's C sources include (<Types.h>, <Control.h>, ...).  Ledger C-iface.
+#
+# Columns: header <TAB> name <TAB> kind <TAB> definition <TAB> src <TAB> note
+#   kind typedef  definition is a C declarator with %s for the name
+#   kind define   definition is the macro's value (emitted #ifndef-guarded)
+#   kind extern   definition is the object's type (an `extern` declaration)
+#   kind fmacro   a function-like macro: definition is (params) then the body
+#   src  APWC     name and width as the GS/OS 6.0.1 source archive's own C
+#                 interface header has them (A.U.G/CtlPanel/LogonCDEV/TYPES.H);
+#                 facts only, no declaration text is copied
+#        USE      as GS/OS's C sources use it: LogonCDEV reads `.textLength` of String(n)
+#                 types 37 times and `.length` only of GSString; the archive's 1988
+#                 TYPES.H copy names that field `length`, and is not the header
+#                 <types.h> reached in Apple's build
+#        PUB      the published name (Apple IIgs Toolbox Reference)
+#        NAME     the type name is an interface fact; its record layout is not
+#                 yet in the fact base, so it is an incomplete struct: pointers
+#                 to it work, its fields do not until the layout is recorded
+#
+# Notes are Rosetta's own annotations.
+Types	Boolean	typedef	unsigned int %s	APWC	2-byte toolbox boolean (BOOL2)
+Types	boolean	typedef	unsigned int %s	APWC	same as Boolean
+Types	BOOLEAN	typedef	unsigned int %s	APWC	same as Boolean
+Types	Byte	typedef	unsigned char %s	APWC	1 byte
+Types	byte	typedef	unsigned char %s	APWC	1 byte
+Types	Word	typedef	unsigned int %s	APWC	2-byte unsigned (W2)
+Types	word	typedef	unsigned int %s	APWC	2-byte unsigned
+Types	Integer	typedef	int %s	APWC	2-byte signed
+Types	integer	typedef	int %s	APWC	2-byte signed
+Types	Long	typedef	long %s	APWC	4-byte signed
+Types	longint	typedef	long %s	APWC	4-byte signed
+Types	Longint	typedef	long %s	APWC	4-byte signed
+Types	LongWord	typedef	unsigned long %s	APWC	4-byte unsigned (L4)
+Types	longword	typedef	unsigned long %s	APWC	4-byte unsigned
+Types	Longword	typedef	unsigned long %s	APWC	4-byte unsigned
+Types	DblWord	typedef	unsigned long %s	APWC	4-byte unsigned (older name)
+Types	Dblword	typedef	unsigned long %s	APWC	4-byte unsigned (older name)
+Types	Ptr	typedef	char *%s	APWC	4-byte pointer
+Types	ptr	typedef	char *%s	APWC	4-byte pointer
+Types	Pointer	typedef	char *%s	APWC	4-byte pointer
+Types	pointer	typedef	char *%s	APWC	4-byte pointer
+Types	Handle	typedef	char **%s	APWC	4-byte handle (pointer to a master pointer)
+Types	handle	typedef	char **%s	APWC	4-byte handle
+Types	Fixed	typedef	long %s	APWC	16.16 fixed point
+Types	Frac	typedef	long %s	APWC	2.30 fraction
+Types	OSErr	typedef	short %s	APWC	2-byte error code
+Types	ProcPtr	typedef	long (*%s)()	APWC	procedure pointer
+Types	VoidProcPtr	typedef	void (*%s)()	APWC	procedure pointer
+Types	WordProcPtr	typedef	Word (*%s)()	APWC	procedure pointer
+Types	LongProcPtr	typedef	LongWord (*%s)()	APWC	procedure pointer
+Types	Rect	typedef	struct Rect %s	APWC	layout in orca_records.tsv
+Types	RectPtr	typedef	struct Rect *%s	APWC	pointer to Rect
+Types	RectHndl	typedef	struct Rect **%s	APWC	handle to Rect
+Types	Point	typedef	struct Point %s	APWC	layout in orca_records.tsv
+Types	PointPtr	typedef	struct Point *%s	APWC	pointer to Point
+Types	PointHndl	typedef	struct Point **%s	APWC	handle to Point
+Types	TimeRec	typedef	struct TimeRec %s	APWC	layout in orca_records.tsv
+Types	TimeRecPtr	typedef	struct TimeRec *%s	APWC	pointer to TimeRec
+Types	TimeRecHndl	typedef	struct TimeRec **%s	APWC	handle to TimeRec
+Types	String	fmacro	(size) struct { unsigned char textLength; char text[size]; }	USE	a Pascal string type of SIZE characters
+Types	Str255	typedef	String(255) %s	USE	Pascal string of up to 255 characters
+Types	StringPtr	typedef	Str255 *%s	APWC	pointer to Str255
+Types	StringHandle	typedef	Str255 **%s	APWC	handle to Str255
+Types	_toolErr	extern	int	APWC	error code of the last toolbox or GS/OS call
+Types	_ownerid	extern	int	APWC	the program's memory user ID
+Types	noError	define	0x0000	APWC	no error
+Types	nil	define	0L	APWC	null pointer
+Types	NIL	define	0L	APWC	null pointer
+Types	NULL	define	0L	APWC	null pointer
+Types	dispatcher	define	0xE10000	APWC	tool dispatcher entry
+Types	FALSE	define	0	APWC	boolean false
+Types	TRUE	define	1	APWC	boolean true
+Types	false	define	0	APWC	boolean false
+Types	true	define	1	APWC	boolean true
+Types	Str32	typedef	String(32) %s	USE	LogonCDEV NewControls.h uses it and defines only Str8 and Str15 itself
+QuickDraw	GrafPort	typedef	struct GrafPort %s	NAME	QuickDraw II port record
+QuickDraw	GrafPortPtr	typedef	struct GrafPort *%s	NAME	pointer to a port
+QuickDraw	RegionHndl	typedef	struct Region **%s	NAME	handle to a region
+Event	EventRecord	typedef	struct EventRecord %s	PUB	layout in orca_records.tsv
+Event	EventRecordPtr	typedef	struct EventRecord *%s	PUB	pointer to EventRecord
+Window	WmTaskRec	typedef	struct WmTaskRec %s	PUB	TaskMaster event record; layout in orca_records.tsv
+Window	WmTaskRecPtr	typedef	struct WmTaskRec *%s	PUB	pointer to WmTaskRec
+Window	WindowPtr	typedef	struct GrafPort *%s	NAME	a window is a port
+Dialog	DialogPtr	typedef	struct GrafPort *%s	NAME	a dialog is a port
+Control	CtlRec	typedef	struct CtlRec %s	NAME	control record
+Control	CtlRecPtr	typedef	struct CtlRec *%s	NAME	pointer to a control record
+Control	CtlRecHndl	typedef	struct CtlRec **%s	NAME	handle to a control record
+GSOS	GSString255	typedef	struct GSString255 %s	APWC	layout in orca_records.tsv
+GSOS	GSString255Ptr	typedef	struct GSString255 *%s	APWC	pointer to GSString255
+GSOS	GSString32	typedef	struct GSString32 %s	APWC	layout in orca_records.tsv
+GSOS	GSString32Ptr	typedef	struct GSString32 *%s	APWC	pointer to GSString32
+GSOS	ResultBuf255	typedef	struct ResultBuf255 %s	APWC	layout in orca_records.tsv
+GSOS	ResultBuf255Ptr	typedef	struct ResultBuf255 *%s	APWC	pointer to ResultBuf255
+GSOS	ResultBuf32	typedef	struct ResultBuf32 %s	APWC	layout in orca_records.tsv
+GSOS	ResultBuf32Ptr	typedef	struct ResultBuf32 *%s	APWC	pointer to ResultBuf32
+Dialog	ItemTemplate	typedef	struct ItemTemplate %s	PUB	layout in orca_records.tsv
+Dialog	ItemTempPtr	typedef	struct ItemTemplate *%s	PUB	pointer to ItemTemplate
+Dialog	DlgTempPtr	typedef	struct DialogTemplate *%s	PUB	the name LogonCDEV Dialog1.c uses
+Dialog	DialogTemplate	typedef	struct DialogTemplate %s	PUB	layout in orca_records.tsv
+Dialog	DialogTempPtr	typedef	struct DialogTemplate *%s	PUB	pointer to DialogTemplate
+Dialog	AlertTemplate	typedef	struct AlertTemplate %s	PUB	layout in orca_records.tsv
+Dialog	AlertTempPtr	typedef	struct AlertTemplate *%s	PUB	pointer to AlertTemplate
+Menu	MenuRecHndl	typedef	struct MenuRec **%s	NAME	handle to a menu record
+Menu	MenuBarRecHndl	typedef	struct MenuBarRec **%s	NAME	handle to a menu bar record
+Control	BarColorsPtr	typedef	struct BarColors *%s	NAME	scroll bar color table
+LineEdit	LERec	typedef	struct LERec %s	NAME	LineEdit record
+LineEdit	LERecPtr	typedef	struct LERec *%s	NAME	pointer to a LineEdit record
+LineEdit	LERecHndl	typedef	struct LERec **%s	NAME	handle to a LineEdit record
+List	MemRec	typedef	struct MemRec %s	APWC	layout in orca_records.tsv
+List	MemRecPtr	typedef	struct MemRec *%s	APWC
+List	MemRecHndl	typedef	struct MemRec **%s	APWC
+List	LColorTable	typedef	struct LColorTable %s	APWC	layout in orca_records.tsv
+List	LColorTablePtr	typedef	struct LColorTable *%s	APWC
+List	LColorTableHndl	typedef	struct LColorTable **%s	APWC
+List	ListCtlRec	typedef	struct ListCtlRec %s	APWC	layout in orca_records.tsv
+List	ListCtlRecPtr	typedef	struct ListCtlRec *%s	APWC
+List	ListCtlRecHndl	typedef	struct ListCtlRec **%s	APWC
+List	ListRec	typedef	struct ListRec %s	APWC	layout in orca_records.tsv
+List	ListRecPtr	typedef	struct ListRec *%s	APWC
+List	ListRecHndl	typedef	struct ListRec **%s	APWC
+QuickDraw	Cursor	typedef	struct Cursor %s	NAME	cursor record
+QuickDraw	CursorPtr	typedef	struct Cursor *%s	NAME	pointer to a cursor record
+QuickDraw	CursorHndl	typedef	struct Cursor **%s	NAME	handle to a cursor record
+QuickDraw	Pattern	typedef	unsigned char %s[32]	PUB	32-byte pen/background pattern (GSCalc SetBackPat(PatternPtr(...)^))
+QuickDraw	PatternPtr	typedef	Pattern *%s	PUB	pointer to a Pattern
+Types	SignedByte	typedef	signed char %s	PUB	1-byte signed (GSCalc theKey)
+Types	IntPtr	typedef	int *%s	USE	pointer to Integer (SetStart.p)
+Types	String255	typedef	String(255) %s	USE	Teach (String255Ptr(theHandle^))
+Types	String255Ptr	typedef	String255 *%s	USE	Teach
+Types	Ref	typedef	struct Ref %s	USE	4-byte reference: pointer, handle or resource ID (Teach ref(1), MyReply.pathRef.refIsHandle^)
+Font	FontID	typedef	struct FontID %s	PUB	family, style, size (Teach)
+Font	FontGlobalsRecord	typedef	struct FontGlobalsRecord %s	PUB	GetFontGlobals (Teach)
+TextEdit	TEStyle	typedef	struct TEStyle %s	PUB	TextEdit style (Teach)
+TextEdit	StyleItem	typedef	struct StyleItem %s	PUB	TextEdit style run (Teach)
+TextEdit	TERecord	typedef	struct TERecord %s	USE	TextEdit control record; only its leading fields are recorded
+TextEdit	TERecordPtr	typedef	struct TERecord *%s	USE	pointer to TERecord
+TextEdit	TERecordHndl	typedef	struct TERecord **%s	USE	handle to TERecord (Teach theTEHandle^^.ctrlFlag)
+Print	PrInfoRec	typedef	struct PrInfoRec %s	PUB	printer information subrecord (Teach prInfo.rPage)
+Print	PrRec	typedef	struct PrRec %s	PUB	print record
+Print	PrRecPtr	typedef	struct PrRec *%s	PUB	pointer to PrRec
+Print	PrRecHndl	typedef	struct PrRec **%s	USE	handle to PrRec (Teach printHndl)
+StdFile	SFReplyRec2	typedef	struct SFReplyRec2 %s	PUB	Standard File class-2 reply (Teach)
+StdFile	TypeSelector	typedef	struct TypeSelector %s	PUB	one SFTypeList2 entry (Teach)
+StdFile	SFTypeList2	typedef	struct SFTypeList2 %s	PUB	Standard File class-2 type list (Teach)
+SANE	DecForm	typedef	struct DecForm %s	PUB	decimal format (GSCalc)
+SANE	DecStr	typedef	String(255) %s	PUB	decimal string; DecStrLen 255 as the Apple Numerics Manual's Pascal interface (GSCalc); IIgs length unverified
+IntMath	LongDivRec	typedef	struct LongDivRec %s	PUB	LongDivide result (GSCalc divResult.quotient)
+Control	BttnColors	typedef	struct BttnColors %s	USE	simple button color table (GSCalc)
+ProDOS	OpenRec	typedef	struct OpenRec %s	PUB	ProDOS 16 OPEN parameters (FindFileGS)
+ProDOS	FileIORec	typedef	struct FileIORec %s	PUB	ProDOS 16 READ/WRITE parameters (FindFileGS)
+ProDOS	DirEntryRec	typedef	struct DirEntryRec %s	PUB	ProDOS 16 GET_DIR_ENTRY parameters (FindFileGS)
+Locator	MessageRec	typedef	struct MessageRec %s	PUB	message center message header
+Locator	MessageRecPtr	typedef	struct MessageRec *%s	PUB	pointer to MessageRec
+Locator	MessageRecHndl	typedef	struct MessageRec **%s	USE	handle to MessageRec (Teach MyMessageRec.messageNext)
+TextEdit	TEInfoRec	typedef	struct TEInfoRec %s	PUB	TEGetTextInfo result (Teach theInfoRec.charCount)
+TextEdit	TEFormat	typedef	struct TEFormat %s	USE	TESetText style format; only its leading fields are recorded (Teach TEFversion = 0, TEFrulerListLength = 2)
+TextEdit	TEFormatPtr	typedef	struct TEFormat *%s	USE	pointer to TEFormat (Teach TEFormatPtr(formatPtr)^.rulerListLength)
+TextEdit	TEFormatHndl	typedef	struct TEFormat **%s	USE	handle to TEFormat
+TextEdit	TEStyleGroup	typedef	struct TEStyleGroup %s	NAME	TEGetSelectionStyle style group
+TextEdit	TEStyleGroupPtr	typedef	struct TEStyleGroup *%s	NAME	pointer to TEStyleGroup
+TextEdit	TEStyleGroupHndl	typedef	struct TEStyleGroup **%s	NAME	handle to TEStyleGroup (Teach TEStyleGroupHndl(TempHandle))

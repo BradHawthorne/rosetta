@@ -1,0 +1,20 @@
+# orca_variants.tsv -- Rosetta OWNED FACT TABLE: the variant arms of interface records.
+#
+# Pascal interfaces give some records alternative field sets over the same bytes (a variant
+# record): GSCalc writes a Rect as wZoom.top/left/bottom/right, Teach reads a FontID's
+# fidLong and a Ref's refIsHandle.  Arm 0 of each record is its orca_records.tsv fields;
+# the arms here overlay it from offset 0.  tools/gen_orca_p.py emits
+# `case integer of 0: (...); 1: (...)`, and refuses an arm larger than the record.  The ORCA/C
+# headers (tools/gen_orca_c.py) keep arm 0 only, as ORCA/C's own headers do.  Ledger P-iface.
+#
+# Columns: record <TAB> arm <TAB> field <TAB> type <TAB> src <TAB> note
+#   type and src as orca_records.tsv
+Rect	1	top	int	USE	GSCalc wZoom.top
+Rect	1	left	int	USE	GSCalc
+Rect	1	bottom	int	USE	GSCalc
+Rect	1	right	int	USE	GSCalc
+Rect	2	topLeft	Point	PUB
+Rect	2	botRight	Point	PUB
+FontID	1	fidLong	long	USE	Teach currentFontID.fidLong
+Ref	1	refIsHandle	Handle	USE	Teach MyReply.pathRef.refIsHandle^
+Ref	2	refIsResource	long	PUB

@@ -1,0 +1,32 @@
+# Notes: {{TITLE}} ({{PUBLISHER}}, {{YEAR}})
+
+## Research Log
+
+<!-- Chronological log of investigation steps, discoveries, and dead ends.
+     Date each entry. -->
+
+## Observations
+
+<!-- Technical observations about the binary, disk format, or game design.
+     Things that stand out as interesting, unusual, or characteristic of the era. -->
+
+## Open Questions (Remaining)
+
+<!-- Unresolved questions that need further investigation or emulator verification. -->
+
+## Open Questions (Resolved)
+
+<!-- Questions that have been answered. Keep the resolution notes for reference. -->
+
+## Historical References
+
+<!-- Links to magazine reviews, author interviews, publisher history,
+     hardware documentation, ROM listings, and other reference material. -->
+
+## Future Work
+
+<!-- Prioritized list of next steps. Mark items as [DONE], [IN PROGRESS], or [BLOCKED]. -->
+
+## Analysis Artifacts
+
+<!-- Index of generated analysis files with brief descriptions. -->

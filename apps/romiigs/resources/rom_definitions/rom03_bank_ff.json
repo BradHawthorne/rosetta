@@ -1,0 +1,315 @@
+{
+  "bank_id": "FF",
+  "bank_name": "Firmware (Bank $FF)",
+  "description": "Apple IIGS ROM 03 Bank $FF - Firmware: Serial, SmartPort, Diagnostics, Monitor, Applesoft. 81% identical to ROM 04.",
+  "address": "0xFF0000",
+  "size_bytes": 65536,
+  "components": [
+    {
+      "id": "SERIAL",
+      "name": "Serial Driver",
+      "address": "0xFF0000",
+      "size": 7174,
+      "color": "#4CAF50",
+      "description": "SCC serial port driver for slots 1 and 2 - IDENTICAL to ROM 04",
+      "source_files": [
+        "serial/serial.asm"
+      ],
+      "entry_points": [
+        {
+          "address": "0xFF0000",
+          "name": "SerialEntry",
+          "description": "Main entry point (JMP $000C)"
+        },
+        {
+          "address": "0xFF0003",
+          "name": "SerialPascal",
+          "description": "Pascal entry"
+        }
+      ],
+      "doc_ref": "Serial/Serial.md"
+    },
+    {
+      "id": "ATALK",
+      "name": "AppleTalk",
+      "address": "0xFF1C06",
+      "size": 3,
+      "color": "#9C27B0",
+      "description": "AppleTalk ROM stub - IDENTICAL to ROM 04",
+      "entry_points": [
+        {
+          "address": "0xFF1C06",
+          "name": "ATalkPatch",
+          "description": "Legacy compatibility JMP"
+        }
+      ]
+    },
+    {
+      "id": "SERIAL_DATA",
+      "name": "Serial/AppleTalk Data",
+      "address": "0xFF1C09",
+      "size": 6135,
+      "color": "#81C784",
+      "description": "Data tables between AppleTalk stub and AD 3.5 driver - IDENTICAL to ROM 04",
+      "region_type": "DATA_BYTE"
+    },
+    {
+      "id": "AD35",
+      "name": "AD 3.5\" Driver",
+      "address": "0xFF3400",
+      "size": 8704,
+      "color": "#FF9800",
+      "description": "Apple 3.5\" floppy disk driver (GCR/MFM) - DIFFERS from ROM 04 (8.6% similar, likely bug fixes)",
+      "source_files": [
+        "AD3.5/AD3.5.asm"
+      ],
+      "entry_points": [
+        {
+          "address": "0xFF3400",
+          "name": "AD35Entry",
+          "description": "Main entry point"
+        },
+        {
+          "address": "0xFF3403",
+          "name": "AD35Init",
+          "description": "Driver initialization"
+        }
+      ]
+    },
+    {
+      "id": "SMARTPORT",
+      "name": "SmartPort",
+      "address": "0xFF5600",
+      "size": 3584,
+      "color": "#2196F3",
+      "description": "SmartPort block device protocol driver - DIFFERS from ROM 04 (18% similar, likely bug fixes)",
+      "source_files": [
+        "smartport/smartport.asm"
+      ],
+      "entry_points": [
+        {
+          "address": "0xFF5600",
+          "name": "SmartPortEntry",
+          "description": "Main entry point"
+        }
+      ]
+    },
+    {
+      "id": "DIAG",
+      "name": "Diagnostics",
+      "address": "0xFF6400",
+      "size": 4608,
+      "color": "#F44336",
+      "description": "Power-on self-test diagnostics - IDENTICAL to ROM 04",
+      "source_files": [
+        "diag/diag.asm"
+      ],
+      "entry_points": [
+        {
+          "address": "0xFF6400",
+          "name": "DiagEntry",
+          "description": "Diagnostics entry"
+        }
+      ],
+      "doc_ref": "Diagnostics/Diagnostics.md"
+    },
+    {
+      "id": "MONITOR",
+      "name": "Monitor",
+      "address": "0xFF7600",
+      "size": 18944,
+      "color": "#607D8B",
+      "description": "System monitor, control panel, mouse, 80-col firmware - 98.4% similar to ROM 04",
+      "source_files": [
+        "monitor/monitor.asm",
+        "monitor/ctlpanel.asm"
+      ],
+      "entry_points": [
+        {
+          "address": "0xFF7600",
+          "name": "MonitorEntry",
+          "description": "Monitor entry"
+        },
+        {
+          "address": "0xFFF800",
+          "name": "AutoStart",
+          "description": "Reset vector handler"
+        }
+      ],
+      "doc_ref": "Monitor/Monitor.md"
+    },
+    {
+      "id": "SLOT_C0",
+      "name": "Slot 0 ROM (Internal)",
+      "address": "0xFFC000",
+      "size": 256,
+      "color": "#9E9E9E",
+      "description": "Internal device slot space - IDENTICAL to ROM 04"
+    },
+    {
+      "id": "SLOT_C1",
+      "name": "Slot 1 ROM",
+      "address": "0xFFC100",
+      "size": 256,
+      "color": "#4CAF50",
+      "description": "Serial port 1 (modem) slot firmware - IDENTICAL to ROM 04"
+    },
+    {
+      "id": "SLOT_C2",
+      "name": "Slot 2 ROM",
+      "address": "0xFFC200",
+      "size": 256,
+      "color": "#4CAF50",
+      "description": "Serial port 2 (printer) slot firmware - IDENTICAL to ROM 04"
+    },
+    {
+      "id": "SLOT_C3",
+      "name": "Slot 3 ROM",
+      "address": "0xFFC300",
+      "size": 256,
+      "color": "#607D8B",
+      "description": "80-column text card slot firmware - IDENTICAL to ROM 04"
+    },
+    {
+      "id": "SLOT_C4",
+      "name": "Slot 4 ROM",
+      "address": "0xFFC400",
+      "size": 256,
+      "color": "#607D8B",
+      "description": "Mouse card slot firmware - IDENTICAL to ROM 04"
+    },
+    {
+      "id": "SLOT_C5",
+      "name": "Slot 5 ROM",
+      "address": "0xFFC500",
+      "size": 256,
+      "color": "#2196F3",
+      "description": "SmartPort slot firmware - IDENTICAL to ROM 04"
+    },
+    {
+      "id": "SLOT_C6",
+      "name": "Slot 6 ROM",
+      "address": "0xFFC600",
+      "size": 256,
+      "color": "#2196F3",
+      "description": "Disk II boot slot firmware - IDENTICAL to ROM 04"
+    },
+    {
+      "id": "SLOT_C7",
+      "name": "Slot 7 ROM",
+      "address": "0xFFC700",
+      "size": 256,
+      "color": "#9C27B0",
+      "description": "AppleTalk slot firmware - IDENTICAL to ROM 04"
+    },
+    {
+      "id": "VIDEO_FIRMWARE",
+      "name": "80-Column Video Firmware",
+      "address": "0xFFC800",
+      "size": 2048,
+      "color": "#607D8B",
+      "description": "Extended 80-column text card firmware - IDENTICAL to ROM 04",
+      "source_files": [
+        "Monitor/SLOT3.C8.CF.aii"
+      ],
+      "entry_points": [
+        {
+          "address": "0xFFC800",
+          "name": "PINIT1_0",
+          "description": "Pascal 1.0 video init"
+        },
+        {
+          "address": "0xFFC803",
+          "name": "BASICINIT",
+          "description": "BASIC video initialization"
+        },
+        {
+          "address": "0xFFCA00",
+          "name": "PINIT",
+          "description": "Pascal video init"
+        }
+      ],
+      "doc_ref": "Monitor/SLOT3.C8.CF.aii.md"
+    },
+    {
+      "id": "APPLESOFT",
+      "name": "Applesoft BASIC",
+      "address": "0xFFD000",
+      "size": 12288,
+      "color": "#795548",
+      "description": "Applesoft BASIC interpreter - 100% similar to ROM 04",
+      "source_files": [
+        "applesoft/applesoft.asm"
+      ],
+      "entry_points": [
+        {
+          "address": "0xFFD000",
+          "name": "ApplesoftCold",
+          "description": "Cold start"
+        },
+        {
+          "address": "0xFFD003",
+          "name": "ApplesoftWarm",
+          "description": "Warm start"
+        }
+      ],
+      "doc_ref": "Applesoft/Applesoft.md"
+    },
+    {
+      "id": "VECTORS",
+      "name": "CPU Vectors",
+      "address": "0xFFFFE0",
+      "size": 32,
+      "color": "#F44336",
+      "description": "6502/65816 interrupt vectors",
+      "region_type": "DATA_WORD"
+    }
+  ],
+  "vectors": {
+    "reset": "0xFA62",
+    "irq": "0xFA40",
+    "nmi": "0xFA43"
+  },
+  "generation_info": {
+    "method": "differential_analysis",
+    "source": "rom04_bank_ff.json",
+    "confidence": 0.95,
+    "verified": true,
+    "verification_method": "Byte-level comparison with ROM 04 (a future ROM revision)",
+    "generated_date": "2026-01-31",
+    "notes": "81.2% byte-identical to ROM 04. Serial, AppleTalk, Diagnostics, SlotROMs, VideoFW, Applesoft are IDENTICAL. Monitor is 98.4% similar. AD35 and SmartPort differ significantly (disk driver bug fixes between versions).",
+    "identical_to_rom04": [
+      "SERIAL",
+      "ATALK",
+      "SERIAL_DATA",
+      "DIAG",
+      "SLOT_C0",
+      "SLOT_C1",
+      "SLOT_C2",
+      "SLOT_C3",
+      "SLOT_C4",
+      "SLOT_C5",
+      "SLOT_C6",
+      "SLOT_C7",
+      "VIDEO_FIRMWARE",
+      "APPLESOFT"
+    ],
+    "similar_to_rom04": [
+      {
+        "component": "MONITOR",
+        "similarity": 0.984
+      }
+    ],
+    "different_from_rom04": [
+      {
+        "component": "AD35",
+        "similarity": 0.086
+      },
+      {
+        "component": "SMARTPORT",
+        "similarity": 0.18
+      }
+    ]
+  },
+  "checksum": "e39b6fb81cc9efab"
+}

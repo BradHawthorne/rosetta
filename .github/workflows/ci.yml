@@ -1,0 +1,372 @@
+# Rosetta CI/CD Pipeline
+# Builds and tests on Windows, macOS, and Linux
+
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Windows MSVC.  windows-2022 still ships Visual Studio 2022; the
+          # windows-latest image moved to Visual Studio 2026 (18), where the
+          # "Visual Studio 17 2022" generator finds no instance.
+          - os: windows-2022
+            compiler: msvc
+            generator: "Visual Studio 17 2022"
+            build_type: Release
+          - os: windows-2022
+            compiler: msvc
+            generator: "Visual Studio 17 2022"
+            build_type: Debug
+
+          # Windows MinGW
+          - os: windows-latest
+            compiler: mingw
+            generator: "MinGW Makefiles"
+            build_type: Release
+          - os: windows-latest
+            compiler: mingw
+            generator: "MinGW Makefiles"
+            build_type: Debug
+
+          # macOS (ARM64)
+          - os: macos-latest
+            compiler: clang
+            generator: "Unix Makefiles"
+            build_type: Release
+          - os: macos-latest
+            compiler: clang
+            generator: "Unix Makefiles"
+            build_type: Debug
+
+          # Linux
+          - os: ubuntu-latest
+            compiler: gcc
+            generator: "Unix Makefiles"
+            build_type: Release
+          - os: ubuntu-latest
+            compiler: gcc
+            generator: "Unix Makefiles"
+            build_type: Debug
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Kill stray lspiigs (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          Get-Process -Name lspiigs -ErrorAction SilentlyContinue | Stop-Process -Force
+
+      # Run 49703091195 attempt 1: both MinGW jobs failed here because
+      # mirror.msys2.org was too slow ("Operation too slow").  The action has no
+      # retry or mirror option, so try once more after a pause before failing.
+      - name: Install MinGW (Windows MinGW only)
+        id: msys2
+        if: matrix.os == 'windows-latest' && matrix.compiler == 'mingw'
+        continue-on-error: true
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: mingw-w64-x86_64-gcc mingw-w64-x86_64-cmake mingw-w64-x86_64-make
+
+      - name: Wait before retrying MinGW install
+        if: matrix.os == 'windows-latest' && matrix.compiler == 'mingw' && steps.msys2.outcome == 'failure'
+        shell: bash
+        run: sleep 60
+
+      - name: Install MinGW (retry)
+        if: matrix.os == 'windows-latest' && matrix.compiler == 'mingw' && steps.msys2.outcome == 'failure'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: mingw-w64-x86_64-gcc mingw-w64-x86_64-cmake mingw-w64-x86_64-make
+
+      - name: Configure (MSVC)
+        if: matrix.compiler == 'msvc'
+        run: cmake -B build -G "${{ matrix.generator }}" -A x64 -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+
+      - name: Configure (MinGW)
+        if: matrix.compiler == 'mingw'
+        shell: msys2 {0}
+        run: cmake -B build -G "${{ matrix.generator }}" -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+
+      - name: Configure (Unix)
+        if: matrix.compiler == 'gcc' || matrix.compiler == 'clang'
+        run: cmake -B build -G "${{ matrix.generator }}" -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+
+      - name: Build (MSVC)
+        if: matrix.compiler == 'msvc'
+        run: cmake --build build --config ${{ matrix.build_type }} --parallel
+
+      - name: Build (MinGW)
+        if: matrix.compiler == 'mingw'
+        shell: msys2 {0}
+        run: cmake --build build --parallel
+
+      - name: Build (Unix)
+        if: matrix.compiler == 'gcc' || matrix.compiler == 'clang'
+        run: cmake --build build --parallel
+
+      - name: Test (MSVC)
+        if: matrix.compiler == 'msvc'
+        shell: bash
+        run: |
+          ctest --test-dir build -C ${{ matrix.build_type }} --output-on-failure > ctest.log 2>&1 || true
+          cat ctest.log
+          python scripts/check_ctest_coverage.py --log ctest.log --min-registered 150
+
+      - name: Test (MinGW)
+        if: matrix.compiler == 'mingw'
+        shell: msys2 {0}
+        run: |
+          ctest --test-dir build --output-on-failure > ctest.log 2>&1 || true
+          cat ctest.log
+          # Portable Python: the MSYS2 shell used by this step does not have
+          # python3 on PATH (windows-latest ships python.exe from
+          # setup-python, and 96b1cbcf changed this line to python3, so the
+          # step exited 127 after 938/938 tests passed in run 49682970737).
+          # Take the first interpreter that actually runs Python 3; the
+          # WindowsApps python3.exe alias exists but is not a working Python.
+          PY=""
+          for cand in python3 python "py -3"; do
+            if $cand -c "import sys; sys.exit(sys.version_info[0] != 3)" >/dev/null 2>&1; then
+              PY="$cand"
+              break
+            fi
+          done
+          if [ -z "$PY" ]; then
+            echo "No working Python 3 interpreter found (tried python3, python, py -3)."
+            exit 1
+          fi
+          echo "coverage gate interpreter: $PY"
+          $PY scripts/check_ctest_coverage.py --log ctest.log --min-registered 150
+
+      - name: Test (Unix)
+        if: matrix.compiler == 'gcc' || matrix.compiler == 'clang'
+        run: |
+          set +e
+          ctest --test-dir build --output-on-failure > ctest.log 2>&1
+          code=$?
+          cat ctest.log
+          if [ "$RUNNER_OS" = "macOS" ] && [ $code -eq 8 ]; then
+            if grep -Eq "100% tests passed, 0 tests failed out of [1-9][0-9]*" ctest.log &&
+               ! grep -q "No tests were found!!!" ctest.log; then
+              echo "ctest exit 8 on macOS with zero failures; treating as success."
+              exit 0
+            fi
+          fi
+          exit $code
+
+
+      # Ledger TST-14.  A green ctest does not say what it did NOT cover.
+      # Six gates skip without licensed trees -- the assembler's only external
+      # oracle and every round-trip quality number -- and a test can stop
+      # REGISTERING entirely (eleven sit in if(EXISTS) wrappers, and the count
+      # moves with the Python version found at configure time).  Both look like
+      # a pass.  This names what did not run and fails on an undeclared skip or
+      # a shrunken registration count.
+      - name: Assert test coverage (Linux/macOS)
+        if: matrix.compiler == 'gcc' || matrix.compiler == 'clang'
+        run: python3 scripts/check_ctest_coverage.py --log ctest.log --min-registered 150
+
+      - name: Quality gates (Linux Release)
+        if: matrix.os == 'ubuntu-latest' && matrix.compiler == 'gcc' && matrix.build_type == 'Release'
+        run: |
+          mkdir -p build/quality-gates
+          python apps/diskiigs/tests/test_diskiigs_cli_regression.py \
+            --diskiigs build/apps/diskiigs/diskiigs \
+            --json build/quality-gates/diskiigs_regression.json \
+            --title-fixtures-manifest apps/diskiigs/tests/title_fixtures_manifest.json
+
+      - name: Upload quality gate reports (Linux Release)
+        if: matrix.os == 'ubuntu-latest' && matrix.compiler == 'gcc' && matrix.build_type == 'Release'
+        uses: actions/upload-artifact@v7
+        with:
+          name: rosetta-quality-gates-linux-release
+          path: build/quality-gates/*.json
+
+      - name: Upload artifacts (MSVC)
+        if: matrix.compiler == 'msvc' && matrix.build_type == 'Release'
+        uses: actions/upload-artifact@v7
+        with:
+          name: rosetta-windows-x64-msvc
+          path: |
+            build/apps/asmiigs/Release/asmiigs.exe
+            build/apps/linkiigs/Release/linkiigs.exe
+            build/apps/deasmiigs/Release/deasmiigs.exe
+
+      - name: Upload artifacts (MinGW)
+        if: matrix.compiler == 'mingw' && matrix.build_type == 'Release'
+        uses: actions/upload-artifact@v7
+        with:
+          name: rosetta-windows-x64-mingw
+          path: |
+            build/apps/asmiigs/asmiigs.exe
+            build/apps/linkiigs/linkiigs.exe
+            build/apps/deasmiigs/deasmiigs.exe
+
+      - name: Upload artifacts (macOS ARM64)
+        if: matrix.os == 'macos-latest' && matrix.build_type == 'Release'
+        uses: actions/upload-artifact@v7
+        with:
+          name: rosetta-macos-arm64
+          path: |
+            build/apps/asmiigs/asmiigs
+            build/apps/linkiigs/linkiigs
+            build/apps/deasmiigs/deasmiigs
+
+      - name: Upload artifacts (Linux)
+        if: matrix.os == 'ubuntu-latest' && matrix.build_type == 'Release'
+        uses: actions/upload-artifact@v7
+        with:
+          name: rosetta-linux-x64
+          path: |
+            build/apps/asmiigs/asmiigs
+            build/apps/linkiigs/linkiigs
+            build/apps/deasmiigs/deasmiigs
+
+  # Ledger TST-14, second half.  The six gates above skip because their inputs
+  # are licensed trees this repository cannot ship -- so on hosted CI they can
+  # never run, and the `Assert test coverage` step exists to say so out loud
+  # rather than let a green check imply otherwise.
+  #
+  # This job is how they DO run: point ROSETTA_GSOS_SRC / ROSETTA_ORCA_AINCLUDE
+  # at the trees (repository variables on a self-hosted runner that has them)
+  # and the corpus gates, the round-trip gates and the relocation-fidelity gate
+  # all execute. Without those variables the job exits cleanly and says nothing
+  # was covered, because a job that silently does nothing is the problem this
+  # whole entry is about.
+  oracle-gates:
+    name: Oracle gates (licensed corpora)
+    runs-on: ${{ vars.ROSETTA_ORACLE_RUNNER || 'ubuntu-latest' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Report whether the oracles are reachable
+        id: probe
+        run: |
+          src="${{ vars.ROSETTA_GSOS_SRC }}"
+          orca="${{ vars.ROSETTA_ORCA_AINCLUDE }}"
+          if [ -n "$src" ] && [ -d "$src" ] && [ -n "$orca" ] && [ -d "$orca" ]; then
+            echo "have=yes" >> "$GITHUB_OUTPUT"
+            echo "Oracle trees present; the corpus gates will run."
+          else
+            echo "have=no" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Oracle gates not run::GSOS_SRC/ORCA_AINCLUDE are not configured on this runner, so the assembler's only external oracle and every round-trip quality gate did NOT run. Set the ROSETTA_GSOS_SRC and ROSETTA_ORCA_AINCLUDE repository variables on a runner that has the licensed trees."
+            {
+              echo "### Oracle gates NOT run"
+              echo ""
+              echo "This job is green only because it was skipped: the licensed GS/OS 6.0.1 and ORCA AInclude trees are not on this runner."
+              echo "The corpus and round-trip gates are run locally against those trees and recorded in docs/internal/HANDOFF.md."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Configure
+        if: steps.probe.outputs.have == 'yes'
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        if: steps.probe.outputs.have == 'yes'
+        run: cmake --build build --parallel
+
+      - name: Run the oracled gates
+        if: steps.probe.outputs.have == 'yes'
+        env:
+          GSOS_SRC: ${{ vars.ROSETTA_GSOS_SRC }}
+          ORCA_AINCLUDE: ${{ vars.ROSETTA_ORCA_AINCLUDE }}
+        run: |
+          ctest --test-dir build --output-on-failure > ctest.log 2>&1 || true
+          cat ctest.log
+          python3 scripts/check_ctest_coverage.py --log ctest.log --min-registered 150
+          # With the trees present these five MUST have run, not skipped.
+          for t in asmiigs_gsos_corpus asmiigs_gsos_corpus_masters                    deasmiigs_corpus_roundtrip deasmiigs_linked_roundtrip                    deasmiigs_reloc_fidelity; do
+            if grep -qE "Test +#[0-9]+: +$t .*Skipped" ctest.log; then
+              echo "FAIL: $t skipped even though the oracle trees are configured."
+              exit 1
+            fi
+          done
+          echo "All five oracled gates executed."
+
+  sanitizers:
+    name: Sanitizers (Ubuntu)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Configure (Clang + ASan/UBSan)
+        run: |
+          cmake -B build -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+            -DCMAKE_C_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" \
+            -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Test
+        env:
+          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: ctest --test-dir build --output-on-failure
+
+  # Run assembler unit tests
+  unit-tests:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    needs: build
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Download artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: rosetta-linux-x64
+          path: bin
+
+      - name: Make executables
+        run: find bin -type f -exec chmod +x {} +
+
+      - name: Run assembler unit tests
+        run: |
+          cd apps/asmiigs/tests/unit
+          ASMIIGS_BIN="$(find "$GITHUB_WORKSPACE/bin" -type f \( -name asmiigs -o -name asmiigs.exe \) | head -n 1)"
+          if [ -z "$ASMIIGS_BIN" ]; then
+            echo "FAIL: unable to locate asmiigs executable under $GITHUB_WORKSPACE/bin"
+            exit 1
+          fi
+          echo "Using assembler: $ASMIIGS_BIN"
+          failures=0
+          for test in *.asm; do
+            echo "Testing $test..."
+            if ! "$ASMIIGS_BIN" -o /tmp/test.omf "$test"; then
+              echo "FAIL: $test"
+              failures=$((failures + 1))
+            fi
+          done
+          if [ "$failures" -ne 0 ]; then
+            echo "Unit tests failed: $failures"
+            exit 1
+          fi
+          echo "Unit tests passed"

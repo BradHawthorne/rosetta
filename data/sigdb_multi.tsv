@@ -1,0 +1,24 @@
+# sigdb_multi.tsv -- toolbox calls whose result is a multi-word record (ROS-4)
+#
+# data/sigdb.tsv is regenerated from ORCA/C headers, which declare these calls
+# as returning a struct by value; gen_sigdb.py does not model that, so they
+# were absent from sigdb.tsv and from the generated stdlib/toolbox macros
+# (stdlib/orca-compat/M16.* lists them as "single-sourced").  The Rosetta
+# Christmas 2026 demo (validation/xmas2026) needed ReadTimeHex, FWEntry and the
+# Integer Math divides.  Same columns as sigdb.tsv; RECn = an n-byte result
+# record (n/2 words of result space; a destination receives all n bytes, the
+# first word pulled -- the record's first field -- at dest+0).
+#
+# Sources: Apple IIGS Toolbox Reference vol. 1 (Integer Math, Miscellaneous
+# Tools) and vol. 2; layouts as ORCA/C's TimeRec, FWRec, IntDivRec,
+# LongDivRec, LongMulRec, MouseRec and ClampRec.
+# kind	toolset	func	callnum	name	ret	params
+TOOL	0x03	0x0D	0x0D03	ReadTimeHex	REC8	void
+TOOL	0x03	0x17	0x1703	ReadMouse	REC6	void
+TOOL	0x03	0x1D	0x1D03	GetMouseClamp	REC8	void
+TOOL	0x03	0x24	0x2403	FWEntry	REC8	W2,W2,W2,W2
+TOOL	0x03	0x2B	0x2B03	GetAbsClamp	REC8	void
+TOOL	0x0B	0x0A	0x0A0B	SDivide	REC4	W2,W2
+TOOL	0x0B	0x0B	0x0B0B	UDivide	REC4	W2,W2
+TOOL	0x0B	0x0C	0x0C0B	LongMul	REC8	L4,L4
+TOOL	0x0B	0x0D	0x0D0B	LongDivide	REC8	L4,L4

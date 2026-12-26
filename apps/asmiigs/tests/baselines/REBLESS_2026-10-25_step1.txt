@@ -1,0 +1,25 @@
+Re-bless of the asmiigs corpus baselines for FIRST_PRINCIPLES step 1 (local labels), 2026-10-25.
+Base: rosetta_v3 2bd6941.  Change: (1a) `@name equ expr` defines an @-local label in its scope instead of a
+bare global (so `@31` is no longer read as octal 25 and one routine's `@ptr equ 1` no longer loses to another
+routine's first `@ptr equ 5`); (1b) an EQU/GEQU/= name ends the @ scope after its line (SET does not).
+Measured on all 853 asm rows of the corpus (evidence/harness/corpus_sweep.py, gsos61 evidence/sweeps):
+839 outputs byte-identical, 14 changed, 0 newly failing, 1 newly warning-free (AD35driver), 0 newly UNVERIFIED
+(sf.asm was a transient SET-in-macro bug found and fixed before this record), MULTIDEF warnings 514 -> 365.
+Method: every changed byte range belongs to a source line (harness/listing_diff.py).  For @-equate rows the
+new operand is checked against the value computed from the SOURCE TEXT alone (harness/verify_at_equ.py):
+CtlPanel 48/48, ReqProc 16/16, sound 33/33, EasyMount 4/4, Install 3/3, Resource.a 463/463, NewCalls 40/40,
+windmgr 39/39 rows verified; the old operand was the value from a different routine's first definition.
+Re-blessed hashes (the only five that moved; every other blessed hash is unchanged):
+ tb_a  GSToolbox/ResourceMgr/Resource.a        463 rows: `sta <@result` etc. were 4E/2F.. (first `@result equ` in the file, another routine), now this routine's chain `@result equ @accessRequest+2`.. = $58 etc.
+ tb    GSToolbox/WindMgr/NewCalls.asm           40 rows: stack-frame names (@windPtr, @window, @height...) reused per routine; each now takes its own routine's `equ` chain.
+ tb    GSToolbox/WindMgr/windmgr.asm            39 rows: same (@result/@resID/@resIDVerb chain rooted at `@ID equ 1`).
+ masters GS.OS/SupervisoryDrivers/SCSI.Manager(1meg)/SCSIM.Mgmnt  -7 bytes: one bcc (-3) and four bra (-1 each, BRL -> BRA) became short because `@long`, `@end_dma`... resolve to this routine's `equ *` instead of a far first definition; 12 `dc.w badmin/..` words move by -3 after it.
+ masters GS.OS/SupervisoryDrivers/SCSI.Manager(1meg)/SCSIM.Misc   -3 bytes: `bcs @300` long -> short, `bne @200` target moves.
+Changed but not in a blessed baseline (same mechanism, listed so no changed root is unexplained):
+ A.U.G/CtlPanel/CtlPanelNDA/CtlPanel.aii 48 rows, ReqProc.aii 16, SoundCDEV/sound.aii 33, EasyMount.aii 4, Installer/Install.asm 3 (`dc.w @Top,@Left,..` chain) - all value-only, verified from source.
+ GSFirmware/Diagnostics/DIAG.aii  -21 bytes = 7 x (-3): `BCC/BNE/BPL @1|@5|@10` where `@1 EQU *` was read as octal 1 (backward loop target = address 1) -> long form; now the real label: short branch -14.  169 other rows are label-address words shifted by those 7.
+ GS.OS/Drivers/AppleDisk3.5/AD3.5.drivsubs -9: `BPL @05` was octal 5 ($10 FD), now $10 05; three long branches become short.
+ GSFirmware/SmartPort/SmartPort.aii -52 and GSFirmware/AD3.5Driver/AD35driver.aii -87: same octal-@N-EQU cause; AD35driver goes from 9 BRA-relaxed warnings to none, SmartPort 3 -> 0 (the layout errors the relaxer used to hide).
+ NuMustang/Host.aii and Monitor.aii: MULTIDEF 13/22 -> 0 (bytes unchanged: those roots fail or the changed values were unused).  NuMustang.aii still FAILS, but the Host_ROM_code overflow is gone; first error is now ReadWriteBoot.aii DCB count (A7 residual, unexplained).
+Not explained / not covered: DIAG/SmartPort/AD35driver/SCSIM/drivsubs rows are attributed to their @-label cause by listing_diff (every size-changing row contains an @ operand or is a segment-end/alignment pad) but have no source-text value oracle; no original-tool oracle exists for any root.
+Open: a FORWARD reference to a later `@N` CODE label is still read as octal in pass 1 (e.g. NuMustang/SmartBuss.aii `bcc @10` ... `@10 rol`); renaming the digits gives different bytes. See the step-1 evidence note.

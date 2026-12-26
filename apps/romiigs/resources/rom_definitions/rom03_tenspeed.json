@@ -1,0 +1,139 @@
+{
+  "rom_id": "ROM03_TENSPEED",
+  "rom_name": "ROM 03 Tenspeed",
+  "description": "Apple IIGS ROM 03 Tenspeed variant - 256KB ROM with unique Bank $FE and $FF. Development/prototype version with differences from production ROM 03.",
+  "version": "03-tenspeed",
+  "release_date": "1989",
+  "size_bytes": 262144,
+  "banks": ["FC", "FD", "FE", "FF"],
+  "checksum": "0b1fb6455a7c0932",
+  "bank_checksums": {
+    "FC": "dbe41a805acef4f4",
+    "FD": "528356bdc123a63b",
+    "FE": "41dfb3c90aa747e3",
+    "FF": "0e5f2c076a37b310"
+  },
+  "components": [
+    {
+      "id": "SERIAL",
+      "name": "Serial Driver",
+      "address": "0xFF0000",
+      "size": 7174,
+      "color": "#4CAF50",
+      "description": "SCC serial port driver (Tenspeed variant)",
+      "entry_points": [
+        {"address": "0xFF0000", "name": "SerialEntry", "description": "Main entry point (JMP $000C)"},
+        {"address": "0xFF0003", "name": "SerialPascal", "description": "Pascal entry"}
+      ]
+    },
+    {
+      "id": "AD35",
+      "name": "AD 3.5\" Driver",
+      "address": "0xFF3400",
+      "size": 8704,
+      "color": "#FF9800",
+      "description": "Apple 3.5\" floppy disk driver (Tenspeed variant)",
+      "entry_points": [
+        {"address": "0xFF3400", "name": "AD35Entry", "description": "Main entry point"}
+      ]
+    },
+    {
+      "id": "SMARTPORT",
+      "name": "SmartPort",
+      "address": "0xFF5600",
+      "size": 3584,
+      "color": "#2196F3",
+      "description": "SmartPort block device protocol driver (Tenspeed variant)",
+      "entry_points": [
+        {"address": "0xFF5600", "name": "SmartPortEntry", "description": "Main entry point"}
+      ]
+    },
+    {
+      "id": "DIAG",
+      "name": "Diagnostics",
+      "address": "0xFF6400",
+      "size": 4608,
+      "color": "#F44336",
+      "description": "Power-on self-test diagnostics (Tenspeed variant)",
+      "entry_points": [
+        {"address": "0xFF6400", "name": "DiagEntry", "description": "Diagnostics entry"}
+      ]
+    },
+    {
+      "id": "MONITOR",
+      "name": "Monitor",
+      "address": "0xFF7600",
+      "size": 18944,
+      "color": "#607D8B",
+      "description": "System monitor, control panel (Tenspeed variant)",
+      "entry_points": [
+        {"address": "0xFF7600", "name": "MonitorEntry", "description": "Monitor entry"},
+        {"address": "0xFFF800", "name": "AutoStart", "description": "Reset vector handler"}
+      ]
+    },
+    {
+      "id": "APPLESOFT",
+      "name": "Applesoft BASIC",
+      "address": "0xFFD000",
+      "size": 12288,
+      "color": "#795548",
+      "description": "Applesoft BASIC interpreter",
+      "entry_points": [
+        {"address": "0xFFD000", "name": "ApplesoftCold", "description": "Cold start"},
+        {"address": "0xFFD003", "name": "ApplesoftWarm", "description": "Warm start"}
+      ]
+    }
+  ],
+  "vectors": {
+    "reset": "0xFFFFFC",
+    "irq": "0xFFFFFE",
+    "nmi": "0xFFFFA"
+  },
+  "signatures": [
+    {
+      "name": "Serial JMP $000C",
+      "offset": "0x30000",
+      "bytes": "4C 0C 00",
+      "description": "ROM 03 signature: JMP $000C at Bank $FF start"
+    }
+  ],
+  "notes": [
+    "Tenspeed is a development/prototype variant of ROM 03",
+    "Banks $FC and $FD are identical to production ROM 03/04",
+    "Bank $FE differs from production ROM 03",
+    "Bank $FF differs from production ROM 03",
+    "Named after internal Apple project codename"
+  ],
+  "generation_info": {
+    "method": "differential_analysis",
+    "source": "Byte-level comparison with ROM 03 and ROM 04",
+    "confidence": 0.95,
+    "verified": true,
+    "verification_method": "Component-level byte comparison",
+    "generated_date": "2026-01-31",
+    "analysis_results": {
+      "bank_fc": {"similarity_to_rom03": 1.0, "similarity_to_rom04": 1.0, "status": "IDENTICAL"},
+      "bank_fd": {"similarity_to_rom03": 1.0, "similarity_to_rom04": 1.0, "status": "IDENTICAL"},
+      "bank_fe": {"similarity_to_rom03": 0.999, "similarity_to_rom04": 0.999, "differing_bytes": 41, "status": "NEARLY_IDENTICAL"},
+      "bank_ff": {"similarity_to_rom03": 0.999, "similarity_to_rom04": 0.829, "status": "MATCHES_ROM03"}
+    },
+    "bank_ff_components": {
+      "Serial": {"vs_rom03": 1.0, "vs_rom04": 1.0, "status": "ALL_SAME"},
+      "AppleTalk": {"vs_rom03": 1.0, "vs_rom04": 1.0, "status": "ALL_SAME"},
+      "SerialData": {"vs_rom03": 1.0, "vs_rom04": 1.0, "status": "ALL_SAME"},
+      "AD35": {"vs_rom03": 1.0, "vs_rom04": 0.086, "status": "MATCHES_ROM03"},
+      "SmartPort": {"vs_rom03": 0.991, "vs_rom04": 0.18, "status": "NEAR_ROM03"},
+      "Diagnostics": {"vs_rom03": 1.0, "vs_rom04": 1.0, "status": "ALL_SAME"},
+      "Monitor": {"vs_rom03": 1.0, "vs_rom04": 0.984, "status": "MATCHES_ROM03"},
+      "SlotROMs": {"vs_rom03": 1.0, "vs_rom04": 1.0, "status": "ALL_SAME"},
+      "VideoFW": {"vs_rom03": 1.0, "vs_rom04": 1.0, "status": "ALL_SAME"},
+      "Applesoft": {"vs_rom03": 1.0, "vs_rom04": 1.0, "status": "ALL_SAME"}
+    },
+    "notes": [
+      "Tenspeed is essentially ROM 03 with 41 bytes changed in Bank $FE",
+      "Bank $FF matches ROM 03 exactly except SmartPort (99.1%)",
+      "ROM 04 differs mainly in AD35 (8.6%) and SmartPort (18%) drivers - these are bug fixes",
+      "Tenspeed predates the ROM 04 bug fixes"
+    ]
+  }
+}

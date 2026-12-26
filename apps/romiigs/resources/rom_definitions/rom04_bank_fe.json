@@ -1,0 +1,680 @@
+{
+  "bank_id": "FE",
+  "bank_name": "Toolbox Core (Bank $FE)",
+  "description": "Apple IIGS ROM 04 Bank $FE - Tool Locator, QuickDraw, Event Manager, and core tools",
+  "address": "0xFE0000",
+  "size_bytes": 65536,
+  "components": [
+    {
+      "id": "TOOL_LOCATOR",
+      "name": "Tool Locator",
+      "tool_number": "0x01",
+      "address": "0xFE0000",
+      "size": 4096,
+      "color": "#E91E63",
+      "description": "Master dispatcher for all toolbox calls, tool loading and version management",
+      "source_files": [
+        "tl/tl.asm",
+        "tl/loading.asm"
+      ],
+      "entry_points": [
+        {
+          "address": "0xE10000",
+          "name": "DISPATCH1",
+          "description": "Primary tool dispatch vector"
+        },
+        {
+          "address": "0xE10004",
+          "name": "DISPATCH2",
+          "description": "Secondary dispatch vector"
+        },
+        {
+          "address": "0xE103C8",
+          "name": "WAPT",
+          "description": "Work Area Pointer Table"
+        }
+      ],
+      "functions": [
+        {
+          "number": "0x0101",
+          "name": "TLBootInit",
+          "description": "Boot initialization"
+        },
+        {
+          "number": "0x0201",
+          "name": "TLStartup",
+          "description": "Start Tool Locator"
+        },
+        {
+          "number": "0x0301",
+          "name": "TLShutDown",
+          "description": "Shut down Tool Locator"
+        },
+        {
+          "number": "0x0401",
+          "name": "TLVersion",
+          "description": "Get version number"
+        },
+        {
+          "number": "0x0501",
+          "name": "TLReset",
+          "description": "Reset Tool Locator"
+        },
+        {
+          "number": "0x0901",
+          "name": "LoadTools",
+          "description": "Load multiple tools"
+        },
+        {
+          "number": "0x0A01",
+          "name": "LoadOneTool",
+          "description": "Load single tool"
+        },
+        {
+          "number": "0x0B01",
+          "name": "UnloadOneTool",
+          "description": "Unload single tool"
+        },
+        {
+          "number": "0x0F01",
+          "name": "GetTSPtr",
+          "description": "Get tool set pointer"
+        },
+        {
+          "number": "0x1001",
+          "name": "SetTSPtr",
+          "description": "Set tool set pointer"
+        },
+        {
+          "number": "0x1101",
+          "name": "GetFuncPtr",
+          "description": "Get function pointer"
+        },
+        {
+          "number": "0x1201",
+          "name": "GetWAP",
+          "description": "Get Work Area Pointer"
+        },
+        {
+          "number": "0x1301",
+          "name": "SetWAP",
+          "description": "Set Work Area Pointer"
+        },
+        {
+          "number": "0x1601",
+          "name": "MessageCenter",
+          "description": "Inter-tool messaging"
+        }
+      ],
+      "doc_ref": "TL/TL.md"
+    },
+    {
+      "id": "TOOLPATCH",
+      "name": "Tool Patch",
+      "address": "0xFE1000",
+      "size": 512,
+      "color": "#9C27B0",
+      "description": "Runtime tool patching mechanism",
+      "source_files": [
+        "toolpatch/toolpatch.asm"
+      ],
+      "doc_ref": "TODO: no doc for Tool Patch under docs/rom or docs/api/toolbox/source"
+    },
+    {
+      "id": "QUICKDRAW",
+      "name": "QuickDraw II",
+      "tool_number": "0x04",
+      "address": "0xFE1200",
+      "size": 32768,
+      "color": "#2196F3",
+      "description": "Graphics engine - 2D vector/raster drawing, text, cursor, regions",
+      "source_files": [
+        "qd/init.asm",
+        "qd/env.asm",
+        "qd/utils.asm",
+        "qd/slabs.asm",
+        "qd/rects.asm",
+        "qd/lines.asm",
+        "qd/slices.asm",
+        "qd/pixelmaps.asm",
+        "qd/shifts.asm",
+        "qd/clipping.asm",
+        "qd/cursor.asm",
+        "qd/regions.asm",
+        "qd/rgndefs.asm",
+        "qd/text.asm",
+        "qd/conics.asm",
+        "qd/polys.asm"
+      ],
+      "entry_points": [
+        {
+          "address": "0xE12000",
+          "name": "SHR_SCREEN",
+          "description": "Super Hi-Res screen base"
+        },
+        {
+          "address": "0xE19D00",
+          "name": "SCB_TABLE",
+          "description": "Scanline Control Bytes"
+        }
+      ],
+      "functions": [
+        {
+          "number": "0x0204",
+          "name": "QDStartup",
+          "description": "Initialize QuickDraw"
+        },
+        {
+          "number": "0x0304",
+          "name": "QDShutDown",
+          "description": "Shut down QuickDraw"
+        },
+        {
+          "number": "0x0404",
+          "name": "QDVersion",
+          "description": "Get version"
+        },
+        {
+          "number": "0x0904",
+          "name": "SetPort",
+          "description": "Set current GrafPort"
+        },
+        {
+          "number": "0x0A04",
+          "name": "GetPort",
+          "description": "Get current GrafPort"
+        },
+        {
+          "number": "0x1604",
+          "name": "MoveTo",
+          "description": "Move pen to coordinates"
+        },
+        {
+          "number": "0x1704",
+          "name": "LineTo",
+          "description": "Draw line to coordinates"
+        },
+        {
+          "number": "0x2504",
+          "name": "PaintRect",
+          "description": "Paint rectangle"
+        },
+        {
+          "number": "0x2604",
+          "name": "EraseRect",
+          "description": "Erase rectangle"
+        },
+        {
+          "number": "0x2704",
+          "name": "FrameRect",
+          "description": "Frame rectangle"
+        },
+        {
+          "number": "0x3804",
+          "name": "DrawChar",
+          "description": "Draw character"
+        },
+        {
+          "number": "0x3904",
+          "name": "DrawString",
+          "description": "Draw string"
+        },
+        {
+          "number": "0x3A04",
+          "name": "DrawText",
+          "description": "Draw text buffer"
+        },
+        {
+          "number": "0x6204",
+          "name": "SetCursor",
+          "description": "Set cursor shape"
+        },
+        {
+          "number": "0x6404",
+          "name": "HideCursor",
+          "description": "Hide cursor"
+        },
+        {
+          "number": "0x6504",
+          "name": "ShowCursor",
+          "description": "Show cursor"
+        }
+      ],
+      "doc_ref": "QD/QD.md"
+    },
+    {
+      "id": "MISC_TOOLS",
+      "name": "Misc Tools",
+      "tool_number": "0x03",
+      "address": "0xFE9200",
+      "size": 4096,
+      "color": "#FF9800",
+      "description": "System vectors, timers, interrupts, utility functions",
+      "source_files": [
+        "misc.tools/misc.tools.asm",
+        "misc.tools/queue.asm"
+      ],
+      "functions": [
+        {
+          "number": "0x0203",
+          "name": "MTStartup",
+          "description": "Start Misc Tools"
+        },
+        {
+          "number": "0x0303",
+          "name": "MTShutDown",
+          "description": "Shut down Misc Tools"
+        },
+        {
+          "number": "0x0903",
+          "name": "WriteBParam",
+          "description": "Write battery RAM parameter"
+        },
+        {
+          "number": "0x0A03",
+          "name": "ReadBParam",
+          "description": "Read battery RAM parameter"
+        },
+        {
+          "number": "0x0F03",
+          "name": "SetVector",
+          "description": "Set interrupt vector"
+        },
+        {
+          "number": "0x1003",
+          "name": "GetVector",
+          "description": "Get interrupt vector"
+        },
+        {
+          "number": "0x1203",
+          "name": "SetHeartBeat",
+          "description": "Install heartbeat task"
+        },
+        {
+          "number": "0x1303",
+          "name": "DelHeartBeat",
+          "description": "Remove heartbeat task"
+        },
+        {
+          "number": "0x2403",
+          "name": "Munger",
+          "description": "String manipulation"
+        },
+        {
+          "number": "0x2503",
+          "name": "PackBytes",
+          "description": "Pack data"
+        },
+        {
+          "number": "0x2603",
+          "name": "UnpackBytes",
+          "description": "Unpack data"
+        }
+      ],
+      "doc_ref": "MISC.TOOLS/MiscTools.md"
+    },
+    {
+      "id": "TEXT_TOOLS",
+      "name": "Text Tools",
+      "tool_number": "0x0C",
+      "address": "0xFEA200",
+      "size": 2048,
+      "color": "#795548",
+      "description": "Text mode I/O routines",
+      "source_files": [
+        "text.tools/text.tools.asm"
+      ],
+      "functions": [
+        {
+          "number": "0x020C",
+          "name": "TextStartup",
+          "description": "Start Text Tools"
+        },
+        {
+          "number": "0x030C",
+          "name": "TextShutDown",
+          "description": "Shut down Text Tools"
+        },
+        {
+          "number": "0x090C",
+          "name": "SetInGlobals",
+          "description": "Set input globals"
+        },
+        {
+          "number": "0x0A0C",
+          "name": "SetOutGlobals",
+          "description": "Set output globals"
+        },
+        {
+          "number": "0x0C0C",
+          "name": "WriteChar",
+          "description": "Write character"
+        },
+        {
+          "number": "0x0D0C",
+          "name": "WriteLine",
+          "description": "Write line"
+        },
+        {
+          "number": "0x0E0C",
+          "name": "WriteString",
+          "description": "Write string"
+        },
+        {
+          "number": "0x110C",
+          "name": "ReadChar",
+          "description": "Read character"
+        },
+        {
+          "number": "0x120C",
+          "name": "ReadLine",
+          "description": "Read line"
+        }
+      ],
+      "doc_ref": "TEXT.TOOLS/TextTools.md"
+    },
+    {
+      "id": "DESK_MANAGER",
+      "name": "Desk Manager",
+      "tool_number": "0x05",
+      "address": "0xFEAA00",
+      "size": 4096,
+      "color": "#607D8B",
+      "description": "Desk accessory management (CDAs and NDAs)",
+      "source_files": [
+        "desk/desk.asm",
+        "desk/cdacalls.asm",
+        "desk/cdamenu.asm",
+        "desk/ndacalls.asm"
+      ],
+      "functions": [
+        {
+          "number": "0x0205",
+          "name": "DeskStartUp",
+          "description": "Start Desk Manager"
+        },
+        {
+          "number": "0x0305",
+          "name": "DeskShutDown",
+          "description": "Shut down Desk Manager"
+        },
+        {
+          "number": "0x0505",
+          "name": "DeskStatus",
+          "description": "Get status"
+        },
+        {
+          "number": "0x0905",
+          "name": "OpenNDA",
+          "description": "Open NDA window"
+        },
+        {
+          "number": "0x0A05",
+          "name": "CloseNDA",
+          "description": "Close NDA window"
+        },
+        {
+          "number": "0x0B05",
+          "name": "SystemClick",
+          "description": "Handle system click"
+        },
+        {
+          "number": "0x0C05",
+          "name": "SystemEdit",
+          "description": "Handle Edit menu"
+        },
+        {
+          "number": "0x0D05",
+          "name": "SystemTask",
+          "description": "System background task"
+        },
+        {
+          "number": "0x1005",
+          "name": "InstallNDA",
+          "description": "Install NDA"
+        },
+        {
+          "number": "0x1105",
+          "name": "InstallCDA",
+          "description": "Install CDA"
+        }
+      ],
+      "doc_ref": "Desk/Desk.md"
+    },
+    {
+      "id": "EVENT_MANAGER",
+      "name": "Event Manager",
+      "tool_number": "0x06",
+      "address": "0xFEBA00",
+      "size": 4096,
+      "color": "#00BCD4",
+      "description": "User input and system event handling",
+      "source_files": [
+        "events/em.asm"
+      ],
+      "functions": [
+        {
+          "number": "0x0206",
+          "name": "EMStartUp",
+          "description": "Start Event Manager"
+        },
+        {
+          "number": "0x0306",
+          "name": "EMShutDown",
+          "description": "Shut down Event Manager"
+        },
+        {
+          "number": "0x0906",
+          "name": "GetNextEvent",
+          "description": "Get next event"
+        },
+        {
+          "number": "0x0A06",
+          "name": "EventAvail",
+          "description": "Check if event available"
+        },
+        {
+          "number": "0x0B06",
+          "name": "GetMouse",
+          "description": "Get mouse location"
+        },
+        {
+          "number": "0x0C06",
+          "name": "Button",
+          "description": "Get button state"
+        },
+        {
+          "number": "0x0D06",
+          "name": "StillDown",
+          "description": "Check if button still down"
+        },
+        {
+          "number": "0x0E06",
+          "name": "WaitMouseUp",
+          "description": "Wait for mouse up"
+        },
+        {
+          "number": "0x1006",
+          "name": "PostEvent",
+          "description": "Post event to queue"
+        },
+        {
+          "number": "0x1106",
+          "name": "FlushEvents",
+          "description": "Flush event queue"
+        },
+        {
+          "number": "0x1206",
+          "name": "GetOSEvent",
+          "description": "Get OS-level event"
+        },
+        {
+          "number": "0x1606",
+          "name": "GetCaretTime",
+          "description": "Get caret blink time"
+        },
+        {
+          "number": "0x1806",
+          "name": "GetDblTime",
+          "description": "Get double-click time"
+        }
+      ],
+      "doc_ref": "EVENTS/Events.md"
+    },
+    {
+      "id": "INT_MATH",
+      "name": "Integer Math",
+      "tool_number": "0x0B",
+      "address": "0xFECA00",
+      "size": 2048,
+      "color": "#9E9E9E",
+      "description": "Integer math operations (multiply, divide, random)",
+      "source_files": [
+        "intmath/im.asm"
+      ],
+      "functions": [
+        {
+          "number": "0x020B",
+          "name": "IMStartUp",
+          "description": "Start Integer Math"
+        },
+        {
+          "number": "0x030B",
+          "name": "IMShutDown",
+          "description": "Shut down Integer Math"
+        },
+        {
+          "number": "0x090B",
+          "name": "Multiply",
+          "description": "Multiply two integers"
+        },
+        {
+          "number": "0x0A0B",
+          "name": "SDivide",
+          "description": "Signed divide"
+        },
+        {
+          "number": "0x0B0B",
+          "name": "UDivide",
+          "description": "Unsigned divide"
+        },
+        {
+          "number": "0x0C0B",
+          "name": "LongMul",
+          "description": "Long multiply"
+        },
+        {
+          "number": "0x0D0B",
+          "name": "LongDivide",
+          "description": "Long divide"
+        },
+        {
+          "number": "0x0E0B",
+          "name": "FixRatio",
+          "description": "Fixed-point ratio"
+        },
+        {
+          "number": "0x0F0B",
+          "name": "FixMul",
+          "description": "Fixed-point multiply"
+        },
+        {
+          "number": "0x100B",
+          "name": "FracMul",
+          "description": "Fractional multiply"
+        },
+        {
+          "number": "0x110B",
+          "name": "FixDiv",
+          "description": "Fixed-point divide"
+        },
+        {
+          "number": "0x120B",
+          "name": "FracDiv",
+          "description": "Fractional divide"
+        },
+        {
+          "number": "0x130B",
+          "name": "FixRound",
+          "description": "Round fixed-point"
+        },
+        {
+          "number": "0x160B",
+          "name": "HiWord",
+          "description": "Get high word"
+        },
+        {
+          "number": "0x170B",
+          "name": "LoWord",
+          "description": "Get low word"
+        },
+        {
+          "number": "0x180B",
+          "name": "Long2Hex",
+          "description": "Long to hex string"
+        },
+        {
+          "number": "0x190B",
+          "name": "Hex2Long",
+          "description": "Hex string to long"
+        },
+        {
+          "number": "0x1B0B",
+          "name": "Random",
+          "description": "Generate random number"
+        }
+      ],
+      "doc_ref": "INTMATH/IntMath.md"
+    },
+    {
+      "id": "COMMON",
+      "name": "Common Routines",
+      "address": "0xFED200",
+      "size": 1024,
+      "color": "#BDBDBD",
+      "description": "Shared toolbox exit routines: EndCall, ErrOut, BusyErr, Strip - stack cleanup for all tool call returns",
+      "source_files": [
+        "common/common.asm"
+      ],
+      "doc_ref": "common_routines/COMMON_ROUTINES.md"
+    },
+    {
+      "id": "QUEUE",
+      "name": "Queue Management",
+      "address": "0xFED600",
+      "size": 10172,
+      "color": "#8BC34A",
+      "description": "AddToQueue and DeleteFromQueue routines for linked list management (heartbeat tasks, interrupt handlers, etc.)",
+      "source_files": [
+        "misc.tools/queue.asm"
+      ],
+      "entry_points": [
+        {
+          "address": "0xFED600",
+          "name": "AddToQueue",
+          "description": "Add record to linked list queue"
+        },
+        {
+          "address": "0xFED700",
+          "name": "DeleteFromQueue",
+          "description": "Remove record from linked list queue"
+        }
+      ],
+      "doc_ref": "queue/QUEUE.md"
+    },
+    {
+      "id": "BANK_FE_FILL",
+      "name": "Bank $FE Fill",
+      "address": "0xFEFDBC",
+      "size": 580,
+      "color": "#424242",
+      "description": "Unused fill bytes ($00) at end of Bank $FE",
+      "region_type": "FILL"
+    }
+  ],
+  "vectors": {
+    "dispatch1": "0xE10000",
+    "dispatch2": "0xE10004"
+  },
+  "checksum": "bf5adc093be8562f"
+}

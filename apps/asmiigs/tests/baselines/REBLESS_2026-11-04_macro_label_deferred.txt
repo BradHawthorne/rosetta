@@ -1,0 +1,21 @@
+Re-bless of all three asmiigs corpus baselines (toolbox .asm, toolbox .a/.aii, masters) for ledger ASM-83 (a macro
+call's label is defined by the macro body, not at the call's PC), 2026-11-04.  Base: rosetta_v3 552971e (ASM-82).
+
+Change: ROSETTA_MACRO_LAB_DEFER is now default ON (=0 disables).  A macro whose first parameter takes the call's label
+(&lab/&label) defines that label itself; asmiigs also pre-defined it at the call's PC as a relocatable code label, so
+a body `&label equ <absolute>` left an absolute value marked relocatable.
+
+Measured by assembling every module of the three corpus scopes (323 invocations) with the same asmiigs, gate off and
+on, with the corpus harness's own arguments: 318 objects identical; 5 change.  In each of the 5 the listing (every
+byte and address) is identical, and the object only loses relocation sites (counted per segment, SUPER entries
+included); no site is added:
+  GS.OS/OS/GQuit/GQuit.src                 999 -> 989  `lda #<prog_draw_start` / `#^...`, `#<box_start`, ...:
+                                                       PointAddress equates `$E12000+...` (bank-$E1 screen addresses)
+  GSToolbox/Sys.Resources/FrameControl.aii  18 -> 7    `stz <theResult`, `lda <ctlMessage`, ...: direct-page offsets
+                                                       named through a stack-frame macro
+  GSToolbox/ControlMgr/ControlMgr.asm      383 -> 377  FindRadioButton, SetLETextByID
+  GSToolbox/WindMgr/NewCalls.asm           389 -> 381  DoModalWindow, FindCursorCtl, MWSetUpEditMenu (MWSetUpEditMenu's
+                                                       remaining 6 sites are now written as cRELOC records instead of
+                                                       one SUPER record)
+  GSToolbox/QDAux/PixelMap2Rgn.aii         160 -> 158
+A relocation of an absolute value is linked as value + load address: wrong bytes for any segment not loaded at 0.

@@ -1,0 +1,16 @@
+Re-bless of the asmiigs toolbox (.asm), toolbox (.a/.aii) and masters corpus baselines for ledger ASM-103 (a PROC
+outside a SEG, and the implicit ~MAIN, have the LOADNAME `main`, as MPW AsmIIGS writes it), 2026-11-07.
+Base: rosetta_v3 5b03099 (GSOS61-65).
+
+Change: the 10-byte LOADNAME field of each object segment.  asmiigs wrote the segment's own name there
+(`ROMASOFT`, `~MAIN`, every PROC name).  Apple's GSFirmware/Applesoft/Applesoft.obj (AsmIIGS, no SEG
+directive) has ROMASOFT PROC with LOADNAME `main`.  A SEG section keeps its name; an ORCA START keeps its own
+name.  Nothing else in any object changes.
+
+Measured: every module of the three scopes was assembled with this asmiigs through a wrapper that rewrote each
+segment's LOADNAME back to the old rule (the segment name, space-padded to 10) and compared with the
+pre-change baselines, using the corpus harness's own arguments and scopes:
+  toolbox .asm   127 compared, 127 identical
+  toolbox .a/.aii 95 compared,  95 identical  (the same 5 allowed failures)
+  masters (GSOS_CORPUS_SCOPE=gsos) 96 compared, 96 identical
+So the LOADNAME field is the only byte that moved, in every module; all 318 hashes are re-blessed.

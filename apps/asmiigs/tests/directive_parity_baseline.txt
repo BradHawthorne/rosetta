@@ -1,0 +1,35 @@
+# Directive-table drift baseline.  Ledger ASM-24.
+#
+# 2026-08-29: this file went from 224 entries to 3.
+#
+# It used to record every name present in `directives.c`'s dispatch table and
+# absent from `parser.c`'s `directives[]` whitelist -- 224 of them, each a
+# handler no source could reach.  A baseline is the wrong place for that: it
+# reads as "known and accepted" when it means "never tried".  `REPT 3 / nop /
+# ENDR` sat on this list while it assembled its body ONCE, and whole handlers
+# (DIR_SETDP, DIR_LOCAL, DIR_CRC16, ...) were dead code.
+#
+# `is_directive` now defers to the dispatch table, so "dispatch-only" is no
+# longer a category: a name with a handler is reachable.  Measured before the
+# change -- of the 260 such names, ZERO collide with a 65816 mnemonic -- and
+# after it, both GS/OS corpora assemble with every output hash unchanged.
+# `asmiigs_directive_reachable` drives all 557 dispatch-table names and asserts
+# none reports "unknown", with a genuinely-unknown name as the control.
+#
+# What remains is the other direction, which is still real drift: a name in the
+# whitelist with no handler at all.  Three are legitimate, because
+# `assembler.c` intercepts them before `process_directive` is reached, the same
+# way it routes `USE` to the file stack.  Each is driven by the reachability
+# test and must not report "unknown", so the exemption is proven, not asserted.
+#
+# `IFE`, `IFN` and `IFNE` were in this position and were NOT exempted: they
+# reported `Unknown directive`, and their semantics differ between assembler
+# families (compare-to-zero in the 6502 tradition, string equality in others),
+# so they were removed from the whitelist rather than implemented on a guess.
+#
+# Format: "<category>: <NAME>", one per line.  Anything not listed here that
+# drifts will fail the test.
+
+parser-only: WHILE
+parser-only: ENDWHILE
+parser-only: ELSEIF

@@ -1,0 +1,29 @@
+Re-bless of the asmiigs toolbox (.asm) and masters corpus baselines for ledger ASM-79 (a backward branch that pass 1
+expands is a relaxation site), 2026-11-04.  Base: rosetta_v3 1cc3f97 (ASM-78).
+
+Change: in pass 1 a resolved branch that is out of range only because every forward branch in between still reserves
+5 bytes was expanded without being recorded as a relaxation site.  The relaxer kept it 5 bytes in its model while the
+settle walk emitted 2, so every later label in the model was 3 bytes high; a forward branch across it whose settled
+displacement is +125..+127 was then sized against the stale target, expanded, and the expansion justified itself on
+every later walk.  Both pass-1 paths (Bcc 5-byte, BRA 3-byte) now record the site (macro-local @..@M targets excepted,
+as on the forward path).
+
+Measured by assembling every module of the three corpus scopes with the pre-change asmiigs (1cc3f97, scratch worktree)
+and this one, with the corpus harness's own arguments, comparing objects, dumpiigs records and listings:
+  toolbox .a/.aii: no module moved.
+  toolbox .asm: 1 of 127 moved.   masters (GSOS_CORPUS_SCOPE=gsos): 2 of 96 moved.
+
+In each moved segment exactly one forward branch at the range boundary changes from the 5-byte expansion to the 2-byte
+short form, and every later address moves by -3 (or the shrink is absorbed by the next ORG pad):
+  GSToolbox/PrinterDrivers/LW/lw.asm   `beq itsAllBlack`    D0 03 82 7F 00 -> F0 7F  (+127), segment BYTECNT 807 -> 804
+                                       `bne NoSubstitute`   F0 03 82 7F 00 -> D0 7F  (+127), segment BYTECNT 2091 -> 2088
+  GS.OS/OS/SCM/SCM.src                 `bne not_fst_header` F0 03 82 7E 00 -> D0 7E  (+126), segment BYTECNT 1670 -> 1667
+  GS.OS/P8/MliSrc.aii                  `bne rnbadpth` (65C02 code, JMP form) F0 03 4C .. -> D0 7F (+127) at $F7F1;
+                                       the following code moves -3 up to the ORG'd vector at $FEFD, whose contents
+                                       follow the moved labels (dc.w calldisp $FCCB -> $FCC8); segment BYTECNT unchanged (8448).
+In both builds every `#<label` operand in these listings equals its label's listed address (no internal disagreement).
+Direction: every change replaces an expansion with the short form whose displacement fits.  Apple's own
+GSFirmware/Applesoft/Applesoft.aii.lst encodes BMI DATLOP (+127) and BNE FCERR (+126) as 2 bytes, which asmiigs now
+matches.  With this change Apple's APPLESOFT.aii assembles to ROMASOFT length $2800, as
+Apple's Applesoft.obj (was $2806).
+Not covered: no Apple object of lw.asm, SCM.src or MliSrc.aii is in the tree to compare bytes with.

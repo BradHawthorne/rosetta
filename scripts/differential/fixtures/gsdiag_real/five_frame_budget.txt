@@ -1,0 +1,6 @@
+A2GSPU SPIKE: headless mode enabled, 5 frames
+A2GSPU PINS: seed=1 faketime=1000000000 ramdisk=1 bram=default/16D173BDFCDAE583 pace=fast platform=5 frames=5 rom=131072/4E6B6EE5B32F63CF build=0.11.1892+cac3acdb(configure-time) exe=631984C6A3161D7B machine=8/p5 slots=3:second_sight,7:bazfast3
+A2GSPU_STOP_ON_FAULT (halt on BRK/COP/SysFail): enabled
+SPIKE E1: SHR-window $2000-$9FFF nonzero=16384/32768 distinct=2 hash=6D9886E3B3EE0383
+SPIKE TRACE: wrote spike_trace.bin (0 SHR writes) content-hash=14650FB0739D0383
+GSDIAG: status=OK rc=0 gate=none gsos_err=$0000 brk=0 scb=640 hash=6D9886E3B3EE0383 warnings=0 cycles=123425 insns=42554 stores=5358 run=F54A6B84595BE028

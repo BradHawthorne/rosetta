@@ -1,0 +1,1328 @@
+{
+ "note": "Unified Appearance/Kaleidoscope widget-role vocabulary. Roles 1-121 = SchemeFactory STR#128/NUM#128 (window TYPES + widgets). Roles 122-128 = 'Window Parts' (STR#129 per-window decomposition: title-fill, boxes, grow). Roles 129-142 = 'Scrollbar Parts', 143-148 = 'Progress Parts', 149-152/168-175 = 'Slider Parts', 153-156 = 'Tab Parts', 157-159 = window side strips, 160-167 = 'Default Ring' (Appearance Tier-2 art compositors). PVSC pxm id = role id. GS/OS renders a subset; full set kept for future apps.",
+ "count": 195,
+ "roles": [
+  {
+   "id": 1,
+   "slug": "documentWindow",
+   "name": "Document Window",
+   "group": "Windows",
+   "ks_cicn": -14336
+  },
+  {
+   "id": 2,
+   "slug": "collapsedDocumentWindow",
+   "name": "Collapsed Document Window",
+   "group": "Windows",
+   "ks_cicn": -14332
+  },
+  {
+   "id": 3,
+   "slug": "modalDialog",
+   "name": "Modal Dialog",
+   "group": "Windows",
+   "ks_cicn": -14328
+  },
+  {
+   "id": 4,
+   "slug": "modalAlert",
+   "name": "Modal Alert",
+   "group": "Windows",
+   "ks_cicn": -14326
+  },
+  {
+   "id": 5,
+   "slug": "movableDialog",
+   "name": "Movable Dialog",
+   "group": "Windows",
+   "ks_cicn": -14324
+  },
+  {
+   "id": 6,
+   "slug": "movableAlert",
+   "name": "Movable Alert",
+   "group": "Windows",
+   "ks_cicn": -14322
+  },
+  {
+   "id": 7,
+   "slug": "utilityWindow",
+   "name": "Utility Window",
+   "group": "Windows",
+   "ks_cicn": -14304
+  },
+  {
+   "id": 8,
+   "slug": "collapsedUtilityWindow",
+   "name": "Collapsed Utility Window",
+   "group": "Windows",
+   "ks_cicn": -14300
+  },
+  {
+   "id": 9,
+   "slug": "untitledUtilityWindow",
+   "name": "Untitled Utility Window",
+   "group": "Windows",
+   "ks_cicn": -14288
+  },
+  {
+   "id": 10,
+   "slug": "collapsedUntitledUtilityWindow",
+   "name": "Collapsed Untitled Utility Window",
+   "group": "Windows",
+   "ks_cicn": -14284
+  },
+  {
+   "id": 11,
+   "slug": "sideFloatingUtilityWindow",
+   "name": "Side Floating Utility Window",
+   "group": "Windows",
+   "ks_cicn": -14296
+  },
+  {
+   "id": 12,
+   "slug": "collapsedSideFloatingUtilityWindow",
+   "name": "Collapsed Side Floating Utility Window",
+   "group": "Windows",
+   "ks_cicn": -14292
+  },
+  {
+   "id": 13,
+   "slug": "popupWindow",
+   "name": "Popup Window",
+   "group": "Windows",
+   "ks_cicn": -12320
+  },
+  {
+   "id": 14,
+   "slug": "menuBarBackground",
+   "name": "Menu Bar Background",
+   "group": "Menus",
+   "ks_cicn": -12240
+  },
+  {
+   "id": 15,
+   "slug": "menuBarItem",
+   "name": "Menu Bar Item",
+   "group": "Menus",
+   "ks_cicn": -12239
+  },
+  {
+   "id": 16,
+   "slug": "selectedMenuBarItem",
+   "name": "Selected Menu Bar Item",
+   "group": "Menus",
+   "ks_cicn": -12238
+  },
+  {
+   "id": 17,
+   "slug": "pullDownMenuBackground",
+   "name": "Pull Down Menu Background",
+   "group": "Menus",
+   "ks_cicn": -12237
+  },
+  {
+   "id": 18,
+   "slug": "pullDownSelectedMenuItem",
+   "name": "Pull Down Selected Menu Item",
+   "group": "Menus",
+   "ks_cicn": -12236
+  },
+  {
+   "id": 19,
+   "slug": "pullDownMenuDividerLine",
+   "name": "Pull Down Menu Divider Line",
+   "group": "Menus",
+   "ks_cicn": -12235
+  },
+  {
+   "id": 20,
+   "slug": "pullDownMenuBorder",
+   "name": "Pull Down Menu Border",
+   "group": "Menus",
+   "ks_cicn": -12228
+  },
+  {
+   "id": 21,
+   "slug": "pullDownMenuBorderSAlphaMask",
+   "name": "Pull Down Menu Border's Alpha Mask",
+   "group": "Menus",
+   "ks_cicn": -12227
+  },
+  {
+   "id": 22,
+   "slug": "freeMenuBackground",
+   "name": "Free Menu Background",
+   "group": "Menus",
+   "ks_cicn": -12234
+  },
+  {
+   "id": 23,
+   "slug": "freeSelectedMenuItem",
+   "name": "Free Selected Menu Item",
+   "group": "Menus",
+   "ks_cicn": -12233
+  },
+  {
+   "id": 24,
+   "slug": "freeMenuDividerLine",
+   "name": "Free Menu Divider Line",
+   "group": "Menus",
+   "ks_cicn": -12232
+  },
+  {
+   "id": 25,
+   "slug": "freeMenuBorder",
+   "name": "Free Menu Border",
+   "group": "Menus",
+   "ks_cicn": -12226
+  },
+  {
+   "id": 26,
+   "slug": "freeMenuBorderSAlphaMask",
+   "name": "Free Menu Border's Alpha Mask",
+   "group": "Menus",
+   "ks_cicn": -12225
+  },
+  {
+   "id": 27,
+   "slug": "disabledPopupMenuTextSection",
+   "name": "Disabled Popup Menu Text Section",
+   "group": "Menus",
+   "ks_cicn": -8208
+  },
+  {
+   "id": 28,
+   "slug": "enabledPopupMenuTextSection",
+   "name": "Enabled Popup Menu Text Section",
+   "group": "Menus",
+   "ks_cicn": -8207
+  },
+  {
+   "id": 29,
+   "slug": "pressedPopupMenuTextSection",
+   "name": "Pressed Popup Menu Text Section",
+   "group": "Menus",
+   "ks_cicn": -8206
+  },
+  {
+   "id": 30,
+   "slug": "disabledPopupMenuArrowSection",
+   "name": "Disabled Popup Menu Arrow Section",
+   "group": "Menus",
+   "ks_cicn": -8205
+  },
+  {
+   "id": 31,
+   "slug": "enabledPopupMenuArrowSection",
+   "name": "Enabled Popup Menu Arrow Section",
+   "group": "Menus",
+   "ks_cicn": -8204
+  },
+  {
+   "id": 32,
+   "slug": "pressedPopupMenuArrowSection",
+   "name": "Pressed Popup Menu Arrow Section",
+   "group": "Menus",
+   "ks_cicn": -8203
+  },
+  {
+   "id": 33,
+   "slug": "disabledPopupMenuWithoutText",
+   "name": "Disabled Popup Menu Without Text",
+   "group": "Menus",
+   "ks_cicn": -8202
+  },
+  {
+   "id": 34,
+   "slug": "enabledPopupMenuWithoutText",
+   "name": "Enabled Popup Menu Without Text",
+   "group": "Menus",
+   "ks_cicn": -8201
+  },
+  {
+   "id": 35,
+   "slug": "pressedPopupMenuWithoutText",
+   "name": "Pressed Popup Menu Without Text",
+   "group": "Menus",
+   "ks_cicn": -8200
+  },
+  {
+   "id": 36,
+   "slug": "disabledPushButton",
+   "name": "Disabled Push Button",
+   "group": "Buttons",
+   "ks_cicn": -10240
+  },
+  {
+   "id": 37,
+   "slug": "enabledPushButton",
+   "name": "Enabled Push Button",
+   "group": "Buttons",
+   "ks_cicn": -10239
+  },
+  {
+   "id": 38,
+   "slug": "pressedPushButton",
+   "name": "Pressed Push Button",
+   "group": "Buttons",
+   "ks_cicn": -10238
+  },
+  {
+   "id": 39,
+   "slug": "disabledDefaultPushButtonRing",
+   "name": "Disabled Default Push Button Ring",
+   "group": "Buttons",
+   "ks_cicn": -10232
+  },
+  {
+   "id": 40,
+   "slug": "enabledDefaultPushButtonRing",
+   "name": "Enabled Default Push Button Ring",
+   "group": "Buttons",
+   "ks_cicn": -10231
+  },
+  {
+   "id": 41,
+   "slug": "pressedDefaultPushButtonRing",
+   "name": "Pressed Default Push Button Ring",
+   "group": "Buttons",
+   "ks_cicn": -10230
+  },
+  {
+   "id": 42,
+   "slug": "smallDisabledBevelButtonOff",
+   "name": "Small Disabled Bevel Button Off",
+   "group": "Buttons",
+   "ks_cicn": -10176
+  },
+  {
+   "id": 43,
+   "slug": "smallEnabledBevelButtonOff",
+   "name": "Small Enabled Bevel Button Off",
+   "group": "Buttons",
+   "ks_cicn": -10175
+  },
+  {
+   "id": 44,
+   "slug": "smallPressedBevelButtonOff",
+   "name": "Small Pressed Bevel Button Off",
+   "group": "Buttons",
+   "ks_cicn": -10174
+  },
+  {
+   "id": 45,
+   "slug": "smallDisabledBevelButtonOn",
+   "name": "Small Disabled Bevel Button On",
+   "group": "Buttons",
+   "ks_cicn": -10173
+  },
+  {
+   "id": 46,
+   "slug": "smallEnabledBevelButtonOn",
+   "name": "Small Enabled Bevel Button On",
+   "group": "Buttons",
+   "ks_cicn": -10172
+  },
+  {
+   "id": 47,
+   "slug": "smallPressedBevelButtonOn",
+   "name": "Small Pressed Bevel Button On",
+   "group": "Buttons",
+   "ks_cicn": -10171
+  },
+  {
+   "id": 48,
+   "slug": "smallDisabledBevelButtonMixed",
+   "name": "Small Disabled Bevel Button Mixed",
+   "group": "Buttons",
+   "ks_cicn": -10170
+  },
+  {
+   "id": 49,
+   "slug": "smallEnabledBevelButtonMixed",
+   "name": "Small Enabled Bevel Button Mixed",
+   "group": "Buttons",
+   "ks_cicn": -10169
+  },
+  {
+   "id": 50,
+   "slug": "smallPressedBevelButtonMixed",
+   "name": "Small Pressed Bevel Button Mixed",
+   "group": "Buttons",
+   "ks_cicn": -10168
+  },
+  {
+   "id": 51,
+   "slug": "normalDisabledBevelButtonOff",
+   "name": "Normal Disabled Bevel Button Off",
+   "group": "Buttons",
+   "ks_cicn": -10167
+  },
+  {
+   "id": 52,
+   "slug": "normalEnabledBevelButtonOff",
+   "name": "Normal Enabled Bevel Button Off",
+   "group": "Buttons",
+   "ks_cicn": -10166
+  },
+  {
+   "id": 53,
+   "slug": "normalPressedBevelButtonOff",
+   "name": "Normal Pressed Bevel Button Off",
+   "group": "Buttons",
+   "ks_cicn": -10165
+  },
+  {
+   "id": 54,
+   "slug": "normalDisabledBevelButtonOn",
+   "name": "Normal Disabled Bevel Button On",
+   "group": "Buttons",
+   "ks_cicn": -10164
+  },
+  {
+   "id": 55,
+   "slug": "normalEnabledBevelButtonOn",
+   "name": "Normal Enabled Bevel Button On",
+   "group": "Buttons",
+   "ks_cicn": -10163
+  },
+  {
+   "id": 56,
+   "slug": "normalPressedBevelButtonOn",
+   "name": "Normal Pressed Bevel Button On",
+   "group": "Buttons",
+   "ks_cicn": -10162
+  },
+  {
+   "id": 57,
+   "slug": "normalDisabledBevelButtonMixed",
+   "name": "Normal Disabled Bevel Button Mixed",
+   "group": "Buttons",
+   "ks_cicn": -10161
+  },
+  {
+   "id": 58,
+   "slug": "normalEnabledBevelButtonMixed",
+   "name": "Normal Enabled Bevel Button Mixed",
+   "group": "Buttons",
+   "ks_cicn": -10160
+  },
+  {
+   "id": 59,
+   "slug": "normalPressedBevelButtonMixed",
+   "name": "Normal Pressed Bevel Button Mixed",
+   "group": "Buttons",
+   "ks_cicn": -10159
+  },
+  {
+   "id": 60,
+   "slug": "largeDisabledBevelButtonOff",
+   "name": "Large Disabled Bevel Button Off",
+   "group": "Buttons",
+   "ks_cicn": -10158
+  },
+  {
+   "id": 61,
+   "slug": "largeEnabledBevelButtonOff",
+   "name": "Large Enabled Bevel Button Off",
+   "group": "Buttons",
+   "ks_cicn": -10157
+  },
+  {
+   "id": 62,
+   "slug": "largePressedBevelButtonOff",
+   "name": "Large Pressed Bevel Button Off",
+   "group": "Buttons",
+   "ks_cicn": -10156
+  },
+  {
+   "id": 63,
+   "slug": "largeDisabledBevelButtonOn",
+   "name": "Large Disabled Bevel Button On",
+   "group": "Buttons",
+   "ks_cicn": -10155
+  },
+  {
+   "id": 64,
+   "slug": "largeEnabledBevelButtonOn",
+   "name": "Large Enabled Bevel Button On",
+   "group": "Buttons",
+   "ks_cicn": -10154
+  },
+  {
+   "id": 65,
+   "slug": "largePressedBevelButtonOn",
+   "name": "Large Pressed Bevel Button On",
+   "group": "Buttons",
+   "ks_cicn": -10153
+  },
+  {
+   "id": 66,
+   "slug": "largeDisabledBevelButtonMixed",
+   "name": "Large Disabled Bevel Button Mixed",
+   "group": "Buttons",
+   "ks_cicn": -10152
+  },
+  {
+   "id": 67,
+   "slug": "largeEnabledBevelButtonMixed",
+   "name": "Large Enabled Bevel Button Mixed",
+   "group": "Buttons",
+   "ks_cicn": -10151
+  },
+  {
+   "id": 68,
+   "slug": "largePressedBevelButtonMixed",
+   "name": "Large Pressed Bevel Button Mixed",
+   "group": "Buttons",
+   "ks_cicn": -10150
+  },
+  {
+   "id": 69,
+   "slug": "largeDisabledRearTab",
+   "name": "Large Disabled Rear Tab",
+   "group": "Tabs, Headers & Placards",
+   "ks_cicn": -9984
+  },
+  {
+   "id": 70,
+   "slug": "largeEnabledRearTab",
+   "name": "Large Enabled Rear Tab",
+   "group": "Tabs, Headers & Placards",
+   "ks_cicn": -9983
+  },
+  {
+   "id": 71,
+   "slug": "largePressedRearTab",
+   "name": "Large Pressed Rear Tab",
+   "group": "Tabs, Headers & Placards",
+   "ks_cicn": -9982
+  },
+  {
+   "id": 72,
+   "slug": "largeDisabledFrontTab",
+   "name": "Large Disabled Front Tab",
+   "group": "Tabs, Headers & Placards",
+   "ks_cicn": -9981
+  },
+  {
+   "id": 73,
+   "slug": "largeEnabledFrontTab",
+   "name": "Large Enabled Front Tab",
+   "group": "Tabs, Headers & Placards",
+   "ks_cicn": -9980
+  },
+  {
+   "id": 74,
+   "slug": "largeDisabledTabPane",
+   "name": "Large Disabled Tab Pane",
+   "group": "Tabs, Headers & Placards",
+   "ks_cicn": -9978
+  },
+  {
+   "id": 75,
+   "slug": "largeEnabledTabPane",
+   "name": "Large Enabled Tab Pane",
+   "group": "Tabs, Headers & Placards",
+   "ks_cicn": -9977
+  },
+  {
+   "id": 76,
+   "slug": "smallDisabledRearTab",
+   "name": "Small Disabled Rear Tab",
+   "group": "Tabs, Headers & Placards",
+   "ks_cicn": -9976
+  },
+  {
+   "id": 77,
+   "slug": "smallEnabledRearTab",
+   "name": "Small Enabled Rear Tab",
+   "group": "Tabs, Headers & Placards",
+   "ks_cicn": -9975
+  },
+  {
+   "id": 78,
+   "slug": "smallPressedRearTab",
+   "name": "Small Pressed Rear Tab",
+   "group": "Tabs, Headers & Placards",
+   "ks_cicn": -9974
+  },
+  {
+   "id": 79,
+   "slug": "smallDisabledFrontTab",
+   "name": "Small Disabled Front Tab",
+   "group": "Tabs, Headers & Placards",
+   "ks_cicn": -9973
+  },
+  {
+   "id": 80,
+   "slug": "smallEnabledFrontTab",
+   "name": "Small Enabled Front Tab",
+   "group": "Tabs, Headers & Placards",
+   "ks_cicn": -9972
+  },
+  {
+   "id": 81,
+   "slug": "smallDisabledTabPane",
+   "name": "Small Disabled Tab Pane",
+   "group": "Tabs, Headers & Placards",
+   "ks_cicn": -9970
+  },
+  {
+   "id": 82,
+   "slug": "smallEnabledTabPane",
+   "name": "Small Enabled Tab Pane",
+   "group": "Tabs, Headers & Placards",
+   "ks_cicn": -9969
+  },
+  {
+   "id": 83,
+   "slug": "disabledFinderHeader",
+   "name": "Disabled Finder Header",
+   "group": "Tabs, Headers & Placards",
+   "ks_cicn": -9568
+  },
+  {
+   "id": 84,
+   "slug": "enabledFinderHeader",
+   "name": "Enabled Finder Header",
+   "group": "Tabs, Headers & Placards",
+   "ks_cicn": -9567
+  },
+  {
+   "id": 85,
+   "slug": "disabledPlacard",
+   "name": "Disabled Placard",
+   "group": "Tabs, Headers & Placards",
+   "ks_cicn": -9792
+  },
+  {
+   "id": 86,
+   "slug": "enabledPlacard",
+   "name": "Enabled Placard",
+   "group": "Tabs, Headers & Placards",
+   "ks_cicn": -9791
+  },
+  {
+   "id": 87,
+   "slug": "pressedPlacard",
+   "name": "Pressed Placard",
+   "group": "Tabs, Headers & Placards",
+   "ks_cicn": -9790
+  },
+  {
+   "id": 88,
+   "slug": "disabledDownPointingSliderTrack",
+   "name": "Disabled Down Pointing Slider Track",
+   "group": "Slider Tracks & Progress Bars",
+   "ks_cicn": -10144
+  },
+  {
+   "id": 89,
+   "slug": "enabledDownPointingSliderTrack",
+   "name": "Enabled Down Pointing Slider Track",
+   "group": "Slider Tracks & Progress Bars",
+   "ks_cicn": -10143
+  },
+  {
+   "id": 90,
+   "slug": "pressedDownPointingSliderTrack",
+   "name": "Pressed Down Pointing Slider Track",
+   "group": "Slider Tracks & Progress Bars",
+   "ks_cicn": -10142
+  },
+  {
+   "id": 91,
+   "slug": "disabledUpPointingSliderTrack",
+   "name": "Disabled Up Pointing Slider Track",
+   "group": "Slider Tracks & Progress Bars",
+   "ks_cicn": -10138
+  },
+  {
+   "id": 92,
+   "slug": "enabledUpPointingSliderTrack",
+   "name": "Enabled Up Pointing Slider Track",
+   "group": "Slider Tracks & Progress Bars",
+   "ks_cicn": -10137
+  },
+  {
+   "id": 93,
+   "slug": "pressedUpPointingSliderTrack",
+   "name": "Pressed Up Pointing Slider Track",
+   "group": "Slider Tracks & Progress Bars",
+   "ks_cicn": -10136
+  },
+  {
+   "id": 94,
+   "slug": "disabledHorizontalNonDirectionalSliderTrack",
+   "name": "Disabled Horizontal Non-Directional Slider Track",
+   "group": "Slider Tracks & Progress Bars",
+   "ks_cicn": -10132
+  },
+  {
+   "id": 95,
+   "slug": "enabledHorizontalNonDirectionalSliderTrack",
+   "name": "Enabled Horizontal Non-Directional Slider Track",
+   "group": "Slider Tracks & Progress Bars",
+   "ks_cicn": -10131
+  },
+  {
+   "id": 96,
+   "slug": "pressedHorizontalNonDirectionalSliderTrack",
+   "name": "Pressed Horizontal Non-Directional Slider Track",
+   "group": "Slider Tracks & Progress Bars",
+   "ks_cicn": -10130
+  },
+  {
+   "id": 97,
+   "slug": "disabledRightPointingSliderTrack",
+   "name": "Disabled Right Pointing Slider Track",
+   "group": "Slider Tracks & Progress Bars",
+   "ks_cicn": -10128
+  },
+  {
+   "id": 98,
+   "slug": "enabledRightPointingSliderTrack",
+   "name": "Enabled Right Pointing Slider Track",
+   "group": "Slider Tracks & Progress Bars",
+   "ks_cicn": -10127
+  },
+  {
+   "id": 99,
+   "slug": "pressedRightPointingSliderTrack",
+   "name": "Pressed Right Pointing Slider Track",
+   "group": "Slider Tracks & Progress Bars",
+   "ks_cicn": -10126
+  },
+  {
+   "id": 100,
+   "slug": "disabledLeftPointingSliderTrack",
+   "name": "Disabled Left Pointing Slider Track",
+   "group": "Slider Tracks & Progress Bars",
+   "ks_cicn": -10122
+  },
+  {
+   "id": 101,
+   "slug": "enabledLeftPointingSliderTrack",
+   "name": "Enabled Left Pointing Slider Track",
+   "group": "Slider Tracks & Progress Bars",
+   "ks_cicn": -10121
+  },
+  {
+   "id": 102,
+   "slug": "pressedLeftPointingSliderTrack",
+   "name": "Pressed Left Pointing Slider Track",
+   "group": "Slider Tracks & Progress Bars",
+   "ks_cicn": -10120
+  },
+  {
+   "id": 103,
+   "slug": "disabledVerticalNonDirectionalSliderTrack",
+   "name": "Disabled Vertical Non-Directional Slider Track",
+   "group": "Slider Tracks & Progress Bars",
+   "ks_cicn": -10116
+  },
+  {
+   "id": 104,
+   "slug": "enabledVerticalNonDirectionalSliderTrack",
+   "name": "Enabled Vertical Non-Directional Slider Track",
+   "group": "Slider Tracks & Progress Bars",
+   "ks_cicn": -10115
+  },
+  {
+   "id": 105,
+   "slug": "pressedVerticalNonDirectionalSliderTrack",
+   "name": "Pressed Vertical Non-Directional Slider Track",
+   "group": "Slider Tracks & Progress Bars",
+   "ks_cicn": -10114
+  },
+  {
+   "id": 106,
+   "slug": "enabledProgressBarFrame",
+   "name": "Enabled Progress Bar Frame",
+   "group": "Slider Tracks & Progress Bars",
+   "ks_cicn": -10080
+  },
+  {
+   "id": 107,
+   "slug": "enabledProgressBarFill",
+   "name": "Enabled Progress Bar Fill",
+   "group": "Slider Tracks & Progress Bars",
+   "ks_cicn": -10079
+  },
+  {
+   "id": 108,
+   "slug": "enabledProgressBarTrack",
+   "name": "Enabled Progress Bar Track",
+   "group": "Slider Tracks & Progress Bars",
+   "ks_cicn": -10078
+  },
+  {
+   "id": 109,
+   "slug": "disabledProgressBarFrame",
+   "name": "Disabled Progress Bar Frame",
+   "group": "Slider Tracks & Progress Bars",
+   "ks_cicn": -10077
+  },
+  {
+   "id": 110,
+   "slug": "disabledProgressBarFill",
+   "name": "Disabled Progress Bar Fill",
+   "group": "Slider Tracks & Progress Bars",
+   "ks_cicn": -10076
+  },
+  {
+   "id": 111,
+   "slug": "disabledProgressBarTrack",
+   "name": "Disabled Progress Bar Track",
+   "group": "Slider Tracks & Progress Bars",
+   "ks_cicn": -10075
+  },
+  {
+   "id": 112,
+   "slug": "enabledDialogBackground",
+   "name": "Enabled Dialog Background",
+   "group": "Colors & Patterns",
+   "ks_cicn": -9776
+  },
+  {
+   "id": 113,
+   "slug": "disabledDialogBackground",
+   "name": "Disabled Dialog Background",
+   "group": "Colors & Patterns",
+   "ks_cicn": -9775
+  },
+  {
+   "id": 114,
+   "slug": "enabledAlertBackground",
+   "name": "Enabled Alert Background",
+   "group": "Colors & Patterns",
+   "ks_cicn": -9774
+  },
+  {
+   "id": 115,
+   "slug": "disabledAlertBackground",
+   "name": "Disabled Alert Background",
+   "group": "Colors & Patterns",
+   "ks_cicn": -9773
+  },
+  {
+   "id": 116,
+   "slug": "desktopTextColorBackground",
+   "name": "Desktop Text Color & Background",
+   "group": "Colors & Patterns",
+   "ks_cicn": -9552
+  },
+  {
+   "id": 117,
+   "slug": "iconViewBackgroundColor",
+   "name": "Icon View Background Color",
+   "group": "Colors & Patterns",
+   "ks_cicn": -9551
+  },
+  {
+   "id": 118,
+   "slug": "nonSortedListViewColor",
+   "name": "Non-Sorted List View Color",
+   "group": "Colors & Patterns",
+   "ks_cicn": -9550
+  },
+  {
+   "id": 119,
+   "slug": "sortedListViewColor",
+   "name": "Sorted List View Color",
+   "group": "Colors & Patterns",
+   "ks_cicn": -9549
+  },
+  {
+   "id": 120,
+   "slug": "listViewDividerLineColor",
+   "name": "List View Divider Line Color",
+   "group": "Colors & Patterns",
+   "ks_cicn": -9548
+  },
+  {
+   "id": 121,
+   "slug": "macOS9NotificationWindowBackground",
+   "name": "Mac OS 9 Notification Window Background",
+   "group": "Colors & Patterns",
+   "ks_cicn": -9547
+  },
+  {
+   "id": 122,
+   "slug": "windowContent",
+   "name": "Window Content",
+   "group": "Window Parts",
+   "ks_cicn": -14317,
+   "part": "Content"
+  },
+  {
+   "id": 123,
+   "slug": "closeBox",
+   "name": "Close Box",
+   "group": "Window Parts",
+   "ks_cicn": -14315,
+   "part": "Close Box"
+  },
+  {
+   "id": 124,
+   "slug": "zoomBox",
+   "name": "Zoom Box",
+   "group": "Window Parts",
+   "ks_cicn": -14312,
+   "part": "Zoom Box"
+  },
+  {
+   "id": 125,
+   "slug": "collapseBox",
+   "name": "Collapse Box",
+   "group": "Window Parts",
+   "ks_cicn": -14316,
+   "part": "Collapse Box"
+  },
+  {
+   "id": 126,
+   "slug": "titleRepeatingArea",
+   "name": "Title Repeating Area",
+   "group": "Window Parts",
+   "ks_cicn": -14334,
+   "part": "Title Text",
+   "tile": true
+  },
+  {
+   "id": 127,
+   "slug": "leftGrowBox",
+   "name": "Left Grow Box",
+   "group": "Window Parts",
+   "ks_cicn": -14311,
+   "part": "Left Grow Box"
+  },
+  {
+   "id": 128,
+   "slug": "rightGrowBox",
+   "name": "Right Grow Box",
+   "group": "Window Parts",
+   "ks_cicn": -14313,
+   "part": "Right Grow Box"
+  },
+  {
+   "id": 129,
+   "slug": "scrollArrowUp",
+   "name": "Scroll Arrow Up",
+   "group": "Scrollbar Parts"
+  },
+  {
+   "id": 130,
+   "slug": "scrollArrowDown",
+   "name": "Scroll Arrow Down",
+   "group": "Scrollbar Parts"
+  },
+  {
+   "id": 131,
+   "slug": "scrollArrowLeft",
+   "name": "Scroll Arrow Left",
+   "group": "Scrollbar Parts"
+  },
+  {
+   "id": 132,
+   "slug": "scrollArrowRight",
+   "name": "Scroll Arrow Right",
+   "group": "Scrollbar Parts"
+  },
+  {
+   "id": 133,
+   "slug": "scrollTrackVert",
+   "name": "Scroll Track Vertical",
+   "group": "Scrollbar Parts",
+   "tile": true
+  },
+  {
+   "id": 134,
+   "slug": "scrollTrackHoriz",
+   "name": "Scroll Track Horizontal",
+   "group": "Scrollbar Parts",
+   "tile": true
+  },
+  {
+   "id": 135,
+   "slug": "scrollThumbTop",
+   "name": "Scroll Thumb Top Cap",
+   "group": "Scrollbar Parts"
+  },
+  {
+   "id": 136,
+   "slug": "scrollThumbStretchV",
+   "name": "Scroll Thumb Stretch V",
+   "group": "Scrollbar Parts",
+   "tile": true
+  },
+  {
+   "id": 137,
+   "slug": "scrollThumbBottom",
+   "name": "Scroll Thumb Bottom Cap",
+   "group": "Scrollbar Parts"
+  },
+  {
+   "id": 138,
+   "slug": "scrollThumbCenterV",
+   "name": "Scroll Thumb Grip V",
+   "group": "Scrollbar Parts"
+  },
+  {
+   "id": 139,
+   "slug": "scrollThumbLeft",
+   "name": "Scroll Thumb Left Cap",
+   "group": "Scrollbar Parts"
+  },
+  {
+   "id": 140,
+   "slug": "scrollThumbStretchH",
+   "name": "Scroll Thumb Stretch H",
+   "group": "Scrollbar Parts",
+   "tile": true
+  },
+  {
+   "id": 141,
+   "slug": "scrollThumbRight",
+   "name": "Scroll Thumb Right Cap",
+   "group": "Scrollbar Parts"
+  },
+  {
+   "id": 142,
+   "slug": "scrollThumbCenterH",
+   "name": "Scroll Thumb Grip H",
+   "group": "Scrollbar Parts"
+  },
+  {
+   "id": 143,
+   "slug": "progressTrackLeft",
+   "name": "Progress Track Left Cap",
+   "group": "Progress Parts"
+  },
+  {
+   "id": 144,
+   "slug": "progressTrackMid",
+   "name": "Progress Track Body",
+   "group": "Progress Parts",
+   "tile": true
+  },
+  {
+   "id": 145,
+   "slug": "progressTrackRight",
+   "name": "Progress Track Right Cap",
+   "group": "Progress Parts"
+  },
+  {
+   "id": 146,
+   "slug": "progressFillLeft",
+   "name": "Progress Fill Left Cap",
+   "group": "Progress Parts"
+  },
+  {
+   "id": 147,
+   "slug": "progressFillMid",
+   "name": "Progress Fill Body",
+   "group": "Progress Parts",
+   "tile": true
+  },
+  {
+   "id": 148,
+   "slug": "progressFillRight",
+   "name": "Progress Fill Right Cap",
+   "group": "Progress Parts"
+  },
+  {
+   "id": 149,
+   "slug": "sliderTrackH",
+   "name": "Slider Track Horizontal",
+   "group": "Slider Parts",
+   "tile": true
+  },
+  {
+   "id": 150,
+   "slug": "sliderTrackV",
+   "name": "Slider Track Vertical",
+   "group": "Slider Parts",
+   "tile": true
+  },
+  {
+   "id": 151,
+   "slug": "sliderThumbH",
+   "name": "Slider Thumb Horizontal",
+   "group": "Slider Parts"
+  },
+  {
+   "id": 152,
+   "slug": "sliderThumbV",
+   "name": "Slider Thumb Vertical",
+   "group": "Slider Parts"
+  },
+  {
+   "id": 153,
+   "slug": "tabNorthLeft",
+   "name": "Tab Left Cap (North)",
+   "group": "Tab Parts"
+  },
+  {
+   "id": 154,
+   "slug": "tabNorthBody",
+   "name": "Tab Body (North)",
+   "group": "Tab Parts",
+   "tile": true
+  },
+  {
+   "id": 155,
+   "slug": "tabNorthRight",
+   "name": "Tab Right Cap (North)",
+   "group": "Tab Parts"
+  },
+  {
+   "id": 156,
+   "slug": "tabPane",
+   "name": "Tab Pane",
+   "group": "Tab Parts"
+  },
+  {
+   "id": 157,
+   "slug": "windowSideLeft",
+   "name": "Window Side Left",
+   "group": "Window Parts",
+   "tile": true
+  },
+  {
+   "id": 158,
+   "slug": "windowSideRight",
+   "name": "Window Side Right",
+   "group": "Window Parts",
+   "tile": true
+  },
+  {
+   "id": 159,
+   "slug": "windowSideBottom",
+   "name": "Window Side Bottom",
+   "group": "Window Parts",
+   "tile": true
+  },
+  {
+   "id": 160,
+   "slug": "defaultRingTL",
+   "name": "Default Ring Corner TL",
+   "group": "Default Ring"
+  },
+  {
+   "id": 161,
+   "slug": "defaultRingTR",
+   "name": "Default Ring Corner TR",
+   "group": "Default Ring"
+  },
+  {
+   "id": 162,
+   "slug": "defaultRingBL",
+   "name": "Default Ring Corner BL",
+   "group": "Default Ring"
+  },
+  {
+   "id": 163,
+   "slug": "defaultRingBR",
+   "name": "Default Ring Corner BR",
+   "group": "Default Ring"
+  },
+  {
+   "id": 164,
+   "slug": "defaultRingTop",
+   "name": "Default Ring Top Edge",
+   "group": "Default Ring",
+   "tile": true
+  },
+  {
+   "id": 165,
+   "slug": "defaultRingBottom",
+   "name": "Default Ring Bottom Edge",
+   "group": "Default Ring",
+   "tile": true
+  },
+  {
+   "id": 166,
+   "slug": "defaultRingLeft",
+   "name": "Default Ring Left Edge",
+   "group": "Default Ring",
+   "tile": true
+  },
+  {
+   "id": 167,
+   "slug": "defaultRingRight",
+   "name": "Default Ring Right Edge",
+   "group": "Default Ring",
+   "tile": true
+  },
+  {
+   "id": 168,
+   "slug": "sliderThumbN",
+   "name": "Slider Thumb North",
+   "group": "Slider Parts"
+  },
+  {
+   "id": 169,
+   "slug": "sliderThumbS",
+   "name": "Slider Thumb South",
+   "group": "Slider Parts"
+  },
+  {
+   "id": 170,
+   "slug": "sliderThumbE",
+   "name": "Slider Thumb East",
+   "group": "Slider Parts"
+  },
+  {
+   "id": 171,
+   "slug": "sliderThumbW",
+   "name": "Slider Thumb West",
+   "group": "Slider Parts"
+  },
+  {
+   "id": 172,
+   "slug": "sliderFocusT",
+   "name": "Slider Focus Top",
+   "group": "Slider Parts"
+  },
+  {
+   "id": 173,
+   "slug": "sliderFocusB",
+   "name": "Slider Focus Bottom",
+   "group": "Slider Parts"
+  },
+  {
+   "id": 174,
+   "slug": "sliderFocusL",
+   "name": "Slider Focus Left",
+   "group": "Slider Parts"
+  },
+  {
+   "id": 175,
+   "slug": "sliderFocusR",
+   "name": "Slider Focus Right",
+   "group": "Slider Parts"
+  },
+  {
+   "id": 176,
+   "slug": "windowCornerTL",
+   "name": "Window Corner Top-Left",
+   "group": "Window Parts"
+  },
+  {
+   "id": 177,
+   "slug": "windowCornerTR",
+   "name": "Window Corner Top-Right",
+   "group": "Window Parts"
+  },
+  {
+   "id": 178,
+   "slug": "windowCornerBL",
+   "name": "Window Corner Bottom-Left",
+   "group": "Window Parts"
+  },
+  {
+   "id": 179,
+   "slug": "windowCornerBR",
+   "name": "Window Corner Bottom-Right",
+   "group": "Window Parts"
+  },
+  {
+   "id": 180,
+   "slug": "checkboxOff",
+   "name": "Checkbox Off",
+   "group": "Controls"
+  },
+  {
+   "id": 181,
+   "slug": "checkboxOn",
+   "name": "Checkbox On",
+   "group": "Controls"
+  },
+  {
+   "id": 182,
+   "slug": "radioOff",
+   "name": "Radio Button Off",
+   "group": "Controls"
+  },
+  {
+   "id": 183,
+   "slug": "radioOn",
+   "name": "Radio Button On",
+   "group": "Controls"
+  },
+  {
+   "id": 184,
+   "slug": "disclosureClosed",
+   "name": "Disclosure Closed",
+   "group": "Controls"
+  },
+  {
+   "id": 185,
+   "slug": "disclosureOpen",
+   "name": "Disclosure Open",
+   "group": "Controls"
+  },
+  {
+   "id": 186,
+   "slug": "popupArrow",
+   "name": "Popup Button Arrow",
+   "group": "Controls"
+  },
+  {
+   "id": 187,
+   "slug": "menuHierarchicalArrow",
+   "name": "Menu Hierarchical Arrow",
+   "group": "Menus"
+  },
+  {
+   "id": 188,
+   "slug": "menuScrollUp",
+   "name": "Menu Scroll Up Arrow",
+   "group": "Menus"
+  },
+  {
+   "id": 189,
+   "slug": "menuScrollDown",
+   "name": "Menu Scroll Down Arrow",
+   "group": "Menus"
+  },
+  {
+   "id": 190,
+   "slug": "littleArrows",
+   "name": "Little Arrows",
+   "group": "Controls"
+  },
+  {
+   "id": 191,
+   "slug": "asyncArrows",
+   "name": "Async / Chasing Arrows",
+   "group": "Controls"
+  },
+  {
+   "id": 192,
+   "slug": "tickMarkH",
+   "name": "Slider Tick Mark (Horizontal)",
+   "group": "Slider Parts"
+  },
+  {
+   "id": 193,
+   "slug": "tickMarkV",
+   "name": "Slider Tick Mark (Vertical)",
+   "group": "Slider Parts"
+  },
+  {
+   "id": 194,
+   "slug": "popupArrowSmall",
+   "name": "Popup Button Arrow (Small)",
+   "group": "Controls"
+  },
+  {
+   "id": 195,
+   "slug": "popupArrowLarge",
+   "name": "Popup Button Arrow (Large)",
+   "group": "Controls"
+  }
+ ]
+}

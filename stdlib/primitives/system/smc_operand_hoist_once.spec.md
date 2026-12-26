@@ -1,0 +1,36 @@
+# prim.system.smc_operand_hoist_once — CANONICAL SPEC
+
+**CANONICAL PRIMITIVE:** `prim.system.smc_operand_hoist_once`
+**TAGS:** `{level: structural, form: spec-only}`  **DOMAIN:** `system/`
+
+> MODE-S owned-redrawn distillation (GS/OS 6.0.1 Menu Manager — PopUp control defproc). No Apple code copied.
+> ROLE: A run-once, self-gated lazy binder for a fixed runtime address. On its FIRST invocation a code-resident routine resolves a value that is only knowable at runtime (here the shared 640-mode color-pattern table's base, via `_Get640Colors`) and HOISTS it directly into the immediate-operand fields of every instruction that consumes it — one resolve fans out to N call sites. A self-modifying one-shot flag makes the resolve happen exactly once per code image; every later invocation skips it and each consumer materializes the value straight from the instruction stream with zero indirection (no global load, no handle deref). It trades an assemble-time constant (`pea color_patt>>16` / `adc #color_patt`) — no longer legal once the table lives elsewhere in the system — for a once-patched runtime constant.
+
+## ALGORITHM
+Two cooperating pieces: a one-shot guard at the top of the dispatch entry, and a set of consumer sites carrying placeholder operands.
+
+GUARD (runs on EVERY defproc dispatch; body runs ONCE). The entry opens with a self-modifying flag whose STATE lives in its own immediate operand — an `lda #<imm>` whose operand byte at `@flag+1` starts as 0. `bne @done` skips the body whenever that operand is non-zero. On the first pass the operand is 0, so control falls through, `inc @flag+1` rewrites the instruction in place to `lda #1` (so every future pass takes the branch), and the init body runs. The body reserves result space, calls `_Get640Colors` (QuickDraw returns the 32-bit base of the shared pattern table), pulls the LOW word and stores it into `SelfMod1Low+1`, `SelfMod2Low+1`, `SelfMod3Low+1`, then pulls the HIGH word into `SelfMod1High+1`, `SelfMod2High+1`, `SelfMod3High+1` — i.e. it overwrites the immediate-operand field (opcode address + 1) of six instructions spread across three consumer routines. The guard sits strictly ABOVE the `jsr (ActionTable,x)` message dispatch, so the patch is guaranteed complete before any consumer can be reached.
+
+CONSUMERS (three structurally identical sites — `DimMyRectangle`, `DrawPopUpBox`, `ClearResult`). Each pushes the pattern-pointer HIGH word via `SelfModNHigh pea $7777` (whose `$7777` operand has been patched to the table's high word), then derives a table index from the pop-up's live color entry (`lda [<word1] / and #$00F0 / asl a` — isolate the color nibble, double it to a 32-byte-stride word index), then `SelfModNLow adc #$7777` adds that index to the table BASE (whose `$7777` operand has been patched to the low word) to form the pointer low word, and pushes it. The two pushed words are the full 32-bit long pointer to the selected 8×8 pattern, consumed by `_SetPenPat` / `_FillRect`.
+
+## DATA MODEL
+- guard flag: a single instruction's immediate operand (`@flag`), doubling as one-shot state — 0 = not-yet-run, non-zero = done. There is no separate variable; the flag IS the code byte at `@flag+1`.
+- resolved value: the 32-bit pointer returned by `_Get640Colors` — the base of the shared 640-mode color-pattern table (16 solid 8×8 patterns × 32 bytes = 512 bytes; formerly a private in-defproc copy, superseded 26-Sep-90).
+- patch targets: 3 sites × {low-word operand, high-word operand} = 6 immediate fields, each addressed as `SelfModN{Low,High}+1`. Assemble-time placeholder = `$7777` (a recognizable never-valid sentinel); each `Low` site is the operand of an `adc #` (base + index → pointer low word), each `High` site the operand of a `pea` (the pushed pointer high word).
+- linkage: the three sites are exported (`entry`) and imported (`import`) so the single guard in `MainEntry` can reach and rewrite operands that physically live inside three other routines.
+
+## INVARIANTS
+- RUN-ONCE VIA SELF-MODIFYING FLAG: the guard rewrites its OWN immediate operand (`inc @flag+1`) the first time through, so the init body executes exactly once per code-image lifetime no matter how many times the defproc is dispatched. [channel: side-effect — the live code image is mutated]
+- OPERAND HOIST (zero-indirection reuse): the resolved pointer is written into the immediate-operand fields of the consumers, not into a variable; after init each consumer produces the pointer directly from the instruction stream with no memory load and no handle deref. [channel: internal]
+- SINGLE RESOLVE FANS OUT TO N SITES: one `_Get640Colors` call patches 3 sites × 2 words; correctness requires every site be link-visible to the patcher and carry the placeholder in the same operand position. [channel: internal]
+- PATCH-BEFORE-USE ORDERING: the guard is positioned above the `jsr (ActionTable,x)` dispatch, so all six operands are resolved before any consumer routine can be entered on this or any later call. [channel: internal — control-flow ordering]
+- POSITION-STABILITY PRECONDITION: hoist-once (rather than per-call reload) is legal ONLY because `_Get640Colors` returns a fixed, non-relocating system address stable for the image's life; a movable value would leave the baked operand stale. [channel: side-effect — correctness precondition on the resolved value]
+
+## IMPROVEMENT
+none
+
+## EVIDENCE
+`popupproc.asm` (GSToolbox\MenuMgr). `PopUpProc PROC` / `MainEntry`: the guard `@flag lda #0 / bne @done / inc @flag+1`, then `pha / pha / _Get640Colors / pla / sta SelfMod1Low+1 / sta SelfMod2Low+1 / sta SelfMod3Low+1 / pla / sta SelfMod1High+1 / sta SelfMod2High+1 / sta SelfMod3High+1 / @done`, all ABOVE the `jsr (ActionTable,x)` dispatch. The six `import SelfMod{1,2,3}{Low,High}` decls in MainEntry's external refs. Consumer site 1 `DimMyRectangle` (in `do_draw`): `entry SelfMod1High / SelfMod1High pea $7777` and `entry SelfMod1Low / SelfMod1Low adc #$7777`, with the commented-out originals `*** pea color_patt>>16` / `*** adc #color_patt`, index math `lda [<word1] / and #$00F0 / asl a`, feeding `_FillRect`. Site 2 `DrawPopUpBox`: `SelfMod2High pea $7777` / `SelfMod2Low adc #$7777`, feeding `_SetPenPat`. Site 3 `ClearResult`: `SelfMod3High pea $7777` / `SelfMod3Low adc #$7777`, feeding `_FillRect`. Header change log 26-Sep-90 (Dave Lyons): "Now uses Get640Colors instead of having our own copy of color_patt (512 bytes)" — the change that introduced this run-once operand hoist in place of the assemble-time constant. (Recovered by the PASS-2 Toolbox DEPTH re-walk; label- and source-verified.)
+
+## PROVENANCE
+GS/OS 6.0.1 Menu Manager (PopUp control defproc, popupproc.asm). Apple 1988-92 — the original defproc by Harry Yee (1988); the run-once operand-hoist mechanism by Dave Lyons (26-Sep-90, when `color_patt` moved out of the defproc into QuickDraw's `Get640Colors`). occ. 1 (NEW; PASS-2 Toolbox DEPTH re-walk 2026-07-07; the sparse first pass captured the defproc's draw handlers but not the entry-point self-mod binder). Cross-refs: `prim.system.stack_built_smc_exec` (sibling self-modifying-code mechanism — builds and runs code on the stack), `prim.graphics.pattern_synth` (a sibling occurrence of this very idiom — it too hoists the `Get640Colors` pointer via `SelfMod1Low/High` before smearing the pen pattern).

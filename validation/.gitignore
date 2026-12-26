@@ -1,0 +1,5 @@
+# Private reference source tree (default ROSETTA_MPW_DIR); never checked in.
+source/
+IIGS.601.SRC/
+*.log
+tmp/

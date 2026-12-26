@@ -1,0 +1,21 @@
+Re-bless of the asmiigs masters corpus baseline for ledger ASM-217 (an operand beginning with `(` lost its
+relocation), 2026-11-18.  Base: rosetta_v3 4a65191 (ASM-216).
+
+Change: apps/asmiigs/src/expressions.c expr_net_reloc_count.  A parenthesised group is now part of the additive
+sum, the sign in front of it multiplying every term inside, and a sum whose relocatable terms lie in one segment
+and net to one is that segment's address plus a constant.  Before, any parenthesis made the operand "complex" and
+only its first label decided whether it was an address.
+
+Measured with the masters harness (GSOS_CORPUS_SCOPE=gsos, 96 modules): 95 identical, 1 moved, one record:
+  GS.OS/OS/GQuit/GQuit.src  segment seg_gldr (ORG $6800), line 1072
+      ldx  #b0_obj_pstn+(e1_end-b0e1_obj_pstn)     ;source adr        at $68D3: A2 7D 8B
+      b0_obj_pstn = $008200 and b0e1_obj_pstn = $E1D000 are absolute equates; e1_end is a PROC in seg_e1
+      (org e1_obj_pstn = $E1D200).  Before, the leading absolute label made the operand absolute; now the scan
+      sees e1_end and writes  cINTERSEG size=2 off=$00D4 seg=5 segoff=$FF1EB97D  (= $8B7D - $E1D200).
+      Line 1067, `lda #e1_end-b0e1_obj_pstn-1` at $68CD, already carried the same kind of record before this
+      change (its leading label is e1_end).  Code bytes do not change; linked, the record gives
+      $E1D200 + $FF1EB97D = $8B7D, the value in the listing.
+Both records exist only because asmiigs relocates a label of a fixed-ORG segment (the open class named in
+REBLESS_2026-11-04_reloc_below_org.txt); the new one makes line 1072 agree with line 1067.
+was 43b3c49afeb25610  now d37ba86d673c76c3.  Baseline entries changed: masters 1.
+Gate: asmiigs_grouped_reloc.

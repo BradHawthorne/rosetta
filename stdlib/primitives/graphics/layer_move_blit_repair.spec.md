@@ -1,0 +1,47 @@
+# prim.graphics.layer_move_blit_repair — CANONICAL SPEC
+
+**CANONICAL PRIMITIVE:** `prim.graphics.layer_move_blit_repair`
+**TAGS:** `{level: manager, form: spec-only}`  **DOMAIN:** `graphics/`
+
+> MODE-M owned-redrawn distillation (GS/OS 6.0.1 Window Manager, `MoveWindow`). No Apple code copied.
+> ROLE: The layer-relocation compositor — move a whole on-screen window's pixels to a new position in ONE screen→screen blit, then re-render only the two residual deltas the blit could not supply. Instead of erase-old + redraw-new (which repaints every pixel twice), it (a) offsets the window's cached regions + port bounds by the move delta, (b) `PaintPixels`-copies the window's currently-visible pixels straight to the new spot (clipped so it never overwrites windows stacked above the target), then repairs exactly two regions: the part of the window at the NEW spot the blit couldn't fill (was occluded/off-screen before), and the region the window VACATED at the OLD spot. Both source and destination are occlusion-clipped, so the move honors z-order at both ends.
+
+## ALGORITHM
+`MoveWindow` takes the window and its new global content origin.
+
+1. **Notify + snapshot.** Send the window's defProc a `wStartMove` message (`callProc2`) so a custom frame can react; on a full window the saved position is updated. Read the window's current on-screen RECT (`getwgrect`) and copy it into BOTH the blit-source and blit-dest RECT slots (`copywrect` → `blitsrc`, `blitdes`).
+2. **Compute the visible source region.** Switch to the Window Manager port (`setwmgrport`), set its clip to the window's `wStrucRgn`, then `clipabove`: intersect the desktop `GrayRgn` with the structure region (`_SectRgn`) and `SubStructLoop`-subtract (`_DiffRgn`) every VISIBLE window above this one — yielding the window's actually-visible on-screen region. Allocate two temp regions (`alloc_rgn` ×2): `rgnptr` and `rgnptr2` both `_CopyRgn`'d to this visible region (`rgnptr2` remembers "where the window was").
+3. **Move the record.** `pos_wind` rewrites the port's `GP_Bounds` to the new origin and returns `(deltax, deltay)`. Offset the window's three cached regions by that same delta (`offsetrgn` on `wStrucRgn`, `wContRgn`, `wUpdateRgn`). If `testVis` says the window is invisible, `brl skip1` — no drawing, but the regions are already correctly offset.
+4. **Offset the destination.** `_OffsetRgn` the destination region (`rgnptr`) and `_OffsetRect` the destination RECT (`blitdes`) by the delta, so both now describe the NEW location.
+5. **Re-clip the destination to z-order.** Copy `rgnptr` into the clip and run `clipabove` again — this subtracts any windows stacked above the NEW position, then copy the result back into `rgnptr`. This is the blit's clip: the move must not paint over windows on top of where it's going.
+6. **The single blit.** Store `rgnptr` into `scrn2scrn+PP_Clip` (the Clip field of the manager's preconfigured screen→screen `PaintPixels` param block, whose SrcInfo/DesInfo both point at the screen LocInfo and whose SrcRect/DesRect are the old/new bounds), then `pushscrn2scrn` + `_PaintPixels`. One call relocates all the visible pixels.
+7. **Repair delta A — the window's own newly-exposed area.** `_DiffRgn` `wStrucRgn` − `rgnptr` (structure minus what the blit delivered) = the parts of the window at the new spot that were occluded or off-screen before the move. `fullport` (clip to whole desktop) then `PaintOne` re-renders that remainder (frame via the defProc, fills the content floor with the window's `BkPat`, and UNIONs the clobbered content into the window's `wUpdateRgn` so the app repaints its content on the next update event).
+8. **Repair delta B — what the window uncovered.** `_DiffRgn` `rgnptr2` − `wStrucRgn` (old structure minus new structure) = the region the window vacated. `paintbehind` walks the window list downward from this one, `PaintOne`-ing each lower window (and finally the desktop) into that clobbered region.
+9. **Cleanup + coherence.** `disposeRgnPtr` / `_DisposeRgn` free the two temp regions; `calc_vis` rebuilds every window's `visRgn`; restore the caller's port.
+
+## DATA MODEL
+- Inputs: window pointer; new global content origin `(x, y)` (stack params `theWind` / `xOrigin` / `yOrigin`).
+- `deltax`, `deltay`: the move vector `pos_wind` derives (new origin − old `GP_Bounds` origin), applied uniformly to `GP_Bounds` and the three cached regions.
+- `blitsrc` / `blitdes`: the old and new window RECTs — the `PaintPixels` source and destination rectangles.
+- `scrn2scrn`: a 22-byte `PaintPixels` param block held in Window Manager globals, initialized once at manager start so `PP_SrcInfo`/`PP_DesInfo` = the screen LocInfo (`scInfo`), `PP_SrcRect` = `blitsrc`, `PP_DesRect` = `blitdes`; only `PP_Clip` is set per-move. (`PP_Clip equ PP_Mode+2`, WindMgrEquates.)
+- `rgnptr`: the visible source region → re-purposed as the occlusion-clipped destination region → the blit clip.
+- `rgnptr2`: a copy of the visible source region, kept to compute the vacated ("behind") region.
+- Window-record regions touched: `wStrucRgn` (structure/frame), `wContRgn` (content), `wUpdateRgn` (deferred app-repaint accumulator).
+
+## INVARIANTS
+- SINGLE-BLIT RELOCATION: the on-screen pixels are moved by ONE `PaintPixels` screen→screen call, not re-rendered; the source and destination LocInfo both reference the screen, and the blit's Clip is the occlusion-clipped destination region so it never overwrites windows stacked above the new spot. [channel: side-effect (screen framebuffer)]
+- TWO-DELTA REPAIR IS THE ONLY RE-RENDERING: after the blit, exactly two regions are repainted — (A) `wStrucRgn − blittedDest` via `PaintOne` (the window's own area the blit could not supply because it was occluded/off-screen at the old spot), and (B) `oldStruc − newStruc` via `paintbehind` (what the window uncovered). Anything the blit already delivered is never redrawn. [channel: side-effect (screen framebuffer)]
+- OCCLUSION-CLIPPED AT BOTH ENDS: both the visible SOURCE region and the DESTINATION blit region are produced by `clipabove` (`_SectRgn` desktop ∩ structRgn, then `SubStructLoop` `_DiffRgn` of each higher VISIBLE window's `wStrucRgn`), so the relocation respects the window stack at the old AND the new position. [channel: internal (region algebra)]
+- REGION-CACHE COHERENCE: `wStrucRgn`, `wContRgn`, and `wUpdateRgn` are each `OffsetRgn`'d by the SAME `(deltax, deltay)` that `pos_wind` applied to `GP_Bounds`, and every window's `visRgn` is rebuilt by `calc_vis` at the end — the record's cached geometry stays consistent with the moved port. [channel: internal (record state)]
+- DEFERRED CONTENT REPAINT: `PaintOne` does not draw app content — it fills the exposed content floor with the window's background pattern and UNIONs that area into `wUpdateRgn`, so the application redraws its content later through the normal update-event cycle. [channel: side-effect (updateRgn accumulation)]
+- INVISIBLE / OFF-DESKTOP SHORT-CIRCUIT: `testVis` gates the whole blit+repair (`brl skip1` when invisible) — the region offsets still happen so the record is correct, but no pixels are touched; `PaintOne`/`SubStructLoop` likewise skip windows whose `F_VIS` flag is clear. [channel: internal (control flow)]
+
+## IMPROVEMENT
+none
+
+## EVIDENCE
+`windmgr.asm` `MoveWindow` PROC (~L3318-3488), source-verified label by label:
+`callProc2 #wStartMove` (defProc notify) → `getwgrect` + `copywrect` (snapshot old RECT into `blitsrc`/`blitdes`) → `setwmgrport` + `_SetClip wStrucRgn` → `clipabove` (`_SectRgn` `pushGray` ∩ clip, `brl SubStructLoop`; `SubStructLoop` at ~L2561 loops `topwind` down, `and #F_VIS` gate, `_DiffRgn` each `wStrucRgn`, stops at `wind`) → `alloc_rgn` ×2 + `_CopyRgn` into `rgnptr`/`rgnptr2` → `pos_wind` (~L6418, rewrites `GP_Bounds`, returns delta) → `offsetrgn` on `wStrucRgn`/`wContRgn`/`wUpdateRgn` → `testVis` (~L9324) gate `brl skip1` → `_OffsetRgn`/`_OffsetRect` dest by delta → second `clipabove` on dest → `sta scrn2scrn+PP_Clip` (`rgnptr`) + `pushscrn2scrn` + `_PaintPixels` (the one blit) → `_DiffRgn wStrucRgn − rgnptr` + `fullport` + `PaintOne` (~L2169: `_SectRgn` clobber∩struc, `clipabove`, `drawframe`, `_FillRgn` content with `GP_BkPat`, `_UnionRgn` into `wUpdateRgn`) → `_DiffRgn rgnptr2 − wStrucRgn` + `paintbehind` (~L2134: walk `wind` list down, `PaintOne` each) → `disposeRgnPtr`/`_DisposeRgn rgnptr2` → `calc_vis` (~L2411) → `restore_port`. Param-block layout: `WindMgrEquates.asm` `PP_Clip equ PP_Mode+2` and `scrn2scrn equ callerDataB+2` (BYTES[22]); manager init points `scrn2scrn+PP_SrcInfo`/`PP_DesInfo` at the screen LocInfo `scInfo` and `PP_SrcRect`/`PP_DesRect` at `blitsrc`/`blitdes`. (Line numbers approximate — the source is CR-terminated and drifts; trust the labels.)
+
+## PROVENANCE
+GS/OS 6.0.1 Window Manager (`GSToolbox/WindMgr/windmgr.asm`, `MoveWindow`). Apple 1988-92. occ. 1 (NEW; the layer-move one-blit-plus-two-delta-repair compositor, recovered by the PASS-2 Toolbox DEPTH re-walk, 2026-07-07 — the sparse first pass folded window motion into generic redraw and missed the single-blit relocation). Cross-refs: `prim.graphics.window_occlusion_clip` (the `clipabove`/`SubStructLoop` clip this reuses at both ends), `prim.graphics.occlusion_repaint_walk` (`paintbehind`/`PaintOne`, the delta-B repair), `prim.hi.dirty_region_invalidate` (the `wUpdateRgn` union in `PaintOne`), `prim.graphics.scroll_damage_region` (the sibling `ScrollRect`-based intra-content damage form).

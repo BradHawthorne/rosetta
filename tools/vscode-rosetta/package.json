@@ -1,0 +1,52 @@
+{
+  "name": "rosetta-mpw",
+  "displayName": "Rosetta MPW 65816 Assembly",
+  "description": "Language support for Rosetta / MPW 65816 Assembly",
+  "version": "0.1.0",
+  "publisher": "rosetta",
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "main": "./extension.js",
+  "activationEvents": [
+    "onLanguage:mpw-asm"
+  ],
+  "categories": [
+    "Programming Languages"
+  ],
+  "contributes": {
+    "languages": [{
+      "id": "mpw-asm",
+      "aliases": ["MPW Assembly", "mpw-asm"],
+      "extensions": [".s", ".asm", ".i", ".macros"],
+      "configuration": "./language-configuration.json"
+    }],
+    "grammars": [{
+      "language": "mpw-asm",
+      "scopeName": "source.asm.mpw",
+      "path": "./syntaxes/mpw-asm.tmLanguage.json"
+    }],
+    "configuration": {
+      "title": "Rosetta",
+      "type": "object",
+      "properties": {
+        "rosetta.lsp.serverPath": {
+          "type": "string",
+          "default": "lspiigs",
+          "description": "Path to the lspiigs executable."
+        },
+        "rosetta.lsp.args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Additional arguments passed to lspiigs."
+        }
+      }
+    }
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  }
+}

@@ -1,0 +1,7 @@
+Recorded 2026-10-24 22:1x CT from the real GSSquared (exe 631984C6A3161D7B, PINS build=0.11.1892+cac3acdb)
+headless p5, frames=900 unless stated, seed=1 faketime=1000000000 bram=default ramdisk=1.
+Each file is the verbatim subset of the run's output the driver reads (A2GSPU SPIKE/PINS, SPIKE E1/TRACE,
+IIGS ASSERT, IIGS GSOS, GSDIAG). Nothing is edited. Scenarios: ok_gate_none = loop01 main_good.s with no assert;
+crash_brk = fixtures/main_brk.s; gsos_error = fixtures/main_gsoserr.s; five_frame_budget = main_brk.s at frames=5;
+assert_all_pass / assert_failed = loop01_gsos success and Banner[0] mutation runs (8 clauses).
+HANG and STALLED are not recorded: no scenario here reproduces them yet (see ACCEPTANCE_QUEUE LOOPA-12).

@@ -1,0 +1,47 @@
+# prim.hi.font_checkout_purge_restore — CANONICAL SPEC
+
+**CANONICAL PRIMITIVE:** `prim.hi.font_checkout_purge_restore`
+**TAGS:** `{level: hi-behavior, form: spec-only}`  **DOMAIN:** `hi/`
+
+> MODE-S owned-redrawn distillation (GS/OS 6.0.1 GSTextEdit). No Apple code copied.
+> ROLE: The TextEdit styled-run font lifecycle bracket — a matched checkout/restore pair that pins a purgeable font resident for exactly the span of one draw. CHECKOUT (`InstallFontAndColor`) copies an attributed run's foreground/background color from the active `TEStyle` into the TextEdit DRAW port (written through the cached `DrawPortPtr`, NOT the QuickDraw current port) and installs its fontID WITH STATS — the install is the one operation that targets whatever GrafPort QuickDraw currently has (which the caller must have set to that same draw port), and it pins a purgeable font by making it non-purgeable so it can't be reclaimed mid-draw — then stashes the returned {resolved-fontID release-token, stat-bits} in the TE record, and writes the ACTUALLY-installed (possibly substituted) fontID back into the style list. RESTORE (`ReleaseFont`) inspects the recorded stat-bits and, only if the font was purgeable, hands its purge status back to the Font Manager so the pin is released. The pair wraps every `_DrawText` in TextEdit (and a measurement-only install in `AddToStyleList`), so a purgeable font is non-purgeable only while it is being drawn with.
+
+## ALGORITHM
+Two exported entry points form a bracket around a draw, plus a shared style-locator subroutine.
+
+**Locate the active run (`SetupStylePtr`).** Dereference the TE record's `StyleList` handle to a pointer, then add the current `TextStyleOffset` (a 32-bit add) so `TempPtr` points at the `TEStyle` record for the run being processed. Callers invoke this after switching the current port to the TextEdit draw port.
+
+**CHECKOUT (`InstallFontAndColor`).**
+1. `SetupStylePtr` → `TempPtr` = the active `TEStyle`.
+2. Copy `TEStyle.foreColor` → `FGColor` and `TEStyle.backColor` → `BGColor` of the TextEdit DRAW port, written through the cached `DrawPortPtr` (`sta [DrawPortPtr],y`) — a direct dereference of the draw-port pointer, NOT of the QuickDraw current port.
+3. Push `TEStyle.fontID` (long), a scale word of `$0000`, and a pointer to a scratch FntStatRec; call `_InstallWithStats`. This is the ONLY step that acts on the QuickDraw CURRENT port: it installs the font there and fills the FntStatRec with the {resolved-fontID, pre-install stat-bits} it computed. Installing "with stats" is what pins the font: a purgeable font is marked non-purgeable while it is installed, and the FntStatRec captures the font's status as it was BEFORE the install so it can be restored on release.
+4. Persist the FntStatRec into the TE record: `theFontToRelease` (long — the FntStatRec's resolved-fontID field: the ACTUALLY-installed 4-byte Font ID, famNum word + style/size word) and `theFontStats` (word — the pre-install FontStatBits). These are the tokens `ReleaseFont` needs later.
+5. `SetupStylePtr` AGAIN (the FntStatRec out-parameter reused the direct-page cells `TempPtr`/`TempWord`, clobbering the style pointer), then read the now-realized FontID back out of the draw port (`lda [DrawPortPtr],y` at offset `GrafPort.fontID`) and store it into `TEStyle.fontID`. This closes the substitution loop: the style list records the font that was actually installed, not merely the one requested.
+
+**RESTORE (`ReleaseFont`).**
+1. Read `TERecord.theFontStats`; `and #purgeBit`. If the bit is clear the installed font was not purgeable — there is nothing to unpin, return.
+2. Otherwise push `theFontToRelease` (long) and `theFontStats` (word) and call `_SetPurgeStat`, handing the font's purge status back so the Font Manager may reclaim it.
+
+**BRACKET (callers).** The canonical use is `InstallFontAndColor` → `_DrawText` → `ReleaseFont` (draw.aii at two sites, width.aii, defproc.aii). `AddToStyleList` uses the same pair with no draw between them — a pure measurement install that forces the font's height/ascent to be computed — always sandwiched by `GetPort`/`SetDrawPort` … `SetPort` so the caller's port is preserved.
+
+## DATA MODEL
+- `TEStyle` (one attributed run inside the style list, located at `StyleList*` + `TextStyleOffset`): `fontID` (long), `foreColor` (word), `backColor` (word), among other fields.
+- `TERecord` fields touched: `StyleList` (handle to the run-style block), `theFontToRelease` (long — the release token, which IS the resolved/actually-installed Font ID: famNum + style/size), `theFontStats` (word — the pre-install FontStatBits, which carry `purgeBit`).
+- Draw-port `GrafPort` fields accessed through the cached `DrawPortPtr` (NOT the QuickDraw current port): `FGColor` and `BGColor` are written; `FontID` is read back after the install to feed the style list.
+- FntStatRec: a small scratch record filled by `_InstallWithStats` = {resolved-fontID (long — the actually-installed Font ID, famNum + style/size, which becomes `theFontToRelease`), stat-bits (word — the pre-install FontStatBits, which becomes `theFontStats`)}; here it is laid over the contiguous direct-page cells `TempPtr` (long) + `TempWord` (word), so it aliases the style-pointer cell — hence the second `SetupStylePtr`.
+- `purgeBit`: the FontStatBits flag (from the `E16.Font` equates) that marks the installed font as having been purgeable; it is the sole gate on whether `ReleaseFont` does anything.
+
+## INVARIANTS
+- CURRENT PORT MUST BE THE DRAW PORT SO THE FONT INSTALL LANDS THERE: checkout writes FGColor/BGColor and reads the resolved FontID back through the cached `DrawPortPtr` (the draw port, unconditionally — regardless of which port is current), but `_InstallWithStats` installs the font into whatever GrafPort QuickDraw currently has. So the caller MUST make the draw port the current port (`GetPort`/`SetDrawPort` … `SetPort`) so the font install targets the SAME port the colors/fontID were written to. Mis-set current port = ONLY the font install lands in the wrong port; the colors and fontID still land in the draw port via `DrawPortPtr`. [channel: side-effect (installs the font into the QuickDraw current port; mutates the draw port's FGColor/BGColor and reads back its FontID)]
+- PIN AND RESTORE ARE BALANCED THROUGH THE STAT BITS: `_InstallWithStats` reports `purgeBit` and a release token into the TE record; `ReleaseFont` un-pins ONLY when `purgeBit` was set and leaves a non-purgeable font untouched. The two calls must be paired around each draw, or a purgeable font stays pinned (its memory can never be reclaimed). [channel: side-effect (Font Manager purge state)]
+- RESOLVED FONTID IS FED BACK INTO THE STYLE LIST: after the install the realized FontID — read back out of the draw port through `DrawPortPtr`, and which may differ from the requested id due to substitution/scaling — is written back into `TEStyle.fontID`, so subsequent measurement and drawing of that run use the font that actually exists. [channel: internal (style-list mutation)]
+- THE STAT-REC ALIASES THE STYLE POINTER: because the FntStatRec out-parameter reuses the `TempPtr`/`TempWord` direct-page cells produced by `SetupStylePtr`, the style pointer is invalid after `_InstallWithStats` and MUST be recomputed (`SetupStylePtr`) before the fontID write-back. [channel: internal]
+
+## IMPROVEMENT
+none
+
+## EVIDENCE
+format.aii `InstallFontAndColor` PROC: `jsr SetupStylePtr`; `TEStyle.foreColor` → `FGColor` and `TEStyle.backColor` → `BGColor` written via `sta [DrawPortPtr],y` (the draw port, NOT the current port); push `TEStyle.fontID` (long) + `PushWord #$0000` scale + `PushZPtr TempPtr` (the scratch FntStatRec) + `_InstallWithStats` (the one call that installs into the QuickDraw current port); store `TempPtr` → `TERecord.theFontToRelease` (the resolved Font ID) and `TempWord` → `TERecord.theFontStats`; second `jsr SetupStylePtr`; read the draw port's `fontID` back (`lda [DrawPortPtr],y`) into `TEStyle.fontID`. format.aii `ReleaseFont` PROC: `ldy #TERecord.theFontStats` / `and #purgeBit` / `beq @skip`; else push `theFontToRelease` (long) + `theFontStats` (word) + `_SetPurgeStat`. format.aii `SetupStylePtr` PROC: deref `TERecord.StyleList` handle, 32-bit-add `TextStyleOffset` → `TempPtr` = active `TEStyle`. Callers: format.aii `AddToStyleList` tail `allDone` (`GetPort`/`SetDrawPort`/`InstallFontAndColor`/`ReleaseFont`/`SetPort` — measurement-only install to force height/ascent, per the in-source comment); draw.aii two sites (`InstallFontAndColor`/`_DrawText`/`ReleaseFont`); width.aii (`InstallFontAndColor` "make sure the font is installed" … `ReleaseFont`); defproc.aii ("install the new font and correct the style list. Then release the font"). `purgeBit` / `_InstallWithStats` / `_SetPurgeStat` are Font Manager equates/calls (`INCLUDE 'E16.Font'`). (Recovered by the PASS-2 Toolbox DEPTH re-walk; source-line-verified against the CR-terminated format.aii.)
+
+## PROVENANCE
+GS/OS 6.0.1 TextEdit (GSTextEdit v1.0, format.aii — `InstallFontAndColor` / `ReleaseFont` / `SetupStylePtr`). Apple 1988-92 (file header: Copyright Apple Computer, Inc. 1988-89; change history Dave Good, 30 May 89). occ. 1 (NEW; PASS-2 Toolbox DEPTH re-walk 2026-07-07 — the first pass captured the run-style layout but not the font checkout/purge-pin/restore lifecycle that brackets every TextEdit draw). Cross-refs: `SetupStylePtr` (the shared run-style locator), the Font Manager `InstallWithStats` / `SetPurgeStat` pair (the pin/unpin mechanism), and TextEdit `DrawText` sites (the bracketed consumers).

@@ -1,0 +1,21 @@
+Re-bless of the asmiigs toolbox_a corpus baseline (gsos_corpus_toolbox_a.json) for a `*` comment after a long blank run (gsos61 blocker register, unit A3), 2026-10-26.
+Base: rosetta_v3 b6f332f.  Change: after a run of 4+ spaces, a `*` that is followed by a blank (or ends the line) ends the operand as a comment.  Before,
+`awake_bit equ $1               * bit0 set when ...` and `lda inst_ptr                 * A wave is easy` read the comment as part of the
+expression: an unresolved external (value 0, absolute-mode operand).  Measured over the 753 asm sources: the only lines with a blank run before ` * `
+are a product written with ONE blank (8 lines: `equ $100 * 16`) or this comment form (16 lines, all in GSToolbox/NoteSynth), so the one-blank product is
+unaffected (checked by the test asmiigs_star_comment_after_blanks).
+853-row sweep (corpus_sweep.py, pre = b6f332f build, post = this change): 849 outputs byte-identical, 4 changed, all NoteSynth:
+ Note.Exec.aii  1614 -> 1614  e45799cb642a9a61 -> d6d3141dc4fe4d19
+ NoteOff.aii     492 ->  492  f9d2630732fd037e -> 8a5036c9a72ba147
+ NoteOn.aii      641 ->  639  1c27f6ee212f7f50 -> 4d5d2a6b6a1a395c  (UNVERIFIED -> CLEAN)
+ Update.aii     1178 -> 1178  eef647b025e459bc -> 987f5d2ee5c0bcee
+Every changed byte range (omf_range_diff of the pre/post OMF; equates are in ns.equ lines 57-59: busy_bit $80, awake_bit $1, user_bit $2):
+ Note.Exec.aii  NSStartup +$0005 00 -> 01 (`and #awake_bit`), +$00CB 00 -> 02 (user_bit); NSShutdown +$0005 00 -> 01; NSStartStat +$0005 00 -> 01.
+ NoteOff.aii    NoteOff +$000D 03 -> 0C and +$0057 06 -> 0F (stack offsets that include SGenNum, `SGenNum equ 9`: +9 each).
+ Update.aii     update +$001F 00 -> 02 (user_bit), +$002C 00 -> 80 and +$0036 00 -> 80 (busy_bit), +$00D0 FF -> 7F (`$FF-busy_bit`);
+                SetUserUpdateRtn +$000E and +$0054 00 -> 02 (user_bit).
+ NoteOn.aii     NoteOn 449 -> 447 bytes (-2), first divergence +$0007: the lda inst_ptr / inst_size / inst_Awavecount ... * comment operands (source lines 188-192) were an unresolved
+                external in absolute mode; they now resolve to the ns.equ direct-page equates, so the instructions that become direct page shrink by one byte each (the pre/post sizes differ by 2)
+No other byte in the four files moved and no other root changed.
+Not covered: no shipped NoteSynth object matches these standalone sources here; the evidence is the source's own equates (the values above are the
+numbers written on the lines the comments follow) and the stack-offset arithmetic.

@@ -1,0 +1,42 @@
+Re-bless of the asmiigs corpus baselines for the forward `@N` question (ROSETTA_ATLOCAL_NUM retired), 2026-10-25.
+Base: rosetta_v3 e9b6a15 (step 3).  Change, one rule (docs/reference/EXPRESSIONS.md 6.2):
+  (a) `@` + alphanumerics is ONE lexeme: any non-octal char after the @ makes it a label (@5_2, @8); an all-octal token is the
+      label if the current @ scope defines it, else the octal literal; in pass 1 an all-octal token whose label is not yet
+      defined is UNRESOLVED (like any forward reference), so the layout is sized worst-case and the settle walks decide.
+  (b) `@` locals are scoped in every segment, including flat file-scope code in ~MAIN (labels in codegen.c, `@N EQU` in dir_symbol.c).
+  Before: a forward `bcc @10` was read as octal 8 for good (pass 1), and in flat code the scoped lookup never ran at all, so even
+  pass 2 emitted a branch to octal address N (GSToolbox/Sound/EndCall.aii: 90 FB for 90 03); named forward `bcc @a` stayed a 5-byte expansion.
+  Also in this commit set: a DCB/DS fill run past 16M is no longer written (dir_fill_run) - needed because correct layouts exposed a
+  4 GB fill in a settle walk of NuMustang.aii (was 7 s per walk for `DCB.B -1`).
+Measured on all 853 asm rows (gsos61 evidence/sweeps/sweep_atlocal_*.json): 810 outputs byte-identical, 43 changed, 0 status changes,
+  CLEAN 624 / UNVERIFIED 139 / FAIL 90 before and after; MULTIDEF total 118 -> 118; relaxed-BRA counts 159 lower; the sweep time fell 298 s -> 17 s.
+Oracle (gsos61 evidence/harness/scope_oracle.py): rewrite every `@name` outside MACRO bodies and quoted strings to a globally unique ordinary label
+  Z<file>x<scope>_<name>, scope = count of preceding non-@ labels in the file (an EQU/GEQU/= label closes the scope after its operand;
+  parser.c treats `_`/`~` labels as local, SCOPE_UNDERSCORE_LOCAL=1).  That source uses no @ machinery at all.  Per-segment code images of
+  new(original) vs new(rewritten): ALL 43 changed roots agree (42 on the plain rule, Window.a needs the `_` rule).
+  Six UNCHANGED roots disagreed until the oracle learned its own rules (NDA, Utility: `_` rule; ApTalk, Glib, Resource.a: an EQU label closes the
+  scope after its operand; prepfile.asm: `@1` inside a quoted string is data) - after that every root that assembles agrees.
+  Over all 853 rows 853 - 90 (both fail) assemble and agree with the oracle after those three oracle rules.  The old binary disagrees with the
+  oracle on the changed roots (that is the defect).  Earlier rename oracle (@N -> @nN, rename_oracle.py): the retired switch equalled the
+  label reading on 34/34 real changed roots.  No corpus source uses an octal @ literal.
+Re-blessed hashes (exactly the 12 baselined roots that moved; every other blessed hash is unchanged):
+ GS.OS/FSTs/DOS3.3/DOS3.3.FST                          17673 ->  17670 bytes; 2 changed source lines: 2 size-changing (+0 bytes), 0 with an @ operand, 1 label-address words after a size change; size-changing rows without @ (fill/ORG/align pads absorbing the shift): 2
+ GS.OS/FSTs/HFS/hfs.fst.main                           37948 ->  37945 bytes; 2 changed source lines: 2 size-changing (+0 bytes), 0 with an @ operand, 1 label-address words after a size change; size-changing rows without @ (fill/ORG/align pads absorbing the shift): 2
+ GS.OS/FSTs/MSDos/MSDos.Calls.aii                      13892 ->  13889 bytes; 20 changed source lines: 2 size-changing (+0 bytes), 0 with an @ operand, 19 label-address words after a size change; size-changing rows without @ (fill/ORG/align pads absorbing the shift): 2
+ GS.OS/NetBoot/Console/console.aii                     12070 ->  12070 bytes; 331 changed source lines: 0 size-changing (+0 bytes), 4 with an @ operand, 327 label-address words after a size change; size-changing rows without @ (fill/ORG/align pads absorbing the shift): 0
+ GS.OS/NetBoot/Start/StartLog.aii                      14426 ->  14426 bytes; 12 changed source lines: 0 size-changing (+0 bytes), 0 with an @ operand, 12 label-address words after a size change; size-changing rows without @ (fill/ORG/align pads absorbing the shift): 0
+ GSToolbox/StdFile/sf.asm                              24048 ->  24045 bytes; 43 changed source lines: 2 size-changing (+0 bytes), 7 with an @ operand, 35 label-address words after a size change; size-changing rows without @ (fill/ORG/align pads absorbing the shift): 2
+ GSToolbox/Midi/MidiTools/midi.buffer.aii               2190 ->   2178 bytes; 21 changed source lines: 5 size-changing (+0 bytes), 0 with an @ operand, 17 label-address words after a size change; size-changing rows without @ (fill/ORG/align pads absorbing the shift): 4
+ GSToolbox/PrinterDrivers/HP.DESKJET/dialogdata.aii     3277 ->   3277 bytes; 13 changed source lines: 0 size-changing (+0 bytes), 13 with an @ operand, 0 label-address words after a size change; size-changing rows without @ (fill/ORG/align pads absorbing the shift): 0
+ GSToolbox/PrinterDrivers/LQ/dialogdata.aii             6376 ->   6376 bytes; 12 changed source lines: 0 size-changing (+0 bytes), 12 with an @ operand, 0 label-address words after a size change; size-changing rows without @ (fill/ORG/align pads absorbing the shift): 0
+ GSToolbox/PrinterDrivers/NEW.IW/dialogdata.aii         5657 ->   5657 bytes; 10 changed source lines: 0 size-changing (+0 bytes), 10 with an @ operand, 0 label-address words after a size change; size-changing rows without @ (fill/ORG/align pads absorbing the shift): 0
+ GSToolbox/PrinterDrivers/TABASCO/dialogdata.a          4944 ->   4944 bytes; 5 changed source lines: 0 size-changing (+0 bytes), 5 with an @ operand, 0 label-address words after a size change; size-changing rows without @ (fill/ORG/align pads absorbing the shift): 0
+ GSToolbox/TextEdit/super.aii                           8553 ->   8552 bytes; 8 changed source lines: 2 size-changing (+0 bytes), 3 with an @ operand, 4 label-address words after a size change; size-changing rows without @ (fill/ORG/align pads absorbing the shift): 2
+  Mechanism for every row: an `@N` (or flat `@name`) branch/word operand now resolves to the nearest label/EQU of that name in its scope.
+  Branches whose target was read as octal N (backward loop to address N, or forward expansion to 5 bytes) are now the real short/long form;
+  rows after a size change move by the accumulated delta.  Net size delta of dialogdata.* is 0 (value-only: `dc.w @Top,@Left,..` chains in flat code).
+Changed but not in a blessed baseline (same mechanism, listed so no changed root is unexplained): the other 31 roots, per-root counts in
+  gsos61 evidence/ATLOCAL_FORWARD_2026-10-25.md.  autostart.aii (FAIL both ways, hash n/a) has 65 -> 66 FILLTO errors: its ROM page layout shrank
+  by 6-60 bytes per FILLTO (the 'already passed' overshoot is smaller everywhere); it is a failing root and remains one.
+Not explained: no original-tool oracle exists for any root; NuMustang.aii still FAILS (DCB count, alignpg pads - plan unit 10); `_`/`~`
+  labels not closing an @ scope (parser.c:592) is a dialect assumption that Window.a, NDA.aii and Utility.aii depend on - recorded, not changed.

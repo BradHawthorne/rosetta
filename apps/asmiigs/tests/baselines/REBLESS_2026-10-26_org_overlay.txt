@@ -1,0 +1,25 @@
+Re-bless of the asmiigs masters corpus baseline for the ORG overlay (gsos61 Phase 12), 2026-10-26.
+Base: rosetta_v3 3668cc9.  Change: `ORG <earlier address>` back into already-emitted bytes writes whatever follows IN PLACE
+(a DS only re-covers), the high-water mark never moves back, a bare `ORG` returns to the mark.  Before, only the
+`ORG *-N` + `DS N` shape was accepted and the rewound count was consumed by whichever DS came next, even a later,
+unrelated one.
+Measured on all 853 asm rows (evidence/harness/corpus_sweep.py, pre = ca89d7c build, post = this change): 850 outputs
+byte-identical, 3 changed, 2 status changes: AD3.5.data FAIL -> UNVERIFIED (assembles), ad3.5.src FAIL -> CLEAN, and
+GS.OS/P8/MliSrc.aii 16036 -> 16034 bytes.  The only hash that moved in a baseline is MliSrc:
+ masters GS.OS/P8/MliSrc.aii  947e7afb62c08efe -> 929e4640955639be (-2 bytes).
+Every changed byte range (OMF diff of the pre/post outputs, 4 hunks, all in segment 3 PROCTHREE; source lines 7654-7656
+`jsr 0` / `org *-2` / `sp_vector dc.w 0`, the SmartPort entry vector "filled in by code above"):
+ 1. segment header bytecnt 0x289e -> 0x289c (10398 -> 10396).  bytecnt counts the record stream's bytes, so it follows hunk 3.
+ 2. CONST record length 0xa9 -> 0xa7 (169 -> 167): the record that holds that code; follows hunk 3.
+ 3. two bytes `00 00` DELETED after `20 00 00` (jsr 0).  The old build emitted the dc.w field a second time, 2 bytes past
+    the jsr operand, so cmdNum landed at $1F4F while every `sta cmdNum` in the same code uses $1F4D.  The new build
+    overlays the jsr operand in place: sp_vector=$1F4B (the operand; `sta sp_vector` = 8D 4B 1F), cmdNum=$1F4D.
+ 4. DS $1C -> $1E (28 -> 30).  The old build let the next DS (sp_vector_lo, ds.b 15) consume the leftover rewind count,
+    so lo+hi emitted 13+15 = 28 bytes and sp_vector_lo's label was $1F74 (two past the `rts` at $1F71).  Now 15+15 = 30,
+    sp_vector_lo=$1F72 directly after the rts, sp_vector_hi=$1F81 and StatParms=$1F90 unchanged.
+Check: the logical segment length (sum of CONST + DS lengths over segment 3, from dumpiigs) is 8448 before AND after:
+the 2 duplicate bytes are gone (hunk 3) and the 2 bytes the old DS had dropped are back (hunk 4); only the file shrinks,
+by the 2 deleted bytes (16036 -> 16034).  No relocation record changed.  The other overlay site (DoSmartCal `jmp 0` /
+`org *-2` / `sp_vector ds.b 2`, lines 2223-2225) is byte-identical before and after.
+Not covered: no original-tool oracle for MliSrc exists here; the evidence is internal consistency (every label now has the
+address the code's operands use) and that the Apple source states the intent in its comment.

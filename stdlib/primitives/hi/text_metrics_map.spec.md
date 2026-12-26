@@ -1,0 +1,18 @@
+prim.hi.text_metrics_map -- CANONICAL SPEC (owned-redrawn; bidirectional text offset <-> screen point mapping).
+
+ALGORITHM (language-neutral): Convert between a text OFFSET and a screen POINT (TextVPos,TextHPos) within a word-wrapped, multi-style, tab-and-justified text view, in both directions:
+  - OFFSET -> VPos (OffsetToVPos): walk the LINE-STARTS run map from the top visible line, accumulating lineHeight per line until the line containing the offset is reached; if it scrolls off the view, return carry-set with VPos clamped to the view top/bottom.
+  - OFFSET -> HPos (OffsetToHPos): within the offset's line, iterate the STYLE runs; for each run install its width table (per-character pixel widths for that font/size/style) and sum character widths up to the offset, handling TABs (MoveOverTab) and justification (AdjustForJust adds the leading offset for center/right and the per-space fractional extra for full-justify). Returns the pixel column.
+  - POINT -> OFFSET (PointToOffset = VPosToOffset then HPosToOffset): VPosToOffset walks line-starts by height to find the line under the y; HPosToOffset walks that line's characters summing widths until the x falls within a glyph's first half (round-to-nearest-cell), returning the offset of the cell the point is on. Full-justify is measured as a FIXED-point HPos so the fractional per-space extra accumulates exactly.
+  - TAB RESOLUTION (MoveOverTab): noTabs -> a space width; equalTabs -> snap to the next multiple of the tab interval strictly right of HPos; tabList -> scan an ascending tab-stop table for the first stop right of HPos (end -> a space).
+  - JUSTIFY (AdjustForJust): left -> 0; center -> half the remaining line width; right -> the full remaining width; full -> distribute the remaining width across the line's SPACES as a fixed-point per-space extra (FixRatio over the space count), set into the GrafPort SpExtra so QuickDraw spreads it, AND tracked in FixExtraSpace so the measure agrees with the draw.
+  - CACHE: the last selection's {offset, VPos, HPos} is cached (CachedSelcOffset/VPos/HPos); a hit short-circuits the whole walk (CachedOffsetToPoint), which is the common caret case.
+DATA MODEL: TextVPos/TextHPos:word ; width table (per-style, 256-byte char widths + height + ascent) ; the line-starts + style run maps ; ruler {just, tabType, tab stops, extraLS} ; FixExtraSpace (fixed-point per-space full-just extra).
+INVARIANTS:
+  - OffsetToPoint and PointToOffset are mutual inverses to cell granularity: PointToOffset returns the offset whose cell contains the point; OffsetToPoint returns that cell's left/top.
+  - MEASURE == DRAW: the same AdjustForJust + MoveOverTab + width-table sum used to measure is the one the draw seam uses to position glyphs, so the caret/selection rects line up with the rendered text exactly (FixExtraSpace shared between measure and draw).
+  - HPos rounds to the NEAREST cell boundary (half-width threshold) so a click lands on the intuitively-closer gap.
+  - Tab stops in a tabList MUST be ascending (documented precondition); equalTabs uses a strict '>' so a click exactly on a stop advances.
+  - Off-screen offsets return carry-set with a clamped point (callers must check, not assume on-screen).
+EVIDENCE: this is the text-measurement / hit-testing core (the QuickDraw 'measure text' generalization with styles, tabs, and four justifications). No library entry measures text. Tightly paired with run_interval_map (line + style) and the per-style width table.
+PROVENANCE: GS/OS 6.0.1 GSTextEdit measure.aii + width.aii (Dave Good; DAL maint) -- occ. 1. Owned-redrawn; no Apple code copied.

@@ -1,0 +1,15 @@
+# orca_cprotos.tsv -- Rosetta OWNED ORCA/C call-prototype FACT TABLE (overrides).
+#
+# tools/gen_orca_c.py declares each toolbox call from data/sigdb.tsv, one C
+# parameter per toolbox parameter, typed by its ABI kind.  Some ORCA/C prototypes
+# take one C parameter for several toolbox words: a Point by value is the two
+# words sigdb records as W2,W2 (pushed as one 4-byte value, high word first).
+# A row here replaces the generated parameter list; the generator refuses a row
+# whose widths do not add up to the call's sigdb words.  cciigs matches the C
+# arguments to the sigdb words (ledger CC-point-arg).  Ledger C-iface.
+#
+# Columns: name <TAB> params <TAB> src <TAB> note
+#   params  comma-separated ORCA/C types (orca_ctypes.tsv names, or void *)
+#   src     USE  as a GS/OS C source calls it (named in the note)
+FindControl	void *,Point,void *	USE	LogonCDEV Dialog2.c: FindControl(&tHandle,(*theEvent).where,theDialog)
+TrackControl	Point,void *,void *	USE	LogonCDEV Dialog2.c: TrackControl((*theEvent).where,(LongProcPtr) -1,tHandle)

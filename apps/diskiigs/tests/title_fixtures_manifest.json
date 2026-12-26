@@ -1,0 +1,17 @@
+{
+  "min_executed": 0,
+  "fixtures": [
+    {
+      "name": "Genetic Drift DOS 3.3",
+      "path": "../../../misc/Genetic Drift.dsk",
+      "required": false,
+      "checks": [
+        {
+          "args": ["info"],
+          "expect_rc": 0,
+          "contains": ["Disk:", "Blocks:"]
+        }
+      ]
+    }
+  ]
+}

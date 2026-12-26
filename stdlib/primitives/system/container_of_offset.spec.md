@@ -1,0 +1,31 @@
+# prim.system.container_of_offset — CANONICAL SPEC
+
+**CANONICAL PRIMITIVE:** `prim.system.container_of_offset`
+**TAGS:** `{level: structural, form: spec-only}`  **DOMAIN:** `system/`
+
+> MODE-S owned-redrawn distillation (GS/OS 6.0.1 Window Manager). No Apple code copied.
+> ROLE: The 65816 `container_of` idiom — recover the base pointer of a containing record from a pointer to a sub-struct EMBEDDED inside it by subtracting the field's compile-time offset, with explicit full-width (32-bit) borrow propagation. Concretely, `MakeGPIntoWP` takes the window's grafPort pointer that the Window Manager hands to applications (the toolbox "WindowPtr" is really a pointer to the embedded port) and turns it back into the enclosing window-record base by `sec / sbc #wPort`, so manager code can reach the record fields (wFrame flags, wControls, wStrucRgn, wDefProc) that live around the embedded port. The C equivalent is `container_of(ptr, WindowRecord, port) = (WindowRecord*)((byte*)ptr - offsetof(WindowRecord, port))`.
+
+## ALGORITHM
+The result long is pre-zeroed (`stz <WindPtr` / `stz <WindPtr+2`). The source far pointer — the window's grafPort pointer stored in the task record's `TaskData` field — is loaded HIGH WORD FIRST: `ldy #TaskData+2` / `lda [<InputTaskRecPtr],y`. The index is then stepped back by two UNCONDITIONALLY (`dey / dey`) so `y` addresses the low word, and only afterwards is the still-loaded high word tested: `tax` / `beq IsZero`. A zero high word (zero bank) is the null sentinel — `beq IsZero` short-circuits to the pre-zeroed result (null field pointer -> null record pointer), avoiding an underflow of a bogus low pointer. On the non-zero branch the low word is reloaded (`lda [<InputTaskRecPtr],y`) and the field offset is subtracted: `sec / sbc #wPort`. The 16-bit offset (`wPort` = 4) subtracts only from the low word; the result low word is stored (`sta <WindPtr`) and any BORROW is propagated to the high word — `bcs NoBorrow` skips, else `dex` decrements the bank — before `stx <WindPtr+2`. `rts` returns the containing record base in `WindPtr`. The subtraction is thus full 24/32-bit pointer arithmetic even though the offset is a small immediate, so a field pointer sitting a few bytes above a 64K bank boundary correctly rolls the record base back into the previous bank.
+
+## DATA MODEL
+- Record layout (WindMgrEquates): `wNext`(long, off 0) -> `wPort`(the EMBEDDED GrafPort, off `wNext+4` = 4, 170 bytes) -> `wDefProc`(=`wPort+170`) -> `wRefCon` -> ... -> `wFrame` -> `WHEADERSIZE`. The sub-struct is the GrafPort at offset `wPort`; recovering the record base makes the surrounding header fields addressable.
+- Source pointer: a 32-bit far pointer (low word + high word/bank) held in the task record at `TaskData` / `TaskData+2`, reached indirectly through `[<InputTaskRecPtr]`. This is the port pointer applications hold, NOT the record base.
+- Offset constant: `wPort` — a 16-bit immediate = `offsetof(windowRecord, port)` (value 4).
+- Result: `WindPtr` (32-bit) on the caller's direct page; `0` when the source high word is zero.
+
+## INVARIANTS
+- BASE = FIELDPTR MINUS OFFSET (subtract, never add): the enclosing record base is recovered by subtracting the field's compile-time offset (`sbc #wPort`) from the embedded-field pointer; the offset is the fixed layout distance from record start to the embedded GrafPort. [channel: input (field ptr) -> output (record base)]
+- FULL-WIDTH BORROW PROPAGATION: the offset subtracts from the low word under `sec`, and a resulting borrow (carry clear) decrements the high word/bank (`bcs NoBorrow` else `dex`) — so a field pointer just above a bank boundary rolls the base into the prior bank correctly; the arithmetic is 32-bit, not 16-bit. [channel: internal]
+- ZERO-BANK NULL GUARD: the source high word is tested first (`tax` / `beq IsZero`); a zero bank is treated as a null field pointer and short-circuits to a null result rather than computing `0000:xxxx - offset`. [channel: internal]
+- RESULT PRE-ZEROED BEFORE COMPUTE: both words of `WindPtr` are `stz`'d up front, so the guard path returns a clean `0` and only the taken path writes the recovered base. [channel: side-effect (WindPtr on caller D-page)]
+
+## IMPROVEMENT
+none
+
+## EVIDENCE
+`GSToolbox/WindMgr/task.asm` `MakeGPIntoWP PROC` (source-verified): pre-zero `stz <WindPtr` / `stz <WindPtr+2`; high-word-first load `ldy #TaskData+2` / `lda [<InputTaskRecPtr],y`; step index to the low word `dey / dey` (unconditional, executed before the guard); null guard on the still-loaded high word `tax` / `beq IsZero`; reload low word `lda [<InputTaskRecPtr],y`; the container_of subtract `sec` / `sbc #wport` / `sta <WindPtr`; borrow propagation `bcs NoBorrow` / `dex` / `NoBorrow stx <WindPtr+2`; return `IsZero rts`. `GSToolbox/WindMgr/WindMgrEquates.asm` window-record header: `wNext equ 0`, `wPort equ wNext+4` ("Window's port"), `wDefProc equ wPort+170`, ... `wFrame`, `WHEADERSIZE` — establishing `wPort` = the embedded-GrafPort offset (4). Callers (same file) confirm intent: `ok31 jsr MakeGPIntoWP` (update path), `ok9 ... jsr MakeGPIntoWP` (control-dispatch path), and the `TM_CREDRAW` path `jsr MakeGPIntoWP`, each commented "turn TaskData into a pointer to wind record". (Recovered by the PASS-2 Toolbox DEPTH re-walk; label-cited, source-verified.)
+
+## PROVENANCE
+GS/OS 6.0.1 Window Manager (`GSToolbox/WindMgr/task.asm`, `MakeGPIntoWP`; `WindMgrEquates.asm`). Apple 1986-89 (original TaskMaster code by Dan Oliver; principal change-history maintainer Steven Glass, per the in-file headers). occ. 1 (NEW; PASS-2 Toolbox DEPTH re-walk 2026-07-07 — the structural `container_of`-by-offset idiom the first pass did not surface). Cross-refs: `prim.hi.window_record` — its `get_wptr` (`windmgr.asm`) is the near-identical sibling of this idiom (same `sec / sbc #wport / bcs / dex` borrow-subtract on the same `wPort`=4, taking the port pointer in A/X); `MakeGPIntoWP` is effectively `get_wptr` specialized to a `TaskData`-fed input (the port pointer read from the task record rather than passed in registers). Also the WindMgr window-record layout (`wPort`/`wFrame`/`wControls`) and the inverse idiom (record base + field offset to reach an embedded sub-struct).

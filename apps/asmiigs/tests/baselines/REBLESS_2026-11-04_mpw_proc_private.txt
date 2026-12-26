@@ -1,0 +1,22 @@
+Re-bless of the three asmiigs corpus baselines for ledger ASM-77 (an MPW PROC/FUNC without EXPORT is a private
+module), 2026-11-04.  Base: rosetta_v3 a3dfca3 (LNK-26).
+
+Change: `name PROC` / `name FUNC` with no `PROC EXPORT` and no `EXPORT name` / `GLOBAL name` directive writes its segment
+with the OMF private attribute (KIND bit $4000) and its module-name GLOBAL with the private flag set (file scope;
+linkiigs LNK-26 resolves it inside its own object file).  Evidence: Apple's GSFirmware/Applesoft/Applesoft.obj, from
+`ROMASOFT PROC ORG ROMLOC`, has KIND $4000 and no public GLOBAL.  ORCA START/DATA, PROCNAME, and PROC EXPORT are unchanged.
+
+Measured by assembling every corpus module with both the pre-change asmiigs (build-clean, built after ASM-76, the last
+asmiigs change) and this one, and classifying every differing byte (scratch wrapper, same arguments as the gates):
+
+  baseline                     modules   moved   identical
+  gsos_corpus_toolbox.json       127       73        54
+  gsos_corpus_toolbox_a.json      95       32        63
+  gsos_corpus_masters.json        96       46        50     (GSOS_CORPUS_SCOPE=gsos)
+
+In every moved module the object length is unchanged and each differing byte is one of:
+  - a segment header KIND high byte, old | $40 = new (the private attribute);
+  - a GLOBAL record's private flag, 0 -> 1.  Checked twice: by byte value, and by the dumpiigs record listings of the
+    two objects, whose only differing lines are GLOBAL lines with priv=0 -> priv=1, as many as the flipped bytes.
+No other byte moved in any module (0 "other" bytes, 0 length changes).  Code images, relocation records, expression
+records and symbol values are identical.  The 5 `.a`/`.aii` modules that already fail in the toolbox_a gate fail the same.

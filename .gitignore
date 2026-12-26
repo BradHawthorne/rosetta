@@ -1,0 +1,155 @@
+# Build directories
+build/
+release/
+*/build/
+**/build/
+cmake-build-*/
+build-*/
+
+# IDE files
+.vs/
+.vscode/
+*.vcxproj.user
+
+# Dev-local scaffolding & caches (not part of the shipped tree)
+_staging/
+__pycache__/
+*.pyc
+
+# Compiled objects
+*.o
+*.obj
+*.exe
+*.dll
+*.lib
+*.a
+*.iobj
+*.ipdb
+*.pdb
+
+# Test output
+*.omf
+*.lst
+*.bin
+*.sym
+# Validation reference materials are committed (Apple-built ground truth)
+!validation/references/**/*.omf
+!validation/references/**/*.lst
+!validation/references/**/*.bin
+# Committed test fixtures (expected outputs living inside the test suites).
+# These are inputs to the suite, not build output -- v2 tracked them.
+!apps/**/tests/**/*.omf
+!apps/**/tests/**/*.lst
+!apps/**/tests/**/*.bin
+testiigs_results*.txt
+rosetta_directives.json
+/tmp/
+tmp_*.s
+tmp_*.json
+tmp_*.sh
+tmp_*.txt
+tmp_*.c
+tmp_exercisers/
+rt_tmp.*
+*.dproj
+
+# Claude Code session runtime (locks, scheduled-task state) + scratch test dirs.
+# Ignore the runtime state at .claude/ root, but KEEP project-level agent tooling
+# (commands/ and workflows/ are committed project assets -- v2 tracked them).
+# Note: a whole-directory exclude cannot be undone by a later negation, so this
+# excludes .claude/* by entry rather than the directory itself.
+.claude/*
+!.claude/commands/
+!.claude/workflows/
+Testing/
+
+# Backup files
+*.bak
+*.tmp
+*~
+nul
+-
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Large binary/image files
+*.psd
+*.PSD
+
+# Reference materials (not for distribution)
+reference/
+docs/reference/rom4/
+
+# Generated assembly output
+romiigs/assembled_serial.s
+
+# Test runtime output
+asmiigs/tests/integration/rt_out/
+
+# runiigs default temp disk image (emitted at repo root by smoke tests)
+/rosetta_temp.2mg
+/rosetta_temp.po
+
+# Temporary comparison directories
+tmp_orca_compare/
+tmp_cidar/
+
+# Ad-hoc analysis artifacts at repo root (user-generated, not built sources)
+/*_analysis.s
+/*_acid.s
+/*_run.log
+
+# Corpus-measurement artifacts (stray outputs from mass asmiigs runs)
+/Include.Symbols
+/\$*
+
+# Archaeology TARGETS (processed disk images + per-title recovery output).
+# Ignore the targets of the methodology, NOT the methodology itself: an earlier
+# blanket `archaeology/` swallowed METHODOLOGY.md and the corpus registry along
+# with the title corpora. Ignore by entry, then re-admit the framework files.
+archaeology/*
+!archaeology/METHODOLOGY.md
+!archaeology/_index.md
+!archaeology/_registry.json
+validation/artifacts/root-output/
+docs/source/IIGS.601.SRC_ORIGINAL/
+misc/
+
+# Python/runtime cache
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ===========================================================================
+# PUBLISH ALLOWLIST for docs/  (staged; takes effect at the #73 git-init cutover)
+# Ship only owned .md + the disk-methods matrix. Deny the ~136 raw Apple-source
+# siblings AND the fully superseded/duplicate/raw subtrees (even their .md).
+# Authoritative verifier: scripts/publish/contamination_gate.py must print CLEAN
+# before any publish. Spec: rosetta_v3_migration/PUBLISH_ALLOWLIST.md.
+# ===========================================================================
+docs/**
+!docs/**/
+!docs/**/*.md
+!docs/DISK_METHODS_MATRIX.json
+!docs/internal/ABSOLUTE_EQUATE_BASELINES_2026-09-05.json
+# Fully-excluded subtrees (even their .md) — placed LAST so they win:
+docs/gsos/
+docs/source/
+docs/reference/rom4/
+
+# `rosetta` writes discovered tool paths here.  They are absolute and
+# machine-local -- a committed one points at whatever build tree happened to be
+# in use and breaks for everyone else (and trips scripts/check_no_private_paths.py).
+rosetta.cache
+
+# Third-party corpora fetched by the developer, never redistributed here.
+# The GS/OS 6.0.1 source drives five test gates; scripts/corpus_location.py
+# points at archive.org when it is absent.  Ledger DOC-07, TST-14.
+external/

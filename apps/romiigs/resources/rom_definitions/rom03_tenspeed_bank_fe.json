@@ -1,0 +1,125 @@
+{
+  "bank_id": "FE",
+  "bank_name": "Toolbox Core (Bank $FE)",
+  "description": "Apple IIGS ROM 03 Tenspeed Bank $FE - 99.9% identical to ROM 03/04 with 41 bytes different in QuickDraw region.",
+  "address": "0xFE0000",
+  "size_bytes": 65536,
+  "checksum": "41dfb3c90aa747e3",
+  "components": [
+    {
+      "id": "TOOL_LOCATOR",
+      "name": "Tool Locator",
+      "tool_number": "0x01",
+      "address": "0xFE0000",
+      "size": 4096,
+      "color": "#E91E63",
+      "description": "Master dispatcher for all toolbox calls - IDENTICAL to ROM 03/04",
+      "source_files": ["tl/tl.asm", "tl/loading.asm"],
+      "entry_points": [
+        {"address": "0xE10000", "name": "DISPATCH1", "description": "Primary tool dispatch vector"},
+        {"address": "0xE10004", "name": "DISPATCH2", "description": "Secondary dispatch vector"},
+        {"address": "0xE103C8", "name": "WAPT", "description": "Work Area Pointer Table"}
+      ],
+      "doc_ref": "TL/TL.md"
+    },
+    {
+      "id": "TOOLPATCH",
+      "name": "Tool Patch",
+      "address": "0xFE1000",
+      "size": 512,
+      "color": "#9C27B0",
+      "description": "Runtime tool patching mechanism - IDENTICAL to ROM 03/04"
+    },
+    {
+      "id": "QUICKDRAW",
+      "name": "QuickDraw II",
+      "tool_number": "0x04",
+      "address": "0xFE1200",
+      "size": 32768,
+      "color": "#2196F3",
+      "description": "Graphics engine - DIFFERS by 41 bytes from ROM 03/04 around $FE3478",
+      "notes": [
+        "41 bytes differ at $FE345F-$FE349D",
+        "Tenspeed has active code; ROM 03 has this region zeroed",
+        "Likely a debug/development feature removed in production"
+      ],
+      "doc_ref": "QD/QD.md"
+    },
+    {
+      "id": "MISC_TOOLS",
+      "name": "Misc Tools",
+      "tool_number": "0x03",
+      "address": "0xFE9200",
+      "size": 4096,
+      "color": "#FF9800",
+      "description": "System vectors, timers, interrupts - IDENTICAL to ROM 03/04"
+    },
+    {
+      "id": "TEXT_TOOLS",
+      "name": "Text Tools",
+      "tool_number": "0x0C",
+      "address": "0xFEA200",
+      "size": 2048,
+      "color": "#795548",
+      "description": "Text mode I/O routines - IDENTICAL to ROM 03/04"
+    },
+    {
+      "id": "DESK_MANAGER",
+      "name": "Desk Manager",
+      "tool_number": "0x05",
+      "address": "0xFEAA00",
+      "size": 4096,
+      "color": "#607D8B",
+      "description": "Desk accessory management - IDENTICAL to ROM 03/04"
+    },
+    {
+      "id": "EVENT_MANAGER",
+      "name": "Event Manager",
+      "tool_number": "0x06",
+      "address": "0xFEBA00",
+      "size": 4096,
+      "color": "#00BCD4",
+      "description": "User input and system events - IDENTICAL to ROM 03/04"
+    },
+    {
+      "id": "INT_MATH",
+      "name": "Integer Math",
+      "tool_number": "0x0B",
+      "address": "0xFECA00",
+      "size": 2048,
+      "color": "#9E9E9E",
+      "description": "Integer math operations - IDENTICAL to ROM 03/04"
+    },
+    {
+      "id": "COMMON",
+      "name": "Common Routines",
+      "address": "0xFED200",
+      "size": 1024,
+      "color": "#BDBDBD",
+      "description": "Shared toolbox exit routines - IDENTICAL to ROM 03/04"
+    },
+    {
+      "id": "QUEUE",
+      "name": "Queue Management",
+      "address": "0xFED600",
+      "size": 10172,
+      "color": "#8BC34A",
+      "description": "AddToQueue/DeleteFromQueue - IDENTICAL to ROM 03/04"
+    }
+  ],
+  "notes": [
+    "Tenspeed Bank $FE is 99.9% identical to ROM 03/04",
+    "Only 41 bytes differ, all in QuickDraw region ($FE345F-$FE349D)",
+    "Tenspeed has active code where ROM 03 has zeros - development feature"
+  ],
+  "generation_info": {
+    "method": "differential_analysis",
+    "source": "Byte-by-byte comparison with ROM 03/04 Bank $FE",
+    "confidence": 0.95,
+    "verified": true,
+    "generated_date": "2026-01-31",
+    "similarity_to_rom04": 0.999,
+    "differing_bytes": 41,
+    "difference_location": "$FE345F-$FE349D"
+  }
+}

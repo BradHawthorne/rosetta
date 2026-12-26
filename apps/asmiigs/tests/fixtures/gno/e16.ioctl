@@ -1,0 +1,13 @@
+* GNO ioctl equates — minimal shim for corpus regression testing.
+*
+* The original asmdefs/gno/e16.ioctl was distributed with the GNO SDK
+* on "volume 13" of the development disks and is not present in the
+* GnoConsortium/gno source repository.  bin/date/date.asm references
+* it via `copy 13/asmdefs/gno/e16.ioctl` for just the two constants
+* below.  Values taken from bin/gsh/edit.asm where the same constants
+* are defined inline as gequ:
+*   TIOCGETP gequ $40067408
+*   TIOCSETP gequ $80067409
+
+TIOCGETP gequ $40067408
+TIOCSETP gequ $80067409

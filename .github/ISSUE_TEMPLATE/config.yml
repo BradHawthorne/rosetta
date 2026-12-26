@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Quick start
+    url: https://github.com/BradHawthorne/rosetta/blob/main/docs/guides/QUICKSTART.md
+    about: Install Rosetta and build a first Apple IIgs program.
+  - name: Release scope and known issues
+    url: https://github.com/BradHawthorne/rosetta/blob/main/docs/RELEASE_3.0.md
+    about: Which tools are production and which are preview in 3.0.0.

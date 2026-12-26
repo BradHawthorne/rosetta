@@ -1,0 +1,11 @@
+Re-bless of the asmiigs toolbox corpus baseline (gsos_corpus_toolbox.json) for a DC operand list that ends at the first blank (gsos61 blocker register, unit A7), 2026-10-26.
+Base: rosetta_v3 c190d87.  Change: on a DC/DC.x line, a TAB followed by a number after a complete term starts a trailing comment (the message number of
+`DC.W do_StateChange<TAB>19 ctlWindStateChange, tells us state of control changed`).  Before, the comment's words and commas became more DC operands:
+unresolved externals emitting extra data words/bytes.  Same-name lines without a comma in the comment already worked.
+853-row sweep (corpus_sweep.py, A7 build vs R1): 851 outputs byte-identical, 2 changed:
+ popupproc.asm  5635 -> 5635 (image)  UNVERIFIED -> CLEAN   PopUpProc 179 -> 177 bytes (-2), first divergence +$B1: the control-message dispatch table loses the
+                bogus word that `tells` (external) produced; every other byte is unchanged.
+ startstop.asm  6482 -> 6476  (CLEAN)  StartupTools 600 -> 594 (-6), first divergence +$AD: the toolTable `dc.b canLoad+N<TAB>N - Tool name, note` lines whose comments
+                contain commas ("Memory Manager,<TAB>started by application.") emitted the comment words as extra bytes; six stray bytes go.  The other segments
+                differ only by the 6-byte address shift (ShutdownTools +$B5 f3->ed, +$C1 44->3e; startQuickDraw +$10/+$2B, startEventMgr +$32, startWindowMgr +$0F: 44->3e).
+No other root changed.  No shipped object matches these standalone sources here; the evidence is the source (one DC.B/DC.W per tool/message) and the 1-for-1 byte accounting above.

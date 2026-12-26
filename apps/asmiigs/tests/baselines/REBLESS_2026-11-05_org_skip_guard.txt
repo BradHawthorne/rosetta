@@ -1,0 +1,18 @@
+Re-bless of the masters corpus baseline for ledger ASM-87 (an `org X,skip` guard does not move the labels before
+it), 2026-11-05.  Base: rosetta_v3 0678f26.  The toolbox and toolbox_a baselines are unchanged.
+
+Change: ROSETTA_ORG_SKIP_GUARD, default ON (=0 restores the old placement).  An EMPTY segment took the ORG of the
+first PROC that set the PC, even when an earlier PROC had already put its label there.  MPW's overflow guard
+(`seg_0_overflow proc org seg_0_max, skip`) after `seg_0_end proc` gave the whole `end_seg0` segment ORG $A280.
+`seg_0_end` then landed at $A280 rather than after the code, and SCM's restart header
+`DC.W seg_0_end-seg_0_start` linked as $880.  Apple's shipped GS.OS has $87B.
+
+Measured over all 323 corpus invocations, flag 0 vs 1: 321 objects identical, 2 change, and only in segment-header
+ORG values (no length, record or code byte moves):
+  GS.OS/OS/SCM/SCM.src      end_seg0..end_seg4   ORG $A280/$B9EE/$10000/$1FD00/$E1E000 -> 0
+  GS.OS/Loader/GSFooter.a   Loader, Loader_LC    ORG $1BC00/$1FC00 -> 0   (same idiom: org_dummy_N ... ,skip)
+Linked with Apple's make.os grouping (-lseg scm_seg_N start_segN + code + end_segN), the restart headers read
+$87B / $6EC / $67E for segments 0, 1 and 4 (Apple: $87B / $6EC / $67E; before: $880 / $6EE / $680).  scm_seg_2
+needs other GS.OS objects to link and was not measured this way; its code length equals Apple's.
+Baseline entries changed: masters 2.
+Gate: asmiigs_org_skip_guard.

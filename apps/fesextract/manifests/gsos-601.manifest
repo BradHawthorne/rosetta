@@ -1,0 +1,51 @@
+# gsos-601.manifest — fesextract toolset map for the GS/OS 6.0.1 source.
+#
+# Manifest-driven table scoping. Each toolset names its dispatch table's source
+# file, the table label, and the end label. The parser AUTO-DETECTS the count-cell
+# format (DC.L-PROC | DC.W-FPT | DC.L-FPT) by FORM: it locates the (End-Start)/k
+# count cell (even at a bare inner label Here/TheBeginning/TheStart/FPT/STFPT, or
+# label-prefixed like `FPT DC.W (...)`), skips a trailing DC.W pad word if the count
+# is DC.W, then reads the dense `DC.L sym-1` entries. So the manifest carries NO
+# format field — the three dialects are handled uniformly.
+#
+# Paths are RELATIVE to --src-root. version = the authoritative front-end version
+# word (each toolset's xxVersion routine / *VerNum equate; cross-checked against the
+# four pre-confirmed: MM 0300, QD 8306, EM 0300, Window 0400).
+#
+# The public NAME field is filled from --toolnames Debugger/toolnames.aii (the
+# in-source `ToolCall <Name>,<callword>` map — authoritative; fixes QD's internal
+# Core* -> public QDStartUp and the MMStartup -> MMStartUp capitalization). The
+# dispatch SYMBOL (the GS/OS source label) is kept verbatim as the free-to-change
+# back-end side of the front/back seam.
+#
+# SCOPE: the 21 ROM-RESIDENT toolbox dispatch tables (the $E10000 by-number floor).
+# The 8 RAM-loaded slots (17 Loader, 18 QDAux, 19 PrintMgr, 23 StdFile, 24, 25
+# NoteSynth, 26 NoteSeq, 29 ACE) point at DummyTable in the ROM TPT and are NOT
+# frozen here. The GS/OS class-1 file-call ABI (SCM.src — a script-coded two-level
+# table) is a SEPARATE front-end leg, extracted by `fesextract --class1`, not here.
+#
+# Fields per line (whitespace-separated key=value; order-free):
+#   tool=<n> file=<relpath> label=<tableLabel> end=<endLabel>
+#   name=<displayName> short=<shortName> version=<0xWORD>
+
+tool=1  file=GSToolbox/tl/tl.asm                 label=TLTable            end=TheEnd    name="Tool Locator"        short=TL  version=0x0300
+tool=2  file=GSToolbox/MM/mm.asm                 label=MMCallTable        end=TableEnd  name="Memory Manager"      short=MM  version=0x0300
+tool=3  file=GSToolbox/MISC.TOOLS/misc.tools.asm label=MTCallTable        end=TheEnd    name="Miscellaneous Tools" short=MT  version=0x0300
+tool=4  file=GSToolbox/QD/CallTable.asm          label=CallTable          end=TheEnd    name="QuickDraw II"        short=QD  version=0x8306
+tool=5  file=GSToolbox/desk/desk.asm             label=DACallTable        end=TheEnd    name="Desk Manager"        short=DM  version=0x0301
+tool=6  file=GSToolbox/EVENTS/em.asm             label=EMCallTable        end=TheEnd    name="Event Manager"       short=EM  version=0x0300
+tool=7  file=GSToolbox/Scheduler/scheduler.asm   label=SchedulerCallTable end=TheEnd    name="Scheduler"           short=SC  version=0x0300
+tool=8  file=GSToolbox/Sound/SOUND.AII           label=SoundCallTable     end=EndSFPT   name="Sound Manager"       short=SD  version=0x0300
+tool=9  file=GSToolbox/ADB/adb.asm               label=SKIFNCTBL          end=The       name="Apple Desktop Bus"   short=AD  version=0x0300
+tool=10 file=GSToolbox/SANE/sane.asm             label=SaneCallTable      end=TheEnd    name="SANE"                short=SN  version=0x0300
+tool=11 file=GSToolbox/INTMATH/im.asm            label=IMCallTable        end=TheEnd    name="Integer Math"        short=IM  version=0x0300
+tool=12 file=GSToolbox/TEXT.TOOLS/text.tools.asm label=TextCallTable      end=TheEnd    name="Text Tools"          short=TT  version=0x0300
+tool=13 file=GSToolbox/MM/mm.asm                 label=RDCallTable        end=RDTblEnd  name="RAM Disk"            short=RD  version=0x0300
+tool=14 file=GSToolbox/WindMgr/windmgr.asm       label=WindowCallTable    end=ENDFPT    name="Window Manager"      short=WM  version=0x0400
+tool=15 file=GSToolbox/MenuMgr/menumgr.asm       label=MenuCallTable      end=ENDFPT    name="Menu Manager"        short=MN  version=0x0304
+tool=16 file=GSToolbox/ControlMgr/ControlMgr.asm label=ControlCallTable   end=ENDFPT    name="Control Manager"     short=CT  version=0x0304
+tool=20 file=GSToolbox/LineEdit/le.asm           label=LECallTable        end=TheEnd    name="LineEdit"            short=LE  version=0x0304
+tool=21 file=GSToolbox/DialogMgr/dialog.asm      label=DialogCallTable    end=ENDFPT    name="Dialog Manager"      short=DL  version=0x0305
+tool=22 file=GSToolbox/Scrap/scrap.asm           label=ScrapCallTable     end=TheEnd    name="Scrap Manager"       short=SP  version=0x0302
+tool=27 file=GSToolbox/FontMgr/fm.asm            label=FMCallTable        end=TheEnd    name="Font Manager"        short=FM  version=0x0304
+tool=28 file=GSToolbox/ListMgr/listmgr.asm       label=ListCallTable      end=ENDFPT    name="List Manager"        short=LM  version=0x0304

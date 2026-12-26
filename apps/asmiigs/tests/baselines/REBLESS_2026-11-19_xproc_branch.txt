@@ -1,0 +1,21 @@
+Re-bless of the asmiigs corpus baselines for ledger ASM-243 (default mode grew an in-range branch to a label of
+another PROC/START segment of the same file), 2026-11-19.  Base: rosetta_v3 11e0e41 (ASM-242).
+
+Change: apps/asmiigs/src/codegen.c codegen_relax_branches_phase1 measures a target in another segment of the file in
+flattened (packed-order) PCs instead of comparing two offsets from different segments.
+
+Moved modules (gsos_corpus.py harness, same arguments as the CTest registrations):
+  gsos_corpus_toolbox.json    GSToolbox/ListMgr/listmgr.asm   662a9942e1524f98 -> b3c0efa84e2b6bf6
+      line 4601 `beq endDraw` (endDraw: ENTRY line 385, `endDraw proc export` line 4652)   D0 03 82 00 00 -> F0 00
+  gsos_corpus_toolbox.json    GSToolbox/SANE/elems.asm        0409fb51d31c26aa -> c725244c5888b8fb
+      line 642 `BNE MAKESRC2` (ENTRY line 180, defined line 705)                              F0 03 82 00 00 -> D0 00
+  gsos_corpus_toolbox.json    GSToolbox/StdFile/sf.asm        38ee16fa0f8e03f0 -> 2eb732ea758cb0f1
+      lines 1071, 1128 `bra common2` (EXPORT line 1138, defined 1144)                         82 00 00 -> 80 00
+  gsos_corpus_toolbox_a.json  GSToolbox/TextEdit/key.aii      af6b62ba7849fd0b -> 829e3dc164e7dfa6
+      lines 140, 143 `beq doRightDelete` / `beq doLeftDelete` (ENTRY line 201...)             D0 03 82 00 00 -> F0 00
+  gsos_corpus_masters.json    GS.OS/Drivers/ATRam/ATPatch/PAP/PAP.aii  67a0db494176d3f7 -> d36ed23d3677fdbd
+      `beq closereq` (closereq declared ENTRY before its definition in a later PROC)          D0 03 82 00 00 -> F0 00
+For each module the new default-mode object is byte-identical to the --no-branch-expand object of both the old and the
+new asmiigs (MPW AsmIIGS and ORCA/M never grow a branch, ASM-105).  Each short branch carries ASM-65's RELEXPR
+(origin 1); the linker places it.  Baseline entries changed: toolbox 3, toolbox_a 1, masters 1.
+Gate: asmiigs_branch_unmeasured.

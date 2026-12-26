@@ -1,0 +1,13 @@
+ALGORITHM: parse an ASCII string in base 16 or 10 into a binary integer, accumulating MSD-first.
+  - Common front: skip leading blanks ($20, after masking the high bit/byte); detect end-of-string by the supplied length; in decimal-signed mode parse a leading '+'/'-' (set a sign flag).
+  - HEX (Hex2Bin): for each char, MakeBin maps '0'-'9'/'A'-'F'/'a'-'f' to 0..15 (case-fold by sbc #$20 on lowercase, validate ranges -> BadChar $0B02 on a non-hex char with a return-address fixup); accumulate value = (value<<4) | nibble (4x asl/rol), with an overflow check (if value.high >= $1000 before the shift, the <<4 will overflow -> set the overflow flag).
+  - DECIMAL (Dec2Bin): for each '0'-'9' (else BadChar), digit = char - '0'; accumulate value = value*10 + digit, where *10 is computed as (value*2) then (value*8) summed (asl/rol pairs into a saved copy, then add) — each shift checks carry-out to set the overflow flag; the final +digit also checks carry. value*2 then value*8 = value*10 via two shift chains plus one add (the classic no-multiply *10).
+  - Back: on overflow set the Overflow ($0B03) error; the caller's front door (Dec2Int/Long, Hex2Int/Long) additionally range-checks the signed result ($8000/$80000000 max-negative special-case, asl-test the hi bit for signed overflow) and applies the parsed sign.
+
+DATA MODEL: {string ptr + length; an accumulator (16/32-bit); a digit; a sign flag (X); an overflow flag (X, incremented on each carry-out)}. The error code returned in X/Digit; the front doors translate BadChar/Overflow/ShortStr.
+
+INVARIANTS: (a) high-bit/high-byte masked off every char (and #$7F) so high-ASCII is tolerated; (b) overflow is DETECTED at each shift/add (carry-out -> inx flag), never silently wrapped (mirrors div/mul saturation discipline); (c) *10 = *2 + *8 via shift chains (no multiply); (d) BadChar fixes up the return address (pla) so the error unwinds cleanly; (e) signed range-check is at the FRONT DOOR not the core (Dec2Bin/Hex2Bin are unsigned-accumulate; Dec2Int/Long apply sign + $8000 corner); (f) the $8000 / $80000000 value is the ONLY legal 'negative max' (matched exactly before rejecting as overflow — the INT_MIN corner, sibling of the FixRound corner).
+
+EVIDENCE: the *10 = *2+*8 shift idiom, the per-shift overflow inx, the MakeBin case-fold+validate, and the front-door INT_MIN special-case are explicit. The pla return-address-fixup on BadChar is an unusual-but-deliberate unwind. Inverse-pairs with radix_format (recognition: same family).
+
+PROVENANCE: GS/OS 6.0.1 IntMath Hex2Bin/Dec2Bin/Dec2Int/Dec2Long/Hex2Int/Hex2Long (Steven Glass). Apple Computer 1985-1989. (occ. many.)

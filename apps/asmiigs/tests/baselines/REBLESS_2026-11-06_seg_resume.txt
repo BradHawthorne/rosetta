@@ -1,0 +1,13 @@
+Re-bless of the masters corpus baseline for ledger ASM-93 (re-entering a SEG continues it), 2026-11-06.
+Base: rosetta_v3 850ce3e.  The toolbox and toolbox_a baselines are unchanged.
+
+Change: ROSETTA_SEG_RESUME, default ON (=0 restores the old restart).  Naming the open segment again with
+`SEG 'name'` put the location counter back at 0, so the modules after it were laid over the ones before.
+
+Measured over the three corpus baselines with the flag on: 222 of 223 objects identical; one changes:
+  GS.OS/Loader/Loader.a   segment Loader: length 488 -> 5413 ($1600 window $01A600..$01BC00 in Loader.Preamble).
+                          CallTable ($8C bytes) and the Globals / dir_page_buffer records keep $0000..$02B2;
+                          LoaderInit moves 0 -> $2B3, and every later Proc follows; CallTable's
+                          `DC.L LoaderInit-1` is $2B2 (was $FFFFFFFF).  No record's field differs from its value.
+Baseline entries changed: masters 1.
+Gate: asmiigs_seg_resume.

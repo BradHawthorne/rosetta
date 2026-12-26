@@ -1,0 +1,22 @@
+Re-bless of the toolbox and masters corpus baselines for ledger ASM-91 (a SUPER RELOC2/RELOC3 packs only records
+whose field holds the value), 2026-11-06.  Base: rosetta_v3 32f1251.  The toolbox_a baseline is unchanged.
+
+Change: libs/lib65816/src/omf.c omf_super_reloc_ok.  A SUPER record carries no value; the reader takes it from the
+field.  The writer packed every eligible cRELOC into a SUPER, including records whose field does not hold the value,
+so the value read back was wrong.  Those records now stay explicit cRELOC/RELOC records with their own value.
+Code bytes do not change; only relocation records do.
+
+Moved (6), with the records that left a SUPER:
+  GS.OS/OS/GQuit/GQuit.src             ORG'd segments ($6800, $8200, $E0D000, $E1D200): value ORG-relative, field ORG-absolute
+  GS.OS/P8/MliSrc.aii                  ORG'd segments: same
+  GS.OS/P8/P8.Drivers/Sel.Alt.n        ORG'd segment (alt_dispatch proc org $1000): same
+  GS.OS/Loader/Loader.a                no ORG: in segment Loader, CallTable (a DC.L Proc-1 table) and Switch_handler
+                                       are placed at offset 0, over LoaderInit's code (a separate open defect, ledger
+                                       ASM-93); CallTable's records stay, so their fields hold code bytes, not values
+                                       (offset 4: value $FFFFFFFF = LoaderInit-1, field $A3078305)
+  GS.OS/Loader/ExpressLoad/ExpressLoad.src  one record, Process_Reloc+$68 (jsr (...,X)): value $FFFFFEDB (below the
+                                       segment start), field $FEDB
+  GSToolbox/WindMgr/NewCalls.asm       one record, HandleDiskInsert+$618 (pea |myEventFilter+$80000000): value
+                                       $800007C7 (bit 31 is the hook flag), field $07C7
+Baseline entries changed: toolbox 1, masters 5.
+Gates: asmiigs_super_org; the NewCalls flag round-trips through deasmiigs since DSM-110 (deasmiigs_flag_low_word).

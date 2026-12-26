@@ -1,0 +1,97 @@
+{
+  "rom_id": "BT",
+  "rom_name": "BT ROM",
+  "description": "Apple IIGS BT ROM (1986-06-26) - Development 128KB ROM. Shares Bank $FE with ROM 01 but has unique Bank $FF firmware.",
+  "version": "bt",
+  "release_date": "1986-06-26",
+  "size_bytes": 131072,
+  "banks": ["FE", "FF"],
+  "checksum": "dc18cbaa14009932",
+  "bank_checksums": {
+    "FE": "43ebac058a1cdb68",
+    "FF": "fe428384ffdd3812"
+  },
+  "components": [
+    {
+      "id": "SERIAL",
+      "name": "Serial Driver",
+      "address": "0xFF0000",
+      "size": 7168,
+      "color": "#4CAF50",
+      "description": "SCC serial port driver (BT version)",
+      "entry_points": [
+        {"address": "0xFF0000", "name": "SerialEntry", "description": "Main entry point"}
+      ]
+    },
+    {
+      "id": "SMARTPORT",
+      "name": "SmartPort",
+      "address": "0xFF5600",
+      "size": 3584,
+      "color": "#2196F3",
+      "description": "SmartPort block device protocol driver (BT version)",
+      "entry_points": [
+        {"address": "0xFF5600", "name": "SmartPortEntry", "description": "Main entry point"}
+      ]
+    },
+    {
+      "id": "DIAG",
+      "name": "Diagnostics",
+      "address": "0xFF6400",
+      "size": 4608,
+      "color": "#F44336",
+      "description": "Power-on self-test diagnostics (BT version)",
+      "entry_points": [
+        {"address": "0xFF6400", "name": "DiagEntry", "description": "Diagnostics entry"}
+      ]
+    },
+    {
+      "id": "MONITOR",
+      "name": "Monitor",
+      "address": "0xFF7600",
+      "size": 18944,
+      "color": "#607D8B",
+      "description": "System monitor (BT version)",
+      "entry_points": [
+        {"address": "0xFF7600", "name": "MonitorEntry", "description": "Monitor entry"}
+      ]
+    },
+    {
+      "id": "APPLESOFT",
+      "name": "Applesoft BASIC",
+      "address": "0xFFD000",
+      "size": 12288,
+      "color": "#795548",
+      "description": "Applesoft BASIC interpreter",
+      "entry_points": [
+        {"address": "0xFFD000", "name": "ApplesoftCold", "description": "Cold start"},
+        {"address": "0xFFD003", "name": "ApplesoftWarm", "description": "Warm start"}
+      ]
+    }
+  ],
+  "vectors": {
+    "reset": "0xFFFFFC",
+    "irq": "0xFFFFFE",
+    "nmi": "0xFFFFA"
+  },
+  "signatures": [],
+  "notes": [
+    "BT ROM - development ROM from June 1986",
+    "Bank $FE is IDENTICAL to ROM 01 (same checksum 43ebac058a1cdb68)",
+    "Bank $FF is UNIQUE to BT ROM (different from ROM 01)",
+    "Named after internal Apple project codename",
+    "Intermediate between Alpha and ROM 00/01"
+  ],
+  "related_roms": [
+    {"id": "ALPHA", "description": "Earlier Alpha ROM 2.0 (1986-03-10)"},
+    {"id": "ROM01", "description": "Later production ROM 01 - shares Bank $FE"}
+  ],
+  "generation_info": {
+    "method": "catalog_analysis",
+    "source": "bank_fingerprints from catalog",
+    "confidence": 0.75,
+    "verified": false,
+    "generated_date": "2026-01-31",
+    "notes": "Bank $FE uses ROM 01 definition. Bank $FF needs detailed analysis."
+  }
+}

@@ -1,0 +1,494 @@
+{
+  "bank_id": "FE",
+  "bank_name": "Toolbox Core (Bank $FE)",
+  "description": "Apple IIGS ROM 01 Bank $FE - Limited toolbox: Tool Locator, QuickDraw, Event Manager, and core tools only. Many tools require loading from System disk.",
+  "address": "0xFE0000",
+  "size_bytes": 65536,
+  "components": [
+    {
+      "id": "TOOL_LOCATOR",
+      "name": "Tool Locator",
+      "tool_number": "0x01",
+      "address": "0xFE0000",
+      "size": 4096,
+      "color": "#E91E63",
+      "description": "Master dispatcher for all toolbox calls, tool loading and version management (ROM 01 version)",
+      "source_files": [
+        "tl/tl.asm"
+      ],
+      "entry_points": [
+        {
+          "address": "0xE10000",
+          "name": "DISPATCH1",
+          "description": "Primary tool dispatch vector"
+        },
+        {
+          "address": "0xE10004",
+          "name": "DISPATCH2",
+          "description": "Secondary dispatch vector"
+        }
+      ],
+      "functions": [
+        {
+          "number": "0x0101",
+          "name": "TLBootInit",
+          "description": "Boot initialization"
+        },
+        {
+          "number": "0x0201",
+          "name": "TLStartup",
+          "description": "Start Tool Locator"
+        },
+        {
+          "number": "0x0301",
+          "name": "TLShutDown",
+          "description": "Shut down Tool Locator"
+        },
+        {
+          "number": "0x0401",
+          "name": "TLVersion",
+          "description": "Get version number"
+        },
+        {
+          "number": "0x0501",
+          "name": "TLReset",
+          "description": "Reset Tool Locator"
+        },
+        {
+          "number": "0x0901",
+          "name": "LoadTools",
+          "description": "Load multiple tools"
+        },
+        {
+          "number": "0x0A01",
+          "name": "LoadOneTool",
+          "description": "Load single tool"
+        },
+        {
+          "number": "0x0B01",
+          "name": "UnloadOneTool",
+          "description": "Unload single tool"
+        },
+        {
+          "number": "0x0F01",
+          "name": "GetTSPtr",
+          "description": "Get tool set pointer"
+        },
+        {
+          "number": "0x1001",
+          "name": "SetTSPtr",
+          "description": "Set tool set pointer"
+        },
+        {
+          "number": "0x1101",
+          "name": "GetFuncPtr",
+          "description": "Get function pointer"
+        },
+        {
+          "number": "0x1201",
+          "name": "GetWAP",
+          "description": "Get Work Area Pointer"
+        },
+        {
+          "number": "0x1301",
+          "name": "SetWAP",
+          "description": "Set Work Area Pointer"
+        }
+      ],
+      "doc_ref": "TL/TL.md"
+    },
+    {
+      "id": "MEMORY_MANAGER",
+      "name": "Memory Manager",
+      "tool_number": "0x02",
+      "address": "0xFE1000",
+      "size": 4096,
+      "color": "#4CAF50",
+      "description": "Heap management, memory allocation (ROM 01 version)",
+      "source_files": [
+        "mm/mm.asm"
+      ],
+      "functions": [
+        {
+          "number": "0x0102",
+          "name": "MMBootInit",
+          "description": "Boot initialization"
+        },
+        {
+          "number": "0x0202",
+          "name": "MMStartUp",
+          "description": "Start Memory Manager"
+        },
+        {
+          "number": "0x0302",
+          "name": "MMShutDown",
+          "description": "Shut down Memory Manager"
+        },
+        {
+          "number": "0x0902",
+          "name": "NewHandle",
+          "description": "Allocate relocatable block"
+        },
+        {
+          "number": "0x0A02",
+          "name": "ReAllocHandle",
+          "description": "Reallocate handle"
+        },
+        {
+          "number": "0x1002",
+          "name": "DisposeHandle",
+          "description": "Free handle"
+        },
+        {
+          "number": "0x1802",
+          "name": "PurgeHandle",
+          "description": "Purge handle"
+        },
+        {
+          "number": "0x1902",
+          "name": "PurgeAll",
+          "description": "Purge all purgeable blocks"
+        }
+      ],
+      "doc_ref": "MM/MM.md"
+    },
+    {
+      "id": "QUICKDRAW",
+      "name": "QuickDraw II",
+      "tool_number": "0x04",
+      "address": "0xFE2000",
+      "size": 28672,
+      "color": "#2196F3",
+      "description": "Graphics engine - 2D vector/raster drawing (ROM 01 version - differs from ROM 03/04)",
+      "source_files": [
+        "qd/init.asm",
+        "qd/env.asm",
+        "qd/utils.asm"
+      ],
+      "entry_points": [
+        {
+          "address": "0xE12000",
+          "name": "SHR_SCREEN",
+          "description": "Super Hi-Res screen base"
+        }
+      ],
+      "functions": [
+        {
+          "number": "0x0204",
+          "name": "QDStartup",
+          "description": "Initialize QuickDraw"
+        },
+        {
+          "number": "0x0304",
+          "name": "QDShutDown",
+          "description": "Shut down QuickDraw"
+        },
+        {
+          "number": "0x0404",
+          "name": "QDVersion",
+          "description": "Get version"
+        },
+        {
+          "number": "0x0904",
+          "name": "SetPort",
+          "description": "Set current GrafPort"
+        },
+        {
+          "number": "0x0A04",
+          "name": "GetPort",
+          "description": "Get current GrafPort"
+        },
+        {
+          "number": "0x1604",
+          "name": "MoveTo",
+          "description": "Move pen to coordinates"
+        },
+        {
+          "number": "0x1704",
+          "name": "LineTo",
+          "description": "Draw line to coordinates"
+        },
+        {
+          "number": "0x2504",
+          "name": "PaintRect",
+          "description": "Paint rectangle"
+        },
+        {
+          "number": "0x2604",
+          "name": "EraseRect",
+          "description": "Erase rectangle"
+        },
+        {
+          "number": "0x2704",
+          "name": "FrameRect",
+          "description": "Frame rectangle"
+        },
+        {
+          "number": "0x3804",
+          "name": "DrawChar",
+          "description": "Draw character"
+        },
+        {
+          "number": "0x3904",
+          "name": "DrawString",
+          "description": "Draw string"
+        }
+      ],
+      "doc_ref": "QD/QD.md"
+    },
+    {
+      "id": "MISC_TOOLS",
+      "name": "Misc Tools",
+      "tool_number": "0x03",
+      "address": "0xFE9000",
+      "size": 2048,
+      "color": "#FF9800",
+      "description": "System vectors, timers, interrupts, utility functions (ROM 01 version)",
+      "source_files": [
+        "misc.tools/misc.tools.asm"
+      ],
+      "functions": [
+        {
+          "number": "0x0203",
+          "name": "MTStartup",
+          "description": "Start Misc Tools"
+        },
+        {
+          "number": "0x0303",
+          "name": "MTShutDown",
+          "description": "Shut down Misc Tools"
+        },
+        {
+          "number": "0x0903",
+          "name": "WriteBParam",
+          "description": "Write battery RAM parameter"
+        },
+        {
+          "number": "0x0A03",
+          "name": "ReadBParam",
+          "description": "Read battery RAM parameter"
+        },
+        {
+          "number": "0x0F03",
+          "name": "SetVector",
+          "description": "Set interrupt vector"
+        },
+        {
+          "number": "0x1003",
+          "name": "GetVector",
+          "description": "Get interrupt vector"
+        }
+      ],
+      "doc_ref": "MISC.TOOLS/MiscTools.md"
+    },
+    {
+      "id": "DESK_MANAGER",
+      "name": "Desk Manager",
+      "tool_number": "0x05",
+      "address": "0xFE9800",
+      "size": 2048,
+      "color": "#607D8B",
+      "description": "Desk accessory management (ROM 01 version)",
+      "source_files": [
+        "desk/desk.asm"
+      ],
+      "functions": [
+        {
+          "number": "0x0205",
+          "name": "DeskStartUp",
+          "description": "Start Desk Manager"
+        },
+        {
+          "number": "0x0305",
+          "name": "DeskShutDown",
+          "description": "Shut down Desk Manager"
+        },
+        {
+          "number": "0x0905",
+          "name": "OpenNDA",
+          "description": "Open NDA window"
+        },
+        {
+          "number": "0x0A05",
+          "name": "CloseNDA",
+          "description": "Close NDA window"
+        }
+      ],
+      "doc_ref": "Desk/Desk.md"
+    },
+    {
+      "id": "EVENT_MANAGER",
+      "name": "Event Manager",
+      "tool_number": "0x06",
+      "address": "0xFEA000",
+      "size": 2048,
+      "color": "#00BCD4",
+      "description": "User input and system event handling (ROM 01 version)",
+      "source_files": [
+        "events/em.asm"
+      ],
+      "functions": [
+        {
+          "number": "0x0206",
+          "name": "EMStartUp",
+          "description": "Start Event Manager"
+        },
+        {
+          "number": "0x0306",
+          "name": "EMShutDown",
+          "description": "Shut down Event Manager"
+        },
+        {
+          "number": "0x0906",
+          "name": "GetNextEvent",
+          "description": "Get next event"
+        },
+        {
+          "number": "0x0A06",
+          "name": "EventAvail",
+          "description": "Check if event available"
+        },
+        {
+          "number": "0x0B06",
+          "name": "GetMouse",
+          "description": "Get mouse location"
+        },
+        {
+          "number": "0x0C06",
+          "name": "Button",
+          "description": "Get button state"
+        }
+      ],
+      "doc_ref": "EVENTS/Events.md"
+    },
+    {
+      "id": "INT_MATH",
+      "name": "Integer Math",
+      "tool_number": "0x0B",
+      "address": "0xFEA800",
+      "size": 1024,
+      "color": "#9E9E9E",
+      "description": "Integer math operations (ROM 01 version)",
+      "source_files": [
+        "intmath/im.asm"
+      ],
+      "functions": [
+        {
+          "number": "0x020B",
+          "name": "IMStartUp",
+          "description": "Start Integer Math"
+        },
+        {
+          "number": "0x030B",
+          "name": "IMShutDown",
+          "description": "Shut down Integer Math"
+        },
+        {
+          "number": "0x090B",
+          "name": "Multiply",
+          "description": "Multiply two integers"
+        },
+        {
+          "number": "0x0A0B",
+          "name": "SDivide",
+          "description": "Signed divide"
+        },
+        {
+          "number": "0x0B0B",
+          "name": "UDivide",
+          "description": "Unsigned divide"
+        },
+        {
+          "number": "0x1B0B",
+          "name": "Random",
+          "description": "Generate random number"
+        }
+      ],
+      "doc_ref": "INTMATH/IntMath.md"
+    },
+    {
+      "id": "TEXT_TOOLS",
+      "name": "Text Tools",
+      "tool_number": "0x0C",
+      "address": "0xFEAC00",
+      "size": 1024,
+      "color": "#795548",
+      "description": "Text mode I/O routines (ROM 01 version)",
+      "source_files": [
+        "text.tools/text.tools.asm"
+      ],
+      "functions": [
+        {
+          "number": "0x020C",
+          "name": "TextStartup",
+          "description": "Start Text Tools"
+        },
+        {
+          "number": "0x030C",
+          "name": "TextShutDown",
+          "description": "Shut down Text Tools"
+        },
+        {
+          "number": "0x0C0C",
+          "name": "WriteChar",
+          "description": "Write character"
+        },
+        {
+          "number": "0x0D0C",
+          "name": "WriteLine",
+          "description": "Write line"
+        },
+        {
+          "number": "0x110C",
+          "name": "ReadChar",
+          "description": "Read character"
+        }
+      ],
+      "doc_ref": "TEXT.TOOLS/TextTools.md"
+    },
+    {
+      "id": "COMMON",
+      "name": "Common Routines",
+      "address": "0xFEB000",
+      "size": 512,
+      "color": "#BDBDBD",
+      "description": "Shared toolbox exit routines (ROM 01 version)",
+      "source_files": [
+        "common/common.asm"
+      ],
+      "doc_ref": "common_routines/COMMON_ROUTINES.md"
+    },
+    {
+      "id": "BANK_FE_FILL",
+      "name": "Bank $FE Fill/Reserved",
+      "address": "0xFEC000",
+      "size": 16384,
+      "color": "#424242",
+      "description": "Unused/reserved space at end of Bank $FE",
+      "region_type": "FILL"
+    }
+  ],
+  "notes": [
+    "ROM 01 toolbox is significantly smaller than ROM 03/04",
+    "Tools not in ROM must be loaded from System disk:",
+    "  - Menu Manager ($07)",
+    "  - Window Manager ($0E)",
+    "  - Control Manager ($10)",
+    "  - Dialog Manager ($15)",
+    "  - Scrap Manager ($16)",
+    "  - Standard File ($17)",
+    "  - Font Manager ($1B)",
+    "  - List Manager ($1C)",
+    "  - etc.",
+    "Component offsets are approximate - verification needed against actual ROM dump"
+  ],
+  "generation_info": {
+    "method": "historical_analysis",
+    "source": "ROM 01 documentation and System 6 compatibility notes",
+    "confidence": 0.75,
+    "verified": false,
+    "generated_date": "2026-01-31",
+    "notes": "Component sizes and offsets are estimates based on ROM 03/04 structure. Needs verification."
+  },
+  "checksum": "8df632b31362c926"
+}

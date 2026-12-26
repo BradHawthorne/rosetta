@@ -1,0 +1,87 @@
+# atalk_port7.yaml
+#
+# First populated leg-1 (byte/process-identical) scenario against an
+# Apple-built reference.  Asserts that asmiigs's output for Port7.aii
+# matches the Apple-built reference except for the documented
+# divergences below.  Per docs/design/DEBUG_ROADMAP.md D2, every
+# divergence is a first-class entry with a leg-2 evidence chain.
+#
+# Reference materials in validation/references/atalk_port7/.
+
+scenario: atalk_port7
+description: |
+  GSToolbox/AppleTalk Port7 firmware piece — \$C700 slot 7 entry plus
+  ATPATCH stub at \$FF1C06.  Tiny (1.7KB source, 556-byte reference
+  OMF) but exercises FillTo, multi-PROC-per-SEG, and OMF segment org.
+
+reference: validation/references/atalk_port7/Port7.expected.omf
+source: validation/references/atalk_port7/Port7.aii
+include_dirs:
+  - validation/references/atalk_port7/
+
+# Divergences are categorized: each entry has a `kind` (process-equiv
+# class) and `evidence` (link to leg-2 documentation).  Process-equiv
+# kinds are tolerated; un-categorized byte differences fail the gate.
+divergences:
+  - kind: structural-segment-count
+    note: |
+      APW emits 5 segments (placeholder ~MAIN, two empty
+      forward-declaration stubs for C7XXCODE and ATPATCH, then two
+      content-bearing segments under the same names).  Rosetta emits
+      3 segments (placeholder ~MAIN plus one content segment per SEG
+      directive).  Both are valid OMF v2.1 layouts; the linker
+      coalesces same-named segments either way.
+    evidence: |
+      Process-equivalent: the loaded image has identical bytes at
+      every address regardless of which approach builds the OMF.
+      The forward-declaration pattern is an APW idiom for round-tripping
+      with EdAsm, not a semantic requirement.
+
+  - kind: segment-name-source
+    note: |
+      Rosetta names segments after the SEG directive's argument
+      (\`SEG 'C7SEG'\` → segment named "C7SEG").  APW names segments
+      after the PROC inside the SEG (PROC C7XXCODE → segment named
+      "C7XXCODE").  Both are valid; linker matches by name and the
+      caller's symbol references go through the symbol table, not
+      the segment name.
+    evidence: |
+      OMF spec doesn't mandate either convention.  A divergence
+      manifest entry rather than a fix because changing this would
+      require either (a) emitting one segment per PROC inside a SEG
+      (multiplying segment count for sources with many PROCs in a
+      shared SEG), or (b) a SEG-vs-PROC heuristic that's hard to
+      get right for sources mixing both.
+
+  - kind: ds-vs-lconst-encoding
+    note: |
+      For mixed code+zero-fill regions, the asmiigs OMF writer emits
+      DS records for zero runs >= 16 bytes (post-fix in Iteration 5);
+      Apple's reference emits CONST/LCONST for the data and DS for
+      the gaps with possibly different boundaries.
+    evidence: |
+      Process-equivalent: the loader concatenates DS-zeros and CONST
+      bytes into the same in-memory image.  Boundaries between record
+      types are an encoding choice without semantic effect.
+
+# Files to compare and how
+compare:
+  # Image-identity check: materialize each OMF's segments at their
+  # declared org addresses into a sparse byte map, byte-compare the
+  # maps.  Sidesteps OMF encoding choices (the three divergences
+  # above are all encoding choices that produce the same loaded
+  # bytes), proves leg-1 process-equivalence directly.
+  #
+  # Wired as `byte_diff_atalk_port7` in the top-level CMakeLists,
+  # invoking scripts/check_byte_diff.cmake with IMAGE_IDENTITY=ON.
+  # 260 bytes match exactly between Rosetta-built and Apple-built
+  # outputs at every loaded address.
+  mode: image_identity
+
+# Leg-2 evidence index:
+# 1. original-is-buggy: N/A — APW reference is the correctness target
+# 2. fix-works-forward: N/A — we're matching, not diverging
+# 3. fix-doesnt-break-backward: N/A — same as above
+# 4. value justification: simplifying segment emission keeps the OMF
+#    smaller and easier to reason about; APW's forward-decl pattern
+#    is round-trip baggage.

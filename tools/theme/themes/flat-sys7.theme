@@ -1,0 +1,30 @@
+# Flat System 7 — the classic pre-Appearance black-and-white squared look.
+
+[theme]
+name = "Flat System 7"
+id = "flat-sys7"
+inherits = "_base"
+
+[provenance]
+origin  = "derived"
+author  = "Brad Hawthorne"
+source  = "classic System 7 (pre-Appearance) look (reference)"
+license = ""        # unclaimed: theme data, not our code — credit is the source
+
+[colors.brush]
+documentWindowBackground = "#FFFFFF"
+titleBarActive           = "#FFFFFF"
+titleBarInactive         = "#FFFFFF"
+content                  = "#FFFFFF"
+deco                     = "#000000"
+mercury                  = "#000000"
+mercuryBg                = "#FFFFFF"
+
+[colors.state]
+buttonFill  = ["#FFFFFF", "#000000", "#FFFFFF"]
+buttonFrame = ["#000000", "#000000", "#888888"]
+buttonText  = ["#000000", "#FFFFFF", "#888888"]
+
+[metrics]
+titleBarHeight = 18
+defaultRingPen = 2

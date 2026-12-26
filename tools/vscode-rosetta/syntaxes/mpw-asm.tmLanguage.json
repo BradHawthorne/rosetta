@@ -1,0 +1,110 @@
+{
+    "name": "MPW 65816 Assembly",
+    "scopeName": "source.asm.mpw",
+    "patterns": [
+        { "include": "#comments" },
+        { "include": "#strings" },
+        { "include": "#numbers" },
+        { "include": "#registers" },
+        { "include": "#opcodes" },
+        { "include": "#directives" },
+        { "include": "#macros" },
+        { "include": "#labels" }
+    ],
+    "repository": {
+        "comments": {
+            "patterns": [
+                {
+                    "match": ";.*$",
+                    "name": "comment.line.semicolon.mpw"
+                },
+                {
+                    "match": "^\\*.*$",
+                    "name": "comment.line.asterisk.mpw"
+                }
+            ]
+        },
+        "strings": {
+            "patterns": [
+                {
+                    "begin": "'",
+                    "end": "'",
+                    "name": "string.quoted.single.mpw"
+                },
+                {
+                    "begin": "\"",
+                    "end": "\"",
+                    "name": "string.quoted.double.mpw"
+                }
+            ]
+        },
+        "numbers": {
+            "patterns": [
+                {
+                    "match": "\\$[0-9A-Fa-f]+",
+                    "name": "constant.numeric.hex.mpw"
+                },
+                {
+                    "match": "%[01]+",
+                    "name": "constant.numeric.binary.mpw"
+                },
+                {
+                    "match": "\\b[0-9]+\\b",
+                    "name": "constant.numeric.decimal.mpw"
+                }
+            ]
+        },
+        "registers": {
+            "patterns": [
+                {
+                    "match": "\\b(?i:A|X|Y|S|SP|D|DP|DBR|PBR|PC|PSR)\\b",
+                    "name": "variable.language.register.mpw"
+                },
+                {
+                    "match": "\\b(?i:R(?:[0-9]|[12][0-9]|3[01]))\\b",
+                    "name": "variable.language.register.gpr.mpw"
+                }
+            ]
+        },
+        "opcodes": {
+            "patterns": [
+                {
+                    "match": "(?i)\\b(?:ADC|AND|ASL|BCC|BCS|BEQ|BIT|BMI|BNE|BPL|BRA|BRK|BRL|BVC|BVS|CLC|CLD|CLI|CLV|CMP|COP|CPX|CPY|DEC|DEX|DEY|EOR|INC|INX|INY|JML|JMP|JSL|JSR|LDA|LDX|LDY|LSR|MVN|MVP|NOP|ORA|PEA|PEI|PER|PHA|PHB|PHD|PHK|PHP|PHX|PHY|PLA|PLB|PLD|PLP|PLX|PLY|REP|ROL|ROR|RTI|RTL|RTS|SBC|SEC|SED|SEI|SEP|STA|STP|STX|STY|STZ|TAX|TAY|TCD|TCS|TDC|TRB|TSB|TSC|TSX|TXA|TXS|TXY|TYA|TYX|WAI|WDM|XBA|XCE)\\b",
+                    "name": "keyword.mnemonic.65816.mpw"
+                },
+                {
+                    "match": "(?i)\\b(?:ADD|SUB|MUL|MULS|DIV|DIVS|MOD|MODS|SHL|SHR|ASR|ROTL|ROTR|HAL|TAR|TRA|TRX|TRY|TXR|TYR|FFB|CFRC|RESR|SAVR|ENM|EXM)\\b",
+                    "name": "keyword.mnemonic.ext32.mpw"
+                }
+            ]
+        },
+        "directives": {
+            "patterns": [
+                {
+                    "match": "(?i)\\b(?:ALIGN|ANOP|CODE|COPY|DATA|DC|DS|DB|DW|DL|EJECT|END|ENDP|ENTRY|EQU|EXPORT|GEQU|IMPORT|INCLUDE|KEEP|LONGA|LONGI|MCOPY|MSB|OBJCASE|ORG|PROC|START|TITLE|USING)\\b",
+                    "name": "keyword.control.directive.mpw"
+                }
+            ]
+        },
+        "macros": {
+            "patterns": [
+                {
+                    "match": "(?i)\\b(?:MACRO|MEND|MEXIT)\\b",
+                    "name": "keyword.control.macro.mpw"
+                },
+                {
+                    "match": "\\b_[A-Za-z][A-Za-z0-9_]*\\b",
+                    "name": "entity.name.function.macro.mpw"
+                }
+            ]
+        },
+        "labels": {
+            "patterns": [
+                {
+                    "match": "^[A-Za-z_][A-Za-z0-9_]*:?",
+                    "name": "entity.name.label.mpw"
+                }
+            ]
+        }
+    }
+}

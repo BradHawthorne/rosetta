@@ -1,0 +1,44 @@
+vectors=103 identical=60 state-diff=28 cycle-only-diff=15
+STATE  TAX m16x8                X                          ROScyc=2 GSQcyc=2 
+STATE  TAY m16x8                Y                          ROScyc=2 GSQcyc=2 
+STATE  TXA m8x16                A                          ROScyc=2 GSQcyc=2 
+STATE  TYA m8x16                A                          ROScyc=2 GSQcyc=2 
+STATE  TXS m16x8                S                          ROScyc=2 GSQcyc=2 
+STATE  LDA dp,X B5              A,PC                       ROScyc=4 GSQcyc=4 ROS-UNIMPL
+STATE  STA dp,X 95              PC,MEM                     ROScyc=4 GSQcyc=4 ROS-UNIMPL
+STATE  LDX dp,Y B6              X,PC                       ROScyc=4 GSQcyc=4 ROS-UNIMPL
+STATE  STX dp,Y 96              PC,MEM                     ROScyc=4 GSQcyc=4 ROS-UNIMPL
+STATE  LDY dp,X B4              Y,PC                       ROScyc=4 GSQcyc=4 ROS-UNIMPL
+STATE  LDY abs,X BC             Y,PC,P                     ROScyc=4 GSQcyc=4 ROS-UNIMPL
+STATE  LDX abs,Y BE             X,PC,P                     ROScyc=4 GSQcyc=4 ROS-UNIMPL
+STATE  LDA long,X BF            A,PC,P                     ROScyc=5 GSQcyc=5 ROS-UNIMPL
+STATE  LDA (sr,S),Y B3          A,PC                       ROScyc=7 GSQcyc=7 ROS-UNIMPL
+STATE  JSR (abs,X) FC           S,PC,MEM                   ROScyc=8 GSQcyc=8 ROS-UNIMPL
+STATE  MVN 3 bytes 54           X,PC,P,MEM                 ROScyc=14 GSQcyc=21 ROS-UNIMPL
+STATE  MVP 3 bytes 44           X,Y,PC,P,MEM               ROScyc=14 GSQcyc=21 ROS-UNIMPL
+STATE  E JSR at S=0100          MEM                        ROScyc=6 GSQcyc=6 
+STATE  E JSR RTS at S=0100      PC,MEM                     ROScyc=12 GSQcyc=12 
+STATE  E PLA at S=01FF          A,P                        ROScyc=4 GSQcyc=4 
+STATE  RTI native               X,Y                        ROScyc=6 GSQcyc=7 
+STATE  ADC dec8 79+79           P                          ROScyc=6 GSQcyc=6 
+CYCLE  ADC dec16 1234+5678                                 ROScyc=6 GSQcyc=7 
+CYCLE  SBC dec16 1234-5678                                 ROScyc=6 GSQcyc=7 
+STATE  XCE into emulation       X,Y,P                      ROScyc=4 GSQcyc=3 
+STATE  DP wrap LDA dp,X D=FF00  A,PC                       ROScyc=4 GSQcyc=4 ROS-UNIMPL
+CYCLE  DP!=0 LDA dp D=1234                                 ROScyc=3 GSQcyc=4 
+CYCLE  abs,X page cross                                    ROScyc=4 GSQcyc=5 
+STATE  COP 12 native            S,PC,P,MEM                 ROScyc=7 GSQcyc=8 
+STATE  BRK native               S,PC,P,MEM                 ROScyc=7 GSQcyc=8 
+STATE  BRK emulation            S,PC,P,MEM                 ROScyc=7 GSQcyc=7 
+CYCLE  ASL abs,X 16-bit                                    ROScyc=7 GSQcyc=9 
+STATE  CMP long CF              PC,P                       ROScyc=5 GSQcyc=5 ROS-UNIMPL
+CYCLE  PHB PHK PHD PLB PLD                                 ROScyc=19 GSQcyc=17 
+CYCLE  cyc XCE (2)                                         ROScyc=2 GSQcyc=1 
+CYCLE  cyc PLB (4)                                         ROScyc=4 GSQcyc=2 
+CYCLE  cyc PHA16 (4)                                       ROScyc=3 GSQcyc=4 
+CYCLE  cyc PLA16 (5)                                       ROScyc=4 GSQcyc=5 
+CYCLE  cyc LDA# 16 (3)                                     ROScyc=2 GSQcyc=3 
+CYCLE  cyc LDA abs 16 (5)                                  ROScyc=4 GSQcyc=5 
+CYCLE  cyc branch xpage E (4)                              ROScyc=3 GSQcyc=4 
+CYCLE  cyc INC abs 16 (8)                                  ROScyc=6 GSQcyc=8 
+CYCLE  cyc LDA abs,X X16 (5)                               ROScyc=4 GSQcyc=6 

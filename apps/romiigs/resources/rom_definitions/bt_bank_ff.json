@@ -1,0 +1,136 @@
+{
+  "bank_id": "FF",
+  "bank_name": "Firmware (Bank $FF)",
+  "description": "Apple IIGS BT ROM Bank $FF - Development firmware (1986-06-26). 23.8% similar to ROM 04. Video firmware nearly identical to ROM 01.",
+  "address": "0xFF0000",
+  "size_bytes": 65536,
+  "checksum": "fe428384ffdd3812",
+  "components": [
+    {
+      "id": "SERIAL_BT",
+      "name": "Serial Driver (BT)",
+      "address": "0xFF0000",
+      "size": 7174,
+      "color": "#4CAF50",
+      "description": "Early SCC serial driver - only 1% similar to ROM 04",
+      "entry_points": [
+        {"address": "0xFF0000", "name": "SerialEntry", "description": "Main entry point"}
+      ]
+    },
+    {
+      "id": "AD35_BT",
+      "name": "AD 3.5\" Driver (BT)",
+      "address": "0xFF3400",
+      "size": 8704,
+      "color": "#FF9800",
+      "description": "Early 3.5\" floppy driver - only 2% similar to ROM 04",
+      "entry_points": [
+        {"address": "0xFF3400", "name": "AD35Entry", "description": "Main entry point"}
+      ]
+    },
+    {
+      "id": "SMARTPORT_BT",
+      "name": "SmartPort (BT)",
+      "address": "0xFF5600",
+      "size": 3584,
+      "color": "#2196F3",
+      "description": "Early SmartPort driver - only 2% similar to ROM 04",
+      "entry_points": [
+        {"address": "0xFF5600", "name": "SmartPortEntry", "description": "Main entry point"}
+      ]
+    },
+    {
+      "id": "DIAG_BT",
+      "name": "Diagnostics (BT)",
+      "address": "0xFF6400",
+      "size": 4608,
+      "color": "#F44336",
+      "description": "Early power-on diagnostics - only 1% similar to ROM 04",
+      "entry_points": [
+        {"address": "0xFF6400", "name": "DiagEntry", "description": "Diagnostics entry"}
+      ]
+    },
+    {
+      "id": "MONITOR_BT",
+      "name": "Monitor (BT)",
+      "address": "0xFF7600",
+      "size": 18944,
+      "color": "#607D8B",
+      "description": "Early system monitor - only 1% similar to ROM 04",
+      "entry_points": [
+        {"address": "0xFF7600", "name": "MonitorEntry", "description": "Monitor entry"}
+      ]
+    },
+    {
+      "id": "SLOTROMS_BT",
+      "name": "Slot ROMs (BT)",
+      "address": "0xFFC000",
+      "size": 2048,
+      "color": "#9E9E9E",
+      "description": "Slot firmware - 52% similar to ROM 04"
+    },
+    {
+      "id": "VIDEOFW_BT",
+      "name": "Video Firmware (BT)",
+      "address": "0xFFC800",
+      "size": 2048,
+      "color": "#607D8B",
+      "description": "80-column firmware - 99% similar to ROM 04 (stabilized early)",
+      "entry_points": [
+        {"address": "0xFFC800", "name": "PINIT1_0", "description": "Pascal 1.0 video init"},
+        {"address": "0xFFC803", "name": "BASICINIT", "description": "BASIC video initialization"}
+      ]
+    },
+    {
+      "id": "APPLESOFT_BT",
+      "name": "Applesoft BASIC (BT)",
+      "address": "0xFFD000",
+      "size": 12288,
+      "color": "#795548",
+      "description": "Applesoft interpreter - 96% similar to ROM 04",
+      "entry_points": [
+        {"address": "0xFFD000", "name": "ApplesoftCold", "description": "Cold start"},
+        {"address": "0xFFD003", "name": "ApplesoftWarm", "description": "Warm start"}
+      ]
+    },
+    {
+      "id": "VECTORS_BT",
+      "name": "CPU Vectors",
+      "address": "0xFFFFE0",
+      "size": 32,
+      "color": "#F44336",
+      "description": "6502/65816 interrupt vectors",
+      "region_type": "DATA_WORD"
+    }
+  ],
+  "vectors": {
+    "reset": "0xFA62",
+    "irq": "0xFA40",
+    "nmi": "0xFA43"
+  },
+  "notes": [
+    "BT ROM from June 26, 1986 - development ROM",
+    "Bank $FE is shared with ROM 01 (identical checksum 43ebac058a1cdb68)",
+    "Video Firmware stabilized to 99% of final by this version",
+    "Applesoft at 96% - nearly finalized",
+    "Core drivers (Serial, SmartPort, etc.) still early versions"
+  ],
+  "generation_info": {
+    "method": "differential_analysis",
+    "source": "Component-by-component comparison with ROM 04",
+    "confidence": 0.75,
+    "verified": false,
+    "generated_date": "2026-01-31",
+    "similarity_to_rom04": 0.238,
+    "component_similarity": {
+      "Serial": 0.01,
+      "AD35": 0.02,
+      "SmartPort": 0.02,
+      "Diagnostics": 0.01,
+      "Monitor": 0.01,
+      "SlotROMs": 0.52,
+      "VideoFW": 0.99,
+      "Applesoft": 0.96
+    }
+  }
+}

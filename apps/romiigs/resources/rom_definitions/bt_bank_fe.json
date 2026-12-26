@@ -1,0 +1,101 @@
+{
+  "bank_id": "FE",
+  "bank_name": "Toolbox Core (Bank $FE)",
+  "description": "Apple IIGS BT ROM / ROM 01 Bank $FE - Early 128KB toolbox. Only 3.1% similar to ROM 03/04. Shared between BT ROM (1986-06-26) and ROM 01 (1987).",
+  "address": "0xFE0000",
+  "size_bytes": 65536,
+  "checksum": "43ebac058a1cdb68",
+  "components": [
+    {
+      "id": "TOOL_LOCATOR_EARLY",
+      "name": "Tool Locator (Early)",
+      "tool_number": "0x01",
+      "address": "0xFE0000",
+      "size": 2048,
+      "color": "#E91E63",
+      "description": "Early tool dispatch - limited functionality compared to ROM 03/04",
+      "entry_points": [
+        {"address": "0xE10000", "name": "DISPATCH", "description": "Tool dispatch vector"}
+      ]
+    },
+    {
+      "id": "MEMORY_MANAGER_EARLY",
+      "name": "Memory Manager (Early)",
+      "tool_number": "0x02",
+      "address": "0xFE0800",
+      "size": 2048,
+      "color": "#4CAF50",
+      "description": "Early heap management"
+    },
+    {
+      "id": "QUICKDRAW_EARLY",
+      "name": "QuickDraw II (Early)",
+      "tool_number": "0x04",
+      "address": "0xFE1000",
+      "size": 20480,
+      "color": "#2196F3",
+      "description": "Early graphics engine - significantly different from ROM 03/04"
+    },
+    {
+      "id": "MISC_TOOLS_EARLY",
+      "name": "Misc Tools (Early)",
+      "tool_number": "0x03",
+      "address": "0xFE6000",
+      "size": 2048,
+      "color": "#FF9800",
+      "description": "Early system utilities"
+    },
+    {
+      "id": "EVENT_MANAGER_EARLY",
+      "name": "Event Manager (Early)",
+      "tool_number": "0x06",
+      "address": "0xFE6800",
+      "size": 2048,
+      "color": "#00BCD4",
+      "description": "Early event handling"
+    },
+    {
+      "id": "INT_MATH_EARLY",
+      "name": "Integer Math (Early)",
+      "tool_number": "0x0B",
+      "address": "0xFE7000",
+      "size": 1024,
+      "color": "#9E9E9E",
+      "description": "Early integer math operations"
+    },
+    {
+      "id": "TEXT_TOOLS_EARLY",
+      "name": "Text Tools (Early)",
+      "tool_number": "0x0C",
+      "address": "0xFE7400",
+      "size": 1024,
+      "color": "#795548",
+      "description": "Early text I/O routines"
+    },
+    {
+      "id": "RESERVED_EARLY",
+      "name": "Reserved/Unused",
+      "address": "0xFE7800",
+      "size": 34816,
+      "color": "#424242",
+      "description": "Reserved space - minimal toolbox in 128KB ROM",
+      "region_type": "FILL"
+    }
+  ],
+  "notes": [
+    "This Bank $FE is IDENTICAL between BT ROM (1986-06-26) and ROM 01 (1987)",
+    "Only 3.1% similar to ROM 03/04 - completely different toolbox architecture",
+    "128KB ROMs had minimal toolbox in ROM - most tools loaded from disk",
+    "Tools not in ROM: Menu Manager, Window Manager, Control Manager, Dialog Manager, Font Manager, etc.",
+    "Component boundaries are estimates - needs detailed disassembly verification"
+  ],
+  "generation_info": {
+    "method": "differential_analysis",
+    "source": "Comparison with ROM 04 Bank $FE",
+    "confidence": 0.60,
+    "verified": false,
+    "generated_date": "2026-01-31",
+    "similarity_to_rom04": 0.031,
+    "shared_with": ["BT ROM (1986-06-26)", "ROM 01 (1987)"]
+  }
+}

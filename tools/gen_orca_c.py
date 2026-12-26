@@ -1,0 +1,326 @@
+#!/usr/bin/env python3
+"""gen_orca_c.py -- owned ORCA/C syntax compatible headers from the Rosetta fact base.
+
+  gen_tbox.py          sigdb.tsv                 -> <iigs/tbox.h>        C prototypes
+  gen_tbox_equates.py  equates.tsv               -> <iigs/equates/*.h>   C constants
+  gen_records.py       sigdb_gen.h               -> <iigs/records.h>     C records
+  gen_orca_c.py        all three + orca_ctypes   -> <Types.h> <Control.h> ...  <- this
+
+Why (ledger C-iface, owner decision 9: ORCA syntax compatible / MPW IIGS syntax compatible C)
+---------------------------------------------------------------
+GS/OS's C sources include the ORCA/C (APW C) interface headers by name:
+`#include <Types.h>`, `<Control.h>`, `<QDAux.h>`.  cciigs had only Rosetta's own
+<iigs/...> headers, so none of those names resolved.  These headers are generated
+from the same facts the other arms use; nothing is hand-written and no vendor
+header text is copied.
+
+Shape
+-----
+  - <Types.h>: the ORCA/C base type names, macros and globals (data/orca_ctypes.tsv).
+  - one header per tool set, named as ORCA/C names it (MANAGERS below): its type
+    names (orca_ctypes.tsv), one prototype per call (sigdb.tsv, typed by ABI kind
+    as <iigs/tbox.h> is: W2 Word, BOOL2 Boolean, L4 LongWord, PTR4/REC4 void *),
+    and its constants (equates.tsv, each #ifndef-guarded).
+  - <OrcaRecords.h>: every record layout (gen_records.c_records, typed Byte /
+    Word / LongWord), included by each tool-set header.
+
+cciigs lowers a call by its name (sigdb), so a prototype only has to give the
+argument count and widths.  The ORCA layer is self-contained: it never includes
+<iigs/types.h>, whose Boolean is one byte; ORCA/C's is two.
+
+Usage:  python tools/gen_orca_c.py [--dry-run] [--out DIR]   (default DIR: apps/cciigs/include/orca)
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+import gen_records  # noqa: E402
+import gen_tbox_equates  # noqa: E402
+
+SIGDB = os.path.join(ROOT, "data", "sigdb.tsv")
+CTYPES = os.path.join(ROOT, "data", "orca_ctypes.tsv")
+RECORDS = os.path.join(ROOT, "data", "orca_records.tsv")
+PROTOS = os.path.join(ROOT, "data", "orca_cprotos.tsv")
+KIND_WORDS = {"W2": 1, "BOOL2": 1, "L4": 2, "PTR4": 2, "REC4": 2}
+
+
+def load_protos():
+    out = {}
+    for line in open(PROTOS, encoding="utf-8"):
+        if line.startswith("#") or not line.strip():
+            continue
+        p = line.rstrip("\n").split("\t")
+        out[p[0]] = [t.strip() for t in p[1].split(",")]
+    return out
+OUTDIR = os.path.join(ROOT, "apps", "cciigs", "include", "orca")
+
+# ORCA/C header name -> the equates.tsv / toolsets.tsv units it publishes (an interface fact:
+# which header a GS/OS C source includes for which tool set).  GSOS takes the class-1 calls.
+MANAGERS = [
+    ("Locator", ["ToolLocator"]), ("Memory", ["MemoryMgr"]), ("MiscTool", ["MiscTools"]),
+    ("QuickDraw", ["QuickDraw"]), ("Desk", ["DeskMgr"]), ("Event", ["EventMgr"]),
+    ("Scheduler", ["Scheduler"]), ("Sound", ["SoundMgr"]), ("ADB", ["ADB"]), ("SANE", ["SANE"]),
+    ("IntMath", ["IntMath"]), ("TextTool", ["TextTool"]), ("Window", ["WindowMgr"]),
+    ("Menu", ["MenuMgr"]), ("Control", ["ControlMgr"]), ("Loader", ["Loader"]),
+    ("QDAux", ["QDAux"]), ("Print", ["PrintMgr"]), ("LineEdit", ["LineEdit"]),
+    ("Dialog", ["DialogMgr"]), ("Scrap", ["ScrapMgr"]), ("StdFile", ["StdFile"]),
+    ("NoteSyn", ["NoteSyn"]), ("NoteSeq", ["NoteSeq"]), ("Font", ["FontMgr"]),
+    ("List", ["ListMgr"]), ("ACE", ["ACE"]), ("Resources", ["ResourceMgr"]), ("MIDI", ["MIDI"]),
+    ("Video", ["Video"]), ("TextEdit", ["TextEdit"]), ("MIDISynth", ["MIDISynth"]),
+    ("MediaControl", ["MediaControl"]), ("Speech", ["Speech"]), ("GSBug", ["GSBug"]),
+    ("GSOS", ["GSOS"]), ("Finder", ["Finder"]), ("AppleShare", ["AppleShare"]),
+    # ProDOS 16 (class 0) calls are not in the fact base yet: the header carries the types only.
+    ("ProDOS", []),
+]
+
+# Headers an ORCA/C header includes beyond those its record field types need (computed).
+# Each is evidenced by a GS/OS C source that relies on it.
+REQUIRES = {
+    # LogonCDEV ErrorHandling.c includes only types, dialog, memory and Quickdraw and uses the
+    # Control Manager's boldButton.
+    # LogonCDEV Appleshare.c declares LERecHndl variables and includes no lineedit.h; of the
+    # interfaces it includes, the Dialog Manager's is the one whose items are LineEdit records.
+    "Dialog": ["Control", "LineEdit"],
+}
+
+KIND = {"VOID": "void", "W2": "Word", "BOOL2": "Boolean", "L4": "LongWord", "PTR4": "void *",
+        "REC4": "void *"}
+REC_TYPE = {1: "Byte", 2: "Word", 4: "LongWord"}
+# Records that are C library types, not toolbox records (<stdio.h>/<stdlib.h> define them).
+REC_SKIP = {"FILE", "div_t", "ldiv_t", "struct"}
+
+BANNER = """/* {name}.h -- owned ORCA syntax compatible C header: {what}.
+ *
+ * GENERATED by tools/gen_orca_c.py from data/sigdb.tsv, data/equates.tsv,
+ * data/orca_ctypes.tsv and the record fact table.  DO NOT HAND-EDIT -- regenerate.
+ * Names, values, widths and layouts are interface FACTS; no vendor text is reproduced.
+ */"""
+
+
+def load_ctypes():
+    rows = {}
+    for line in open(CTYPES, encoding="utf-8"):
+        if line.startswith("#") or not line.strip():
+            continue
+        p = line.rstrip("\n").split("\t")
+        header, name, kind, defn = p[0], p[1], p[2], p[3]
+        note = p[5] if len(p) > 5 else ""
+        rows.setdefault(header, []).append((name, kind, defn, note))
+    return rows
+
+
+def load_calls():
+    """unit -> [(name, ret, [params], callnum)] from sigdb.tsv."""
+    ts_unit = {v.lower(): k for k, v in gen_tbox_equates.load_toolsets().items() if v != "0x00"}
+    # The speech tool sets: toolsets.tsv names one unit per tool set and lists $34 as Speech; the
+    # male and female voices ($32, $33) and the speech tool set proper ($35) share its header.
+    ts_unit.update({"0x32": "Speech", "0x33": "Speech", "0x35": "Speech"})
+    calls = {}
+    for line in open(SIGDB, encoding="utf-8"):
+        if line.startswith("#") or not line.strip():
+            continue
+        kind, toolset, _func, callnum, name, ret, params = line.rstrip("\n").split("\t")[:7]
+        unit = "GSOS" if kind == "GSOS" else ts_unit.get(toolset.lower())
+        if unit is None:
+            raise SystemExit(f"gen_orca_c: sigdb {name}: tool set {toolset} has no unit in toolsets.tsv")
+        plist = [] if params in ("void", "") else params.split(",")
+        calls.setdefault(unit, []).append((name, ret, plist, callnum))
+    return calls
+
+
+def type_lines(rows):
+    out = []
+    for name, kind, defn, note in rows:
+        c = f"  /* {note} */" if note else ""
+        if kind == "typedef":
+            out.append(f"typedef {defn.replace('%s', name)};{c}")
+        elif kind == "extern":
+            out.append(f"extern {defn} {name};{c}")
+        elif kind == "define":
+            out += [f"#ifndef {name}", f"#define {name} {defn}{c}", "#endif"]
+        elif kind == "fmacro":
+            params, body = defn.split(")", 1)
+            out += [f"#ifndef {name}", f"#define {name}{params}) {body.strip()}{c}", "#endif"]
+        else:
+            raise SystemExit(f"gen_orca_c: orca_ctypes {name}: unknown kind {kind}")
+    return out
+
+
+SCALAR = {"char": 1, "unsigned char": 1, "signed char": 1, "int": 2, "unsigned int": 2, "short": 2, "long": 4,
+          "unsigned long": 4}
+
+
+def load_records():
+    """header -> [(record, size, [(field, type, src)])] in table order, from orca_records.tsv."""
+    recs, order = {}, []
+    for line in open(RECORDS, encoding="utf-8"):
+        if line.startswith("#") or not line.strip():
+            continue
+        p = line.rstrip("\n").split("\t")
+        header, rec, size, field, ftype = p[0], p[1], int(p[2]), p[3], p[4]
+        if rec not in recs:
+            recs[rec] = (header, size, [])
+            order.append(rec)
+        recs[rec][2].append((field, ftype))
+    out = {}
+    for rec in order:
+        header, size, fields = recs[rec]
+        out.setdefault(header, []).append((rec, size, fields))
+    return out
+
+
+def width_of(ftype, ctypes_flat, rec_size):
+    """Bytes of a field type: a C scalar, an ORCA type name, a record, each with an optional [n]."""
+    base, n = ftype, 1
+    if ftype.endswith("]"):
+        base, bound = ftype[:-1].split("[")
+        n = int(bound)
+    base = base.strip()
+    if base in SCALAR:
+        return SCALAR[base] * n
+    if base in rec_size:
+        return rec_size[base] * n
+    defn = ctypes_flat.get(base)
+    if defn is None:
+        raise SystemExit(f"gen_orca_c: field type {base!r} is not a C scalar, ORCA type or record")
+    if "*" in defn:
+        return 4 * n
+    if defn.startswith("String("):
+        return (1 + int(defn[len("String("):defn.index(")")])) * n
+    if defn.startswith("struct "):
+        tag = defn.split()[1]
+        if tag in rec_size:
+            return rec_size[tag] * n
+        raise SystemExit(f"gen_orca_c: field type {base!r} is struct {tag}, whose layout is not recorded")
+    scalar = defn.replace("%s", "").strip()
+    if scalar in SCALAR:
+        return SCALAR[scalar] * n
+    if scalar in ctypes_flat:
+        return width_of(scalar, ctypes_flat, rec_size) * n
+    raise SystemExit(f"gen_orca_c: cannot size field type {base!r} ({defn})")
+
+
+def record_lines(records, ctypes_flat, rec_size):
+    out = []
+    for rec, size, fields in records:
+        body, off = [], 0
+        for field, ftype in fields:
+            w = width_of(ftype, ctypes_flat, rec_size)
+            base, arr = (ftype[:-1].split("[") + [""])[:2] if ftype.endswith("]") else (ftype, "")
+            decl = f"{base.strip()} {field}" + (f"[{arr}]" if arr else "")
+            body.append(f"    {decl + ';':<38}/* +{off:<4} {w}b */")
+            off += w
+        if size == 0:   # P-iface: a prefix (TERecord): the owner allocates it, clients read leading fields
+            out += [f"/* {rec} -- leading {off} bytes; its size is not recorded */", f"#ifndef _IIGS_REC_{rec.upper()}",
+                    f"#define _IIGS_REC_{rec.upper()}", f"struct {rec} {{"] + body + ["};", "#endif", ""]
+            continue
+        if off != size:
+            raise SystemExit(f"gen_orca_c: record {rec}: fields add up to {off} bytes, recorded size {size}")
+        out += [f"/* {rec} -- {size} bytes */", f"#ifndef _IIGS_REC_{rec.upper()}",
+                f"#define _IIGS_REC_{rec.upper()}", f"struct {rec} {{"] + body + ["};", "#endif", ""]
+    return out
+
+
+def guard(name):
+    return f"__ORCA_{name.upper()}_H"
+
+
+def build():
+    ctypes = load_ctypes()
+    calls = load_calls()
+    equates = gen_tbox_equates.load_equates()
+    records = load_records()
+    protos = load_protos()
+    ctypes_flat = {n: d for rows in ctypes.values() for n, k, d, _ in rows if k == "typedef"}
+    rec_size = {r: s for recs in records.values() for r, s, _ in recs}
+    header_of = {n: h for h, rows in ctypes.items() for n, _, _, _ in rows}
+    header_of.update({r: h for h, recs in records.items() for r, _, _ in recs})
+
+    def deps(header):
+        need = set(REQUIRES.get(header, []))
+        for _rec, _size, fields in records.get(header, []):
+            for _field, ftype in fields:
+                h = header_of.get(ftype.split("[")[0].strip())
+                if h:
+                    need.add(h)
+        return [f"#include <{h}.h>" for h in sorted(need - {header, "Types"})]
+    files = {}
+
+    # <Types.h>: both spellings of the APW C / ORCA/C guard, so a project's own copy of the
+    # interface header (Logon's TYPES.H) and this one are never both read.
+    L = [BANNER.format(name="Types", what="base types, macros and globals"), "",
+         "#if !defined(__TYPES__) && !defined(__types__)", "#define __TYPES__", "#define __types__", ""]
+    L += type_lines(ctypes.get("Types", []))
+    L += [""] + record_lines(records.get("Types", []), ctypes_flat, rec_size)
+    L += ["#endif", ""]
+    files["Types.h"] = L
+
+    R = [BANNER.format(name="OrcaRecords", what="toolbox and GS/OS record layouts"), "",
+         f"#ifndef {guard('OrcaRecords')}", f"#define {guard('OrcaRecords')}", "", "#include <Types.h>", ""]
+    # A field keeps its recorded type when <Types.h> defines it (Rect, Pointer, Word ...) at the
+    # recorded width; a 4-byte pointer or handle named by another header is void * (this file
+    # precedes the tool-set headers); anything else is typed by width.
+    types_names = {n for n, k, _, _ in ctypes.get("Types", []) if k == "typedef"}
+    types_names |= {r for r, _, _ in records.get("Types", [])}
+
+    def typer(t, w):
+        t = t.strip()
+        if t in types_names and width_of(t, ctypes_flat, rec_size) == w:
+            return t
+        if w == 4 and t.endswith(("Ptr", "Hndl", "Handle", "ProcPtr")):
+            return "void *"
+        return None
+    R += gen_records.c_records(gen_records.parse(), REC_TYPE, REC_SKIP | set(rec_size), typer, tagged=True)
+    R += ["#endif", ""]
+    files["OrcaRecords.h"] = R
+
+    known = {"Types"} | {h for h, _ in MANAGERS}
+    stray = sorted((set(ctypes) | set(records)) - known)
+    if stray:
+        raise SystemExit(f"gen_orca_c: orca_ctypes headers with no ORCA/C header: {stray}")
+    for name, units in MANAGERS:
+        what = ", ".join(units) if units else "ProDOS 16 types (its class-0 calls are not in the fact base yet)"
+        L = [BANNER.format(name=name, what=what), "", f"#ifndef {guard(name)}", f"#define {guard(name)}", "",
+             "#include <Types.h>", "#include <OrcaRecords.h>"] + deps(name) + [""]
+        L += type_lines(ctypes.get(name, []))
+        L += [""] + record_lines(records.get(name, []), ctypes_flat, rec_size)
+        for unit in units:
+            for cname, ret, plist, callnum in sorted(calls.get(unit, []), key=lambda c: c[3]):
+                args = ", ".join(KIND[k] for k in plist) or "void"
+                if cname in protos:
+                    want = sum(KIND_WORDS[k] for k in plist) * 2
+                    got = sum(4 if t == "void *" else width_of(t, ctypes_flat, rec_size)
+                              for t in protos[cname])
+                    if got != want:
+                        raise SystemExit(f"gen_orca_c: orca_cprotos {cname}: {got} bytes of "
+                                         f"parameters, sigdb has {want}")
+                    args = ", ".join(protos.pop(cname))
+                L.append(f"extern {KIND[ret]} {cname}({args});  /* ${int(callnum, 16):04X} */")
+            rows = sorted(set(equates.get(unit, [])), key=lambda r: r[0])
+            for cname, value, _note in rows:
+                L += [f"#ifndef {cname}", f"#define {cname} {value}", "#endif"]
+        L += ["", "#endif", ""]
+        files[name + ".h"] = L
+    if protos:
+        raise SystemExit(f"gen_orca_c: orca_cprotos names no sigdb call: {sorted(protos)}")
+    return files
+
+
+def main():
+    files = build()
+    print(f"headers: {len(files)}")
+    if "--dry-run" in sys.argv:
+        return 0
+    outdir = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else OUTDIR
+    os.makedirs(outdir, exist_ok=True)
+    for fname, lines in sorted(files.items()):
+        with open(os.path.join(outdir, fname), "w", encoding="utf-8", newline="\n") as f:
+            f.write("\n".join(lines))
+    print(f"wrote {len(files)} headers -> {outdir}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

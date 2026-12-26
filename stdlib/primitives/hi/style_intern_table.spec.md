@@ -1,0 +1,48 @@
+# prim.hi.style_intern_table — CANONICAL SPEC
+
+**CANONICAL PRIMITIVE:** `prim.hi.style_intern_table`
+**TAGS:** `{level: hi-behavior, form: spec-only}`  **DOMAIN:** `hi/`
+
+> Owned-redrawn distillation (GS/OS 6.0.1 TextEdit). No Apple code copied.
+> ROLE: The TextEdit character-style FLYWEIGHT. Every visually-distinct format in a styled-text control is stored ONCE in a single append-only, $FFFF-terminated pool of `TEStyle` records held in one Memory Manager handle (`TERecord.StyleList`). Text is NOT tagged with copies of its format and NOT with pointers into the pool — each style RUN references its format by a 32-bit BYTE OFFSET into the pool (`TextStyleOffset`). `AddToStyleList` is the intern operation: given a candidate `TEStyle` it linear-scans the pool for a byte-identical record, returning the existing offset on a hit or appending the record (growing the handle) and returning the fresh offset on a miss. `SetupStylePtr` is the inverse resolve (offset -> live pointer); `ChangeStyleItem` / `addStyleItem` are the run-array writers that persist the interned offset. Interning collapses N runs of the same look to one record and makes the reference survive heap compaction.
+
+## ALGORITHM
+`AddToStyleList` (candidate `TEStyle` pointer in A/X):
+1. Save the candidate pointer (`MemoryPtr`); dereference the `TERecord.StyleList` handle to the pool base (`TempPtr`); zero the running offset accumulator (`TextStyleOffset`).
+2. `scanLoop` (terminator test): read the two words that make up the current record's `fontID` long — the word at offset 0 and the word at offset 2 — and AND them together; if the result is $FFFF the record's `fontID` is the $FFFFFFFF sentinel = end-of-pool terminator, so branch to `atEnd`.
+3. `checkItem`: compare the candidate against the current pool record field-by-field, word by word, from `fontID` across the full `TEStyle.RecordSize` (font id, fore/back color, userData all included). All-equal => `allDone` (a HIT; `TextStyleOffset` already holds this record's offset).
+4. `noMatch`: add `RecordSize` to BOTH the offset accumulator (`addl TextStyleOffset`) and the pool cursor `TempPtr` (with bank carry into `TempPtr+2`); branch back to `scanLoop`.
+5. `atEnd` (a MISS): `GetHandleSize` then `SetHandleSize` grows the pool handle by one `RecordSize`; re-`DerefHandle` because the grow may have RELOCATED the block; compute the write pointer at the old end, back up 4 bytes to overwrite the two-word terminator, copy the candidate record in field-by-field, then `TerminateTempPtr` writes a fresh {$FFFF, $FFFF} terminator immediately after it. `TextStyleOffset` was accumulated during the scan and now names the newly-appended record.
+6. `allDone`: install the style's font and colors into the draw port (`InstallFontAndColor`) so the record's height/ascent metrics are current, then return carry-CLEAR with the byte offset in `TextStyleOffset`.
+7. `memoryError`: if `SetHandleSize` fails, unwind the pushed handle off the stack, set `TextStyleOffset` = 0 (fall back to the FIRST / initial style, which always exists at offset 0), and return carry-SET with the Memory Manager error in X.
+
+Consumers of the offset: `SetupStylePtr` resolves an offset back to a pointer by re-dereferencing the (possibly moved) `StyleList` handle and adding `TextStyleOffset`. `ChangeStyleItem` reads the current run item's stored offset, compares it to `TextStyleOffset`, and only mutates the run-array (`InsertSuperItem`, then writes `TextStyleOffset` into the run item) when they DIFFER. `addStyleItem` appends a run item `{run length, style offset (TempLong)}`; `combineTheStyle` concatenates a foreign style list onto the pool when pasting styled text.
+
+## DATA MODEL
+- POOL: one Memory Manager handle (`TERecord.StyleList`) holding a densely-packed array of `TEStyle` records, closed by a sentinel record whose `fontID` long is $FFFFFFFF.
+- `TEStyle` record (`TEStyle.RecordSize` = 12 bytes): `fontID` long (= `fontFamily` word + `fontAttr` byte + `fontSize` byte), `foreColor` word, `backColor` word, `userData` long. Full-record equality (all 12 bytes, `userData` included) is the intern key.
+- STYLE REFERENCE: a 32-bit byte offset from the pool base (`TextStyleOffset`). Offset 0 = the first / initial style and is the memory-error and single-style fallback.
+- RUN ARRAY: the `StyleSuper` chunked super-handle (a separate structure); each run item stores `{run length (long), style offset (long)}` — the offset, never the record.
+
+## INVARIANTS
+- DEDUP BY FULL-RECORD EQUALITY: identical formats collapse to ONE pool entry; `AddToStyleList` appends only on a whole-record miss (`checkItem` compares every field across `RecordSize`, so two styles differing only in `userData` are distinct). A hit returns the existing offset unchanged. [channel: input (candidate style) -> output (interned offset)]
+- SENTINEL-FONTID TERMINATOR: the pool end is a record whose `fontID` long is $FFFFFFFF; the scan detects it by ANDing the two `fontID` words and testing == $FFFF (a real `fontFamily` never makes BOTH words $FFFF, so no legal style aliases the terminator); `TerminateTempPtr` re-writes the {$FFFF,$FFFF} pair after every append. [channel: internal]
+- REFERENCE BY OFFSET, NOT POINTER: runs store the BYTE OFFSET, so a reference stays valid across handle relocation; growing the pool (`SetHandleSize`) may move it, which is exactly why the append path re-`DerefHandle`s and why callers resolve through `SetupStylePtr` (re-deref + add offset) at use time instead of caching pointers. [channel: internal]
+- OFFSET-0 SAFE FALLBACK: on out-of-memory the intern yields offset 0 (the initial style, always present) with carry set and the error in X, so a style reference is ALWAYS resolvable even under allocation failure. [channel: side-effect]
+- IDEMPOTENT RUN WRITE: `ChangeStyleItem` compares the run item's existing offset to the new one and SKIPS the run-array mutation (no new run split, early `brl allDone`) when they match, so re-applying the same format is a no-op on the run structure. [channel: internal]
+- INTERN CARRIES A DRAW SIDE-EFFECT: a successful intern also installs the style's font/colors into the draw port (`InstallFontAndColor`) to recompute the record's height/ascent — the call is a table op PLUS a port-state update, not a pure lookup. [channel: side-effect]
+
+## IMPROVEMENT
+none
+
+## EVIDENCE
+- `format.aii` `AddToStyleList` PROC (Export): `stax MemoryPtr`; deref `TERecord.StyleList` -> `TempPtr`; `stzl TextStyleOffset`; `scanLoop` terminator test (`ldy #2` / `lda [TempPtr],y` / `and [TempPtr]` / `cmp #$FFFF` / `beq atEnd`); `checkItem` `@loop` full-record compare from `TEStyle.fontID` to `TEStyle.RecordSize`; `noMatch` `addl TextStyleOffset` + advance `TempPtr` by `RecordSize` with bank carry + `bra scanLoop`; `atEnd` `GetHandleSize`/`SetHandleSize` grow + `DerefHandle` re-fetch + back-up-4 over the terminator + field copy + `jsr TerminateTempPtr`; `allDone` `InstallFontAndColor`; `memoryError` stack unwind + `stzl TextStyleOffset` + carry set / error in X.
+- `format.aii` `SetupStylePtr` PROC (Export): derefs `TERecord.StyleList` and `adc TextStyleOffset` (low+high) to form the absolute style pointer = the offset -> pointer resolve.
+- `memory.aii` `TerminateTempPtr` PROC (Export): Y-INDEXED — writes `#$FFFF` at `[TempPtr],y`, then `iny`/`iny` and writes `#$FFFF` again at `[TempPtr],y`. The `atEnd` append copy loop falls through with `Y` = `TEStyle.RecordSize`, so the two-word {$FFFF,$FFFF} sentinel is placed immediately AFTER the just-appended record (at `TempPtr` + `RecordSize`), not at the record base.
+- `GlobalRecords` `TEStyle` RECORD (`fontID` / `foreColor` / `backColor` / `userData`, `RecordSize`) and `TERecord.StyleList` (handle to the style list) + `NullStyle`.
+- `super.aii` `ChangeStyleItem` PROC (Export): `cmp TextStyleOffset` (low+high) on the current run item's stored offset -> `bne doIt` (else `brl allDone`); `InsertSuperItem`; writes `TextStyleOffset` into the run item (`lda TextStyleOffset` / `sta [TempPtr],y`).
+- `text.aii` `addStyleItem` (`incl StyleItemCount`): appends a run item `{NewStyleLength, TempLong}`. At `@addTheStyle` the caller first `PushZLong TextStyleOffset` to SAVE the prior-run offset, then calls `AddToStyleList` — which returns the freshly-interned offset in the `TextStyleOffset` GLOBAL (NOT in A/X) — then `PullAX`/`stax TempLong` recovers the SAVED PRIOR offset into `TempLong` and `cmpl TextStyleOffset` compares prior-vs-new: equal => `beql @loop` keeps accumulating the run; differ (a style boundary) => `addStyleItem` emits the run item carrying the PRIOR offset in `TempLong`. Only `@addTheLastOne` loads `TempLong` with the current interned offset directly (`movl TextStyleOffset,TempLong`). `combineTheStyle` concatenates a foreign style list onto the pool (`SetHandleSize` grow + `DerefHandle` + adjust by `TEStyleRecord.RecordSize+4`).
+- Recovered by the PASS-2 Toolbox DEPTH re-walk; source-line-verified against `format.aii`, `super.aii`, `text.aii`, `memory.aii`, `GlobalRecords`.
+
+## PROVENANCE
+GS/OS 6.0.1 TextEdit (GSToolbox/TextEdit: `format.aii` `AddToStyleList`/`SetupStylePtr`, `super.aii` `ChangeStyleItem`, `text.aii` `addStyleItem`/`combineTheStyle`, `memory.aii` `TerminateTempPtr`, `GlobalRecords` `TEStyle`). Apple 1988-92. occ. 1 (NEW; PASS-2 Toolbox DEPTH re-walk 2026-07-07). Folds in `prim.hi.interned_style_run_table` (the runs-reference-styles-by-offset dimension). Cross-refs: `prim.hi.null_style_typing_attributes` (the caret's pending `NullStyle`, the same `TEStyle` shape held per-record), `prim.system.super_chunked_record_array` (the `StyleSuper` run array that stores the offsets), `prim.system.growable_output_handle` (the same grow-and-re-deref handle idiom).

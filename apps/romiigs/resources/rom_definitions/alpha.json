@@ -1,0 +1,94 @@
+{
+  "rom_id": "ALPHA",
+  "rom_name": "Alpha ROM 2.0",
+  "description": "Apple IIGS Alpha ROM 2.0 (1986-03-10) - Early 128KB development ROM. Pre-production prototype with unique toolbox and firmware.",
+  "version": "alpha-2.0",
+  "release_date": "1986-03-10",
+  "size_bytes": 131072,
+  "banks": ["FE", "FF"],
+  "checksum": "86d83a5f48418ceb",
+  "bank_checksums": {
+    "FE": "56269dfed01739d4",
+    "FF": "22af41422ef9165c"
+  },
+  "components": [
+    {
+      "id": "SERIAL",
+      "name": "Serial Driver",
+      "address": "0xFF0000",
+      "size": 7168,
+      "color": "#4CAF50",
+      "description": "SCC serial port driver (Alpha version - early prototype)",
+      "entry_points": [
+        {"address": "0xFF0000", "name": "SerialEntry", "description": "Main entry point"}
+      ]
+    },
+    {
+      "id": "SMARTPORT",
+      "name": "SmartPort",
+      "address": "0xFF5600",
+      "size": 3584,
+      "color": "#2196F3",
+      "description": "SmartPort block device protocol driver (Alpha version)",
+      "entry_points": [
+        {"address": "0xFF5600", "name": "SmartPortEntry", "description": "Main entry point"}
+      ]
+    },
+    {
+      "id": "DIAG",
+      "name": "Diagnostics",
+      "address": "0xFF6400",
+      "size": 4608,
+      "color": "#F44336",
+      "description": "Power-on self-test diagnostics (Alpha version)",
+      "entry_points": [
+        {"address": "0xFF6400", "name": "DiagEntry", "description": "Diagnostics entry"}
+      ]
+    },
+    {
+      "id": "MONITOR",
+      "name": "Monitor",
+      "address": "0xFF7600",
+      "size": 18944,
+      "color": "#607D8B",
+      "description": "System monitor (Alpha version)",
+      "entry_points": [
+        {"address": "0xFF7600", "name": "MonitorEntry", "description": "Monitor entry"}
+      ]
+    },
+    {
+      "id": "APPLESOFT",
+      "name": "Applesoft BASIC",
+      "address": "0xFFD000",
+      "size": 12288,
+      "color": "#795548",
+      "description": "Applesoft BASIC interpreter",
+      "entry_points": [
+        {"address": "0xFFD000", "name": "ApplesoftCold", "description": "Cold start"},
+        {"address": "0xFFD003", "name": "ApplesoftWarm", "description": "Warm start"}
+      ]
+    }
+  ],
+  "vectors": {
+    "reset": "0xFFFFFC",
+    "irq": "0xFFFFFE",
+    "nmi": "0xFFFFA"
+  },
+  "signatures": [],
+  "notes": [
+    "Alpha ROM 2.0 - very early development ROM from March 1986",
+    "Predates ROM 00/01 by over a year",
+    "Bank $FE has unique toolbox implementation",
+    "Bank $FF has unique firmware implementation",
+    "Limited tool support - minimal toolbox in ROM",
+    "Historical significance: earliest known IIGS ROM dump"
+  ],
+  "generation_info": {
+    "method": "catalog_analysis",
+    "source": "bank_fingerprints from catalog",
+    "confidence": 0.70,
+    "verified": false,
+    "generated_date": "2026-01-31",
+    "notes": "Component offsets are estimates. Needs detailed disassembly for accurate mapping."
+  }
+}

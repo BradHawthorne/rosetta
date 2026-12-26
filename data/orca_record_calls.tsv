@@ -1,0 +1,14 @@
+# orca_record_calls.tsv -- Rosetta OWNED FACT TABLE: toolbox calls whose result is a record.
+#
+# data/sigdb.tsv records a call's result by ABI kind (W2, BOOL2, L4, PTR4, REC4: at most two
+# words).  A call listed here returns a record of more than two words; tools/gen_orca_p.py
+# declares it in its MPW Pascal unit with that record as the result type, and pciigs takes
+# the result from that many words of result space (ledger PC-tool-rec).  The ORCA/C headers
+# do not declare these calls yet (no GS/OS C source calls them).
+#
+# Columns: unit <TAB> name <TAB> toolset <TAB> func <TAB> params <TAB> result <TAB> src <TAB> note
+#   unit    the equates/toolset unit whose Pascal unit declares the call
+#   params  sigdb ABI kinds, comma-separated
+#   result  a record recorded in data/orca_records.tsv
+#   src     USE  as a GS/OS source calls it (named in the note)
+IntMath	LongDivide	0x0B	0x0D	L4,L4	LongDivRec	USE	GSCalc divResult := LongDivide(XLong,$10); A.U.G/Finder all.macros _LongDivide ldx #$0D0B, callers pull the quotient then the remainder

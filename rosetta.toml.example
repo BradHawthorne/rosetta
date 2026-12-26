@@ -1,0 +1,11 @@
+[toolchain]
+# Optional: global bin dir containing Rosetta executables
+bin_dir = "C:/Rosetta/bin"
+
+# Optional: override individual tools
+asmiigs = "C:/Rosetta/bin/asmiigs.exe"
+linkiigs = "C:/Rosetta/bin/linkiigs.exe"
+reziigs = "C:/Rosetta/bin/reziigs.exe"
+deasmiigs = "C:/Rosetta/bin/deasmiigs.exe"
+runiigs = "C:/Rosetta/bin/runiigs.exe"
+lspiigs = "C:/Rosetta/bin/lspiigs.exe"

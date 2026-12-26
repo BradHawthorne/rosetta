@@ -1,0 +1,289 @@
+Kaleidoscope / SchemeFactory widget-element vocabulary (from SchemeFactory STR# 128, the editor's own slot labels).
+
+=== STR# 128  (127 entries) ===
+    1: Windows
+    2: Document Window
+    3: Collapsed Document Window
+    4: Modal Dialog
+    5: Modal Alert
+    6: Movable Dialog
+    7: Movable Alert
+    8: Utility Window
+    9: Collapsed Utility Window
+   10: Untitled Utility Window
+   11: Collapsed Untitled Utility Window
+   12: Side Floating Utility Window
+   13: Collapsed Side Floating Utility Window
+   14: Popup Window
+   15: Menus
+   16: Menu Bar Background
+   17: Menu Bar Item
+   18: Selected Menu Bar Item
+   19: Pull Down Menu Background
+   20: Pull Down Selected Menu Item
+   21: Pull Down Menu Divider Line
+   22: Pull Down Menu Border
+   23: Pull Down Menu Border's Alpha Mask
+   24: Free Menu Background
+   25: Free Selected Menu Item
+   26: Free Menu Divider Line
+   27: Free Menu Border
+   28: Free Menu Border's Alpha Mask
+   29: Disabled Popup Menu Text Section
+   30: Enabled Popup Menu Text Section
+   31: Pressed Popup Menu Text Section
+   32: Disabled Popup Menu Arrow Section
+   33: Enabled Popup Menu Arrow Section
+   34: Pressed Popup Menu Arrow Section
+   35: Disabled Popup Menu Without Text
+   36: Enabled Popup Menu Without Text
+   37: Pressed Popup Menu Without Text
+   38: Buttons
+   39: Disabled Push Button
+   40: Enabled Push Button
+   41: Pressed Push Button
+   42: Disabled Default Push Button Ring
+   43: Enabled Default Push Button Ring
+   44: Pressed Default Push Button Ring
+   45: Small Disabled Bevel Button Off
+   46: Small Enabled Bevel Button Off
+   47: Small Pressed Bevel Button Off
+   48: Small Disabled Bevel Button On
+   49: Small Enabled Bevel Button On
+   50: Small Pressed Bevel Button On
+   51: Small Disabled Bevel Button Mixed
+   52: Small Enabled Bevel Button Mixed
+   53: Small Pressed Bevel Button Mixed
+   54: Normal Disabled Bevel Button Off
+   55: Normal Enabled Bevel Button Off
+   56: Normal Pressed Bevel Button Off
+   57: Normal Disabled Bevel Button On
+   58: Normal Enabled Bevel Button On
+   59: Normal Pressed Bevel Button On
+   60: Normal Disabled Bevel Button Mixed
+   61: Normal Enabled Bevel Button Mixed
+   62: Normal Pressed Bevel Button Mixed
+   63: Large Disabled Bevel Button Off
+   64: Large Enabled Bevel Button Off
+   65: Large Pressed Bevel Button Off
+   66: Large Disabled Bevel Button On
+   67: Large Enabled Bevel Button On
+   68: Large Pressed Bevel Button On
+   69: Large Disabled Bevel Button Mixed
+   70: Large Enabled Bevel Button Mixed
+   71: Large Pressed Bevel Button Mixed
+   72: Tabs, Headers & Placards
+   73: Large Disabled Rear Tab
+   74: Large Enabled Rear Tab
+   75: Large Pressed Rear Tab
+   76: Large Disabled Front Tab
+   77: Large Enabled Front Tab
+   78: Large Disabled Tab Pane
+   79: Large Enabled Tab Pane
+   80: Small Disabled Rear Tab
+   81: Small Enabled Rear Tab
+   82: Small Pressed Rear Tab
+   83: Small Disabled Front Tab
+   84: Small Enabled Front Tab
+   85: Small Disabled Tab Pane
+   86: Small Enabled Tab Pane
+   87: Disabled Finder Header
+   88: Enabled Finder Header
+   89: Disabled Placard
+   90: Enabled Placard
+   91: Pressed Placard
+   92: Slider Tracks & Progress Bars
+   93: Disabled Down Pointing Slider Track
+   94: Enabled Down Pointing Slider Track
+   95: Pressed Down Pointing Slider Track
+   96: Disabled Up Pointing Slider Track
+   97: Enabled Up Pointing Slider Track
+   98: Pressed Up Pointing Slider Track
+   99: Disabled Horizontal Non-Directional Slider Track
+  100: Enabled Horizontal Non-Directional Slider Track
+  101: Pressed Horizontal Non-Directional Slider Track
+  102: Disabled Right Pointing Slider Track
+  103: Enabled Right Pointing Slider Track
+  104: Pressed Right Pointing Slider Track
+  105: Disabled Left Pointing Slider Track
+  106: Enabled Left Pointing Slider Track
+  107: Pressed Left Pointing Slider Track
+  108: Disabled Vertical Non-Directional Slider Track
+  109: Enabled Vertical Non-Directional Slider Track
+  110: Pressed Vertical Non-Directional Slider Track
+  111: Enabled Progress Bar Frame
+  112: Enabled Progress Bar Fill
+  113: Enabled Progress Bar Track
+  114: Disabled Progress Bar Frame
+  115: Disabled Progress Bar Fill
+  116: Disabled Progress Bar Track
+  117: Colors & Patterns
+  118: Enabled Dialog Background
+  119: Disabled Dialog Background
+  120: Enabled Alert Background
+  121: Disabled Alert Background
+  122: Desktop Text Color & Background
+  123: Icon View Background Color
+  124: Non-Sorted List View Color
+  125: Sorted List View Color
+  126: List View Divider Line Color
+  127: Mac OS 9 Notification Window Background
+
+=== STR# 129  (7 entries) ===
+    1: Content
+    2: Close Box
+    3: Zoom Box
+    4: Collapse Box
+    5: Title Text
+    6: Left Grow Box
+    7: Right Grow Box
+
+=== STR# 130  (24 entries) ===
+    1: Ignored
+    2: Static Element
+    3: Close Box Area
+    4: Zoom Box Area
+    5: Collapse Box Area
+    6: Title Repeating Area
+    7: Title End Cap
+    8: Stretch Left End Cap (not used)
+    9: Repeat From Left
+   10: Stretch Right End Cap (not used)
+   11: Disappears in Low Space
+   12: Repeat From Right
+   13: Repeat Using Exact Length
+   14: Exact Length Slack Fill From Left
+   15: Exact Length Slack Fill From Right
+   16: No Close Box Area
+   17: No Zoom Box Area
+   18: No Collapse Box Area
+   19: Stretching Area
+   20: -
+   21: Repeat From Top
+   22: Repeat From Bottom
+   23: Exact Length Slack Fill From Top
+   24: Exact Length Slack Fill From Bottom
+
+=== STR# 135  (9 entries) ===
+    1: Corner Size:
+    2: Side Thickness:
+    3: Tile Sides
+    4: Text Pixel:
+    5: Embossing Pixel:
+    6: Background Pixel:
+    7: Pattern Anchor:
+    8: Translucency Percentage:
+    9: Opacity Percentage:
+
+=== STR# 131  (12 entries) ===
+    1: Use the picture on the clipboard?
+    2: This part's icon can't be found.
+    3: This part's inactive state can't be found.
+    4: Replace this part's icon?
+    5: Thank you for registering Scheme Factory.
+    6: The file is already open.
+    7: Revert changes to "^0"?
+    8: Save changes to "^0"?
+    9: Replace this pattern?
+   10: Replace this icon?
+   11: Overwrite newer preferences?
+   12: Almost out of memory.
+
+=== STR# 132  (9 entries) ===
+    1: You must define a content rectangle before editing the sides of the window.
+    2: Scheme Factory can not continue and will now quit.
+    3: Sorry, that registration code is incorrect.
+    4: Scheme Factory couldn't find a picture on the clipboard to use.
+    5: Scheme Factory couldn't create a color table for the picture on the clipboard.
+    6: A required resource wasn't found. Scheme Factory can not continue and will now quit.
+    7: You have used Scheme Factory for over 30 days. If you continue to use it, please pay the $10 US shareware fee. See the included Read Me for details.
+    8: Scheme Factory is shareware which you have been using for ^0 ^1. If you use it for more than 30 days, please pay the $10 US shareware fee. See the included Read Me for more details.
+    9: Scheme Factory is shareware which you have been using for ^0 days, ^1 ^2 over the 30 day trial limit. Please pay the $10 US shareware fee. See the included Read Me for more details.
+
+=== STR# 133  (49 entries) ===
+    1: Yes
+    2: No
+    3: Save
+    4: Display icon without using its mask
+    5: Display icon using its mask
+    6: Display the window's active icon
+    7: Display the window's inactive icon
+    8: Use the picture on the clipboard for this part
+    9: Use the picture on the clipboard as a pattern
+   10: Use the picture on the clipboard as an icon
+   11: Replace this pattern with the picture on the clipboard
+   12: Replace this icon with the picture on the clipboard
+   13: Section of the window to edit
+   14: Section of the control to edit
+   15: Icon resource (cicn) ID:  
+   16: Window info resource (wnd#) ID:  
+   17: Control info resource (cinf) ID:  
+   18: New scheme's name:
+   19: Untitled Scheme
+   20: Parts
+   21: ^0 of ^1 parts are created
+   22: Register...
+   23: Scheme Factory Preferences
+   24: Edit:
+   25: Type:
+   26: ID:
+   27: Pattern ^0 couldn't be found.
+   28: Icon ^0 couldn't be found.
+   29: No patterns could be found.
+   30: No icons could be found.
+   31: 's 
+   32: Clipboard:
+   33: Pattern:
+   34: Original height: ^0
+   35: Original width: ^0
+   36: Height:
+   37: Width:
+   38: Resize:
+   39: Paste as:
+   40: day
+   41: days
+   42: Continue
+   43: Quit
+   44: Delete this pattern
+   45: Delete this icon
+   46: Copy this pattern
+   47: Copy this icon
+   48: Convert this pattern to an icon
+   49: Convert this icon to a pattern
+
+=== STR# 134  (14 entries) ===
+    1: This part doesn't have an icon associated with it. Even though this part doesn't require an icon, would you like to use the picture on the clipboard for this part anyway?
+    2: This part doesn't have an icon associated with it and it can't be edited without one. Would you like to use the picture on the clipboard for this part?
+    3: This part doesn't have an icon associated with it, therefore it can't be edited at this time. Copy a suitable picture for this part onto the clipboard and try again.
+    4: This part doesn't have an icon associated with its inactive state. Would you like to use the picture on the clipboard for this part's inactive state?
+    5: This part doesn't have an icon associated with its inactive state. Copy a suitable picture for this part's inactive state onto the clipboard and try again.
+    6: Replacing this part's icon with the picture on the clipboard can not be undone. Are you sure you want to continue?
+    7: "^0" is already open in another application. Switch to that application, close the file, and try again.
+    8: Reverting "^0" will discard all changes made to it since it was last saved. This action is not undoable, are you sure you want to continue?
+    9: Changes have been made to "^0" since it was last saved. Do you want to save these changes before closing this file?
+   10: Replacing this pattern with the picture on the clipboard can not be undone. Are you sure you want to continue?
+   11: Replacing this icon with the picture on the clipboard can not be undone. Are you sure you want to continue?
+   12: The selected pattern already exists and replacing it with the picture on the clipboard can not be undone once the pattern is pasted. Are you sure you want to replace that pattern?
+   13: The preferences that Scheme Factory found for itself were made by a newer version of Scheme Factory and can't be understood by this version. Would you like to overwrite the newer preferences with preferences for this version?
+   14: Scheme Factory is running very low on memory and may stop functioning soon. You can try to continue and close a few windows to free up some memory, or Scheme Factory can quit now so that you can give it more memory (you still get to save your work).
+
+=== STR# 136  (19 entries) ===
+    1: Get Info for This Scheme
+    2: Get Info for This Part
+    3: Get Info for ^0
+    4: Show:
+    5: Minimum required Kaleidoscope version:
+    6: Stretch scroll bar thumbs from:
+    7: Has accent colors
+    8: Overlay menu highlights
+    9: Unified scroll bar tracks
+   10: Windows style scroll bars
+   11: Extended scroll bar arrows
+   12: Version number:
+   13: Release type:
+   14: Release number:
+   15: Country:
+   16: Short version text:
+   17: Long version text (visible in the Finder's Get Info windows):
+   18: Info
+   19: Scheme's Info

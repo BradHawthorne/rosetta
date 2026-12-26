@@ -1,0 +1,55 @@
+# toolsets.tsv -- Rosetta OWNED fact table: interface unit -> IIgs tool set number.
+#
+# One row per interface unit.  This is the unit<->toolset spine shared by the
+# interface generators (gen_orca_iface.py, gen_tbox.py) so the mapping lives in
+# exactly one place instead of being duplicated in each tool.
+#
+# Columns:  unit  toolset  note
+#
+# toolset 0x00 means "no $E10000 tool-frame dispatch".  Such units get an E16
+# equate file but no M16 macro file, because their calls do not use the Tool
+# Locator frame (GS/OS dispatches via $E100A8; Finder and AppleShare surfaces
+# are constant/record definitions rather than tool calls).  The generator
+# already skips M16 emission when a toolset has no calls in sigdb.tsv.
+#
+# Tool set numbers are public interface facts (Apple IIgs Toolbox Reference).
+#
+unit	toolset	note
+ToolLocator	0x01	Tool Locator / Message Center
+MemoryMgr	0x02	Memory Manager
+MiscTools	0x03	Miscellaneous Tool Set
+QuickDraw	0x04	QuickDraw II
+DeskMgr	0x05	Desk Manager
+EventMgr	0x06	Event Manager
+Scheduler	0x07	Scheduler
+SoundMgr	0x08	Sound Tool Set
+ADB	0x09	Apple Desktop Bus Tool Set
+SANE	0x0A	SANE (Standard Apple Numeric Environment)
+IntMath	0x0B	Integer Math Tool Set
+TextTool	0x0C	Text Tool Set
+WindowMgr	0x0E	Window Manager
+MenuMgr	0x0F	Menu Manager
+ControlMgr	0x10	Control Manager
+Loader	0x11	System Loader
+QDAux	0x12	QuickDraw II Auxiliary
+PrintMgr	0x13	Print Manager
+LineEdit	0x14	LineEdit Tool Set
+DialogMgr	0x15	Dialog Manager
+ScrapMgr	0x16	Scrap Manager
+StdFile	0x17	Standard File Operations
+NoteSyn	0x19	Note Synthesizer
+NoteSeq	0x1A	Note Sequencer
+FontMgr	0x1B	Font Manager
+ListMgr	0x1C	List Manager
+ACE	0x1D	Audio Compression and Expansion
+ResourceMgr	0x1E	Resource Manager
+MIDI	0x20	MIDI Tool Set
+Video	0x21	Video Overlay Tool Set
+TextEdit	0x22	TextEdit Tool Set
+MIDISynth	0x23	MIDI Synth Tool Set
+MediaControl	0x26	Media Control Tool Set
+Speech	0x34	Speech Tool Set
+GSBug	0xFF	GSBug debugger interface
+GSOS	0x00	GS/OS -- dispatches via $E100A8, not the $E10000 tool frame
+Finder	0x00	Finder interface constants; no tool-frame dispatch
+AppleShare	0x00	AppleShare / FST constants; no tool-frame dispatch

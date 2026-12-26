@@ -1,0 +1,36 @@
+# asmiigs_self_determinism.yaml
+#
+# First populated leg-1 (byte/process-identical output) scenario.
+# Asserts that asmiigs produces byte-identical OMF when invoked twice
+# on the same source.  This is the minimum viable byte-diff proof —
+# it doesn't compare against an Apple reference, but it forecloses an
+# entire class of latent toolchain bugs (timestamp drift, randomized
+# allocation order, uninitialized memory, etc.).
+#
+# Per docs/design/DEBUG_ROADMAP.md D2, future Apple-reference scenarios
+# will use this same manifest format with `divergences:` listing the
+# expected differences and their evidence.  Self-determinism has zero
+# expected divergences — the bytes must match exactly.
+
+scenario: asmiigs_self_determinism
+description: |
+  Run asmiigs twice on stdlib/runtime/rt.s.  Outputs must be
+  byte-identical.  Catches non-determinism from randomized allocation,
+  timestamp drift, or uninitialized memory leaking into OMF body.
+
+# Tool under test
+tool: asmiigs
+# Inputs covered (mirrored in CMakeLists.txt's add_test entries)
+inputs:
+  - stdlib/runtime/rt.s
+  - stdlib/runtime/crt0.s
+  - stdlib/runtime/rt_fixed.s
+  - libs/lib65816/tests/fixtures/exec_minimal.s
+  - libs/lib65816/tests/fixtures/exec_jsl_sub.s
+  - libs/lib65816/tests/fixtures/exec_linked_main.s
+  - libs/lib65816/tests/fixtures/exec_linked_helper.s
+  - libs/lib65816/tests/fixtures/exec_pciigs_wrapper.s
+  - libs/lib65816/tests/fixtures/exec_cciigs_wrapper.s
+
+# Zero expected divergences for self-determinism
+divergences: []

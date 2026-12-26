@@ -1,0 +1,1278 @@
+{
+  "bank_id": "FD",
+  "bank_name": "UI Managers (Bank $FD)",
+  "description": "Apple IIGS ROM 04 Bank $FD - Window, Menu, Control Managers and Tool Locator extensions",
+  "address": "0xFD0000",
+  "size_bytes": 65536,
+  "components": [
+    {
+      "id": "WINDOW_MANAGER",
+      "name": "Window Manager",
+      "tool_number": "0x0E",
+      "address": "0xFD0000",
+      "size": 16384,
+      "color": "#2196F3",
+      "description": "Window creation, drawing, management, and desktop handling",
+      "source_files": [
+        "WindMgr/WindMgr.asm",
+        "WindMgr/Task.asm",
+        "WindMgr/NewCalls.asm",
+        "WindMgr/WCtlDef.asm",
+        "WindMgr/WDefProc.asm"
+      ],
+      "entry_points": [
+        {
+          "address": "0xE10E00",
+          "name": "WIND_DISPATCH",
+          "description": "Window Manager dispatch vector"
+        }
+      ],
+      "functions": [
+        {
+          "number": "0x010E",
+          "name": "WindBootInit",
+          "description": "Boot initialization"
+        },
+        {
+          "number": "0x020E",
+          "name": "WindStartup",
+          "description": "Start Window Manager"
+        },
+        {
+          "number": "0x030E",
+          "name": "WindShutDown",
+          "description": "Shut down Window Manager"
+        },
+        {
+          "number": "0x040E",
+          "name": "WindVersion",
+          "description": "Get version number"
+        },
+        {
+          "number": "0x050E",
+          "name": "WindReset",
+          "description": "Reset Window Manager"
+        },
+        {
+          "number": "0x090E",
+          "name": "NewWindow",
+          "description": "Create new window"
+        },
+        {
+          "number": "0x0A0E",
+          "name": "CheckUpdate",
+          "description": "Check for update events"
+        },
+        {
+          "number": "0x0B0E",
+          "name": "CloseWindow",
+          "description": "Close window"
+        },
+        {
+          "number": "0x0C0E",
+          "name": "Desktop",
+          "description": "Get desktop GrafPort"
+        },
+        {
+          "number": "0x0D0E",
+          "name": "SetDesktop",
+          "description": "Set desktop pattern"
+        },
+        {
+          "number": "0x0E0E",
+          "name": "GetFirstWindow",
+          "description": "Get first window"
+        },
+        {
+          "number": "0x0F0E",
+          "name": "GetNextWindow",
+          "description": "Get next window"
+        },
+        {
+          "number": "0x100E",
+          "name": "GetWFrame",
+          "description": "Get window frame rect"
+        },
+        {
+          "number": "0x110E",
+          "name": "GetWMgrPort",
+          "description": "Get Window Manager GrafPort"
+        },
+        {
+          "number": "0x120E",
+          "name": "InitPalette",
+          "description": "Initialize palette"
+        },
+        {
+          "number": "0x130E",
+          "name": "GetPalette",
+          "description": "Get palette"
+        },
+        {
+          "number": "0x140E",
+          "name": "SetPalette",
+          "description": "Set palette"
+        },
+        {
+          "number": "0x150E",
+          "name": "FindWindow",
+          "description": "Find window at point"
+        },
+        {
+          "number": "0x160E",
+          "name": "FrontWindow",
+          "description": "Get front window"
+        },
+        {
+          "number": "0x170E",
+          "name": "HiliteWindow",
+          "description": "Hilite/unhilite window"
+        },
+        {
+          "number": "0x180E",
+          "name": "MoveWindow",
+          "description": "Move window"
+        },
+        {
+          "number": "0x190E",
+          "name": "OffsetWindow",
+          "description": "Offset window"
+        },
+        {
+          "number": "0x1A0E",
+          "name": "SelectWindow",
+          "description": "Select window"
+        },
+        {
+          "number": "0x1B0E",
+          "name": "SendBehind",
+          "description": "Send window behind another"
+        },
+        {
+          "number": "0x1C0E",
+          "name": "SetWTitle",
+          "description": "Set window title"
+        },
+        {
+          "number": "0x1D0E",
+          "name": "GetWTitle",
+          "description": "Get window title"
+        },
+        {
+          "number": "0x1E0E",
+          "name": "ShowWindow",
+          "description": "Show window"
+        },
+        {
+          "number": "0x1F0E",
+          "name": "HideWindow",
+          "description": "Hide window"
+        },
+        {
+          "number": "0x200E",
+          "name": "ShowHide",
+          "description": "Show or hide window"
+        },
+        {
+          "number": "0x210E",
+          "name": "SizeWindow",
+          "description": "Resize window"
+        },
+        {
+          "number": "0x220E",
+          "name": "TaskMaster",
+          "description": "Event dispatcher for windows"
+        },
+        {
+          "number": "0x230E",
+          "name": "TrackGoAway",
+          "description": "Track close box click"
+        },
+        {
+          "number": "0x240E",
+          "name": "TrackZoom",
+          "description": "Track zoom box click"
+        },
+        {
+          "number": "0x250E",
+          "name": "ValidRect",
+          "description": "Validate rectangle"
+        },
+        {
+          "number": "0x260E",
+          "name": "WindDragRect",
+          "description": "Drag rectangle"
+        },
+        {
+          "number": "0x270E",
+          "name": "WindNewRes",
+          "description": "Create window from resource"
+        },
+        {
+          "number": "0x280E",
+          "name": "ZoomWindow",
+          "description": "Zoom window"
+        },
+        {
+          "number": "0x290E",
+          "name": "AlertWindow",
+          "description": "Display alert window"
+        },
+        {
+          "number": "0x2A0E",
+          "name": "StartDrawing",
+          "description": "Begin drawing in window"
+        },
+        {
+          "number": "0x2B0E",
+          "name": "EndDrawing",
+          "description": "End drawing in window"
+        },
+        {
+          "number": "0x2C0E",
+          "name": "StartInfoDrawing",
+          "description": "Begin info bar drawing"
+        },
+        {
+          "number": "0x2D0E",
+          "name": "EndInfoDrawing",
+          "description": "End info bar drawing"
+        },
+        {
+          "number": "0x2E0E",
+          "name": "GetWindowMgrGlobals",
+          "description": "Get Window Manager globals"
+        },
+        {
+          "number": "0x2F0E",
+          "name": "DrawInfoBar",
+          "description": "Draw info bar"
+        },
+        {
+          "number": "0x300E",
+          "name": "BeginUpdate",
+          "description": "Begin update region drawing"
+        },
+        {
+          "number": "0x310E",
+          "name": "EndUpdate",
+          "description": "End update region drawing"
+        },
+        {
+          "number": "0x320E",
+          "name": "BringToFront",
+          "description": "Bring window to front"
+        },
+        {
+          "number": "0x330E",
+          "name": "DragWindow",
+          "description": "Drag window"
+        },
+        {
+          "number": "0x340E",
+          "name": "GrowWindow",
+          "description": "Grow window"
+        },
+        {
+          "number": "0x350E",
+          "name": "InvalRect",
+          "description": "Invalidate rectangle"
+        },
+        {
+          "number": "0x360E",
+          "name": "SetOriginMask",
+          "description": "Set origin mask"
+        },
+        {
+          "number": "0x370E",
+          "name": "GetOriginMask",
+          "description": "Get origin mask"
+        },
+        {
+          "number": "0x380E",
+          "name": "SetDataSize",
+          "description": "Set content data size"
+        },
+        {
+          "number": "0x390E",
+          "name": "GetDataSize",
+          "description": "Get content data size"
+        },
+        {
+          "number": "0x3A0E",
+          "name": "SetMaxGrow",
+          "description": "Set maximum grow size"
+        },
+        {
+          "number": "0x3B0E",
+          "name": "GetMaxGrow",
+          "description": "Get maximum grow size"
+        },
+        {
+          "number": "0x3C0E",
+          "name": "SetScroll",
+          "description": "Set scroll position"
+        },
+        {
+          "number": "0x3D0E",
+          "name": "GetScroll",
+          "description": "Get scroll position"
+        },
+        {
+          "number": "0x3E0E",
+          "name": "SetPage",
+          "description": "Set scroll page amount"
+        },
+        {
+          "number": "0x3F0E",
+          "name": "GetPage",
+          "description": "Get scroll page amount"
+        },
+        {
+          "number": "0x400E",
+          "name": "SetContentDraw",
+          "description": "Set content draw procedure"
+        },
+        {
+          "number": "0x410E",
+          "name": "GetContentDraw",
+          "description": "Get content draw procedure"
+        },
+        {
+          "number": "0x420E",
+          "name": "SetInfoDraw",
+          "description": "Set info bar draw procedure"
+        },
+        {
+          "number": "0x430E",
+          "name": "GetInfoDraw",
+          "description": "Get info bar draw procedure"
+        },
+        {
+          "number": "0x440E",
+          "name": "SetInfoRect",
+          "description": "Set info bar rectangle"
+        },
+        {
+          "number": "0x450E",
+          "name": "GetInfoRect",
+          "description": "Get info bar rectangle"
+        },
+        {
+          "number": "0x460E",
+          "name": "SetContentRect",
+          "description": "Set content rectangle"
+        },
+        {
+          "number": "0x470E",
+          "name": "GetContentRect",
+          "description": "Get content rectangle"
+        },
+        {
+          "number": "0x480E",
+          "name": "SetStructRect",
+          "description": "Set structure rectangle"
+        },
+        {
+          "number": "0x490E",
+          "name": "GetStructRect",
+          "description": "Get structure rectangle"
+        },
+        {
+          "number": "0x4A0E",
+          "name": "SetZoomRect",
+          "description": "Set zoom rectangles"
+        },
+        {
+          "number": "0x4B0E",
+          "name": "GetZoomRect",
+          "description": "Get zoom rectangles"
+        },
+        {
+          "number": "0x4C0E",
+          "name": "SetWRefCon",
+          "description": "Set window refcon"
+        },
+        {
+          "number": "0x4D0E",
+          "name": "GetWRefCon",
+          "description": "Get window refcon"
+        },
+        {
+          "number": "0x4E0E",
+          "name": "SetWKind",
+          "description": "Set window kind"
+        },
+        {
+          "number": "0x4F0E",
+          "name": "GetWKind",
+          "description": "Get window kind"
+        },
+        {
+          "number": "0x500E",
+          "name": "GrowRect",
+          "description": "Grow rectangle interactively"
+        },
+        {
+          "number": "0x510E",
+          "name": "GetRectInfo",
+          "description": "Get rectangle info"
+        },
+        {
+          "number": "0x520E",
+          "name": "StartFrame",
+          "description": "Begin frame drawing"
+        },
+        {
+          "number": "0x530E",
+          "name": "EndFrame",
+          "description": "End frame drawing"
+        },
+        {
+          "number": "0x540E",
+          "name": "PointToWPart",
+          "description": "Point to window part"
+        }
+      ],
+      "doc_ref": "WINDMGR/WindMgr.md"
+    },
+    {
+      "id": "MENU_MANAGER",
+      "name": "Menu Manager",
+      "tool_number": "0x0F",
+      "address": "0xFD4000",
+      "size": 12288,
+      "color": "#9C27B0",
+      "description": "Menu bar, pull-down menus, hierarchical menus, popup menus",
+      "source_files": [
+        "MenuMgr/MenuMgr.asm",
+        "MenuMgr/PopUpProc.asm",
+        "MenuMgr/WCM.asm"
+      ],
+      "entry_points": [
+        {
+          "address": "0xE10F00",
+          "name": "MENU_DISPATCH",
+          "description": "Menu Manager dispatch vector"
+        }
+      ],
+      "functions": [
+        {
+          "number": "0x010F",
+          "name": "MenuBootInit",
+          "description": "Boot initialization"
+        },
+        {
+          "number": "0x020F",
+          "name": "MenuStartup",
+          "description": "Start Menu Manager"
+        },
+        {
+          "number": "0x030F",
+          "name": "MenuShutDown",
+          "description": "Shut down Menu Manager"
+        },
+        {
+          "number": "0x040F",
+          "name": "MenuVersion",
+          "description": "Get version number"
+        },
+        {
+          "number": "0x050F",
+          "name": "MenuReset",
+          "description": "Reset Menu Manager"
+        },
+        {
+          "number": "0x090F",
+          "name": "FixMenuBar",
+          "description": "Recalculate menu bar"
+        },
+        {
+          "number": "0x0A0F",
+          "name": "CalcMenuSize",
+          "description": "Calculate menu size"
+        },
+        {
+          "number": "0x0B0F",
+          "name": "CountMItems",
+          "description": "Count menu items"
+        },
+        {
+          "number": "0x0C0F",
+          "name": "DeleteMenu",
+          "description": "Delete menu"
+        },
+        {
+          "number": "0x0D0F",
+          "name": "DeleteMItem",
+          "description": "Delete menu item"
+        },
+        {
+          "number": "0x0E0F",
+          "name": "DisableMItem",
+          "description": "Disable menu item"
+        },
+        {
+          "number": "0x0F0F",
+          "name": "DisposeMenu",
+          "description": "Dispose menu"
+        },
+        {
+          "number": "0x100F",
+          "name": "DrawMenuBar",
+          "description": "Draw menu bar"
+        },
+        {
+          "number": "0x110F",
+          "name": "EnableMItem",
+          "description": "Enable menu item"
+        },
+        {
+          "number": "0x120F",
+          "name": "FlashMenuBar",
+          "description": "Flash menu bar"
+        },
+        {
+          "number": "0x130F",
+          "name": "GetBarColors",
+          "description": "Get menu bar colors"
+        },
+        {
+          "number": "0x140F",
+          "name": "GetMenuBar",
+          "description": "Get menu bar handle"
+        },
+        {
+          "number": "0x150F",
+          "name": "GetMenuFlag",
+          "description": "Get menu flags"
+        },
+        {
+          "number": "0x160F",
+          "name": "GetMenuMgrPort",
+          "description": "Get Menu Manager GrafPort"
+        },
+        {
+          "number": "0x170F",
+          "name": "GetMenuTitle",
+          "description": "Get menu title"
+        },
+        {
+          "number": "0x180F",
+          "name": "GetMHandle",
+          "description": "Get menu handle by ID"
+        },
+        {
+          "number": "0x190F",
+          "name": "GetMItem",
+          "description": "Get menu item text"
+        },
+        {
+          "number": "0x1A0F",
+          "name": "GetMItemFlag",
+          "description": "Get menu item flags"
+        },
+        {
+          "number": "0x1B0F",
+          "name": "GetMItemMark",
+          "description": "Get menu item mark"
+        },
+        {
+          "number": "0x1C0F",
+          "name": "GetMItemStyle",
+          "description": "Get menu item style"
+        },
+        {
+          "number": "0x1D0F",
+          "name": "GetSysBar",
+          "description": "Get system menu bar"
+        },
+        {
+          "number": "0x1E0F",
+          "name": "HiliteMenu",
+          "description": "Hilite menu title"
+        },
+        {
+          "number": "0x1F0F",
+          "name": "InitPalette",
+          "description": "Initialize menu palette"
+        },
+        {
+          "number": "0x200F",
+          "name": "InsertMenu",
+          "description": "Insert menu"
+        },
+        {
+          "number": "0x210F",
+          "name": "InsertMItem",
+          "description": "Insert menu item"
+        },
+        {
+          "number": "0x220F",
+          "name": "MenuGlobal",
+          "description": "Get Menu Manager globals"
+        },
+        {
+          "number": "0x230F",
+          "name": "MenuKey",
+          "description": "Handle menu key equivalent"
+        },
+        {
+          "number": "0x240F",
+          "name": "MenuLocate",
+          "description": "Locate menu item"
+        },
+        {
+          "number": "0x250F",
+          "name": "MenuNewRes",
+          "description": "Create menu from resource"
+        },
+        {
+          "number": "0x260F",
+          "name": "MenuSelect",
+          "description": "Handle menu selection"
+        },
+        {
+          "number": "0x270F",
+          "name": "NewMenu",
+          "description": "Create new menu"
+        },
+        {
+          "number": "0x280F",
+          "name": "NewMenuBar",
+          "description": "Create new menu bar"
+        },
+        {
+          "number": "0x290F",
+          "name": "SetBarColors",
+          "description": "Set menu bar colors"
+        },
+        {
+          "number": "0x2A0F",
+          "name": "SetMenuBar",
+          "description": "Set menu bar"
+        },
+        {
+          "number": "0x2B0F",
+          "name": "SetMenuFlag",
+          "description": "Set menu flags"
+        },
+        {
+          "number": "0x2C0F",
+          "name": "SetMenuTitle",
+          "description": "Set menu title"
+        },
+        {
+          "number": "0x2D0F",
+          "name": "SetMItem",
+          "description": "Set menu item text"
+        },
+        {
+          "number": "0x2E0F",
+          "name": "SetMItemFlag",
+          "description": "Set menu item flags"
+        },
+        {
+          "number": "0x2F0F",
+          "name": "SetMItemMark",
+          "description": "Set menu item mark"
+        },
+        {
+          "number": "0x300F",
+          "name": "SetMItemName",
+          "description": "Set menu item name"
+        },
+        {
+          "number": "0x310F",
+          "name": "SetMItemStyle",
+          "description": "Set menu item style"
+        },
+        {
+          "number": "0x320F",
+          "name": "SetSysBar",
+          "description": "Set system menu bar"
+        },
+        {
+          "number": "0x330F",
+          "name": "CheckMItem",
+          "description": "Check menu item"
+        },
+        {
+          "number": "0x340F",
+          "name": "GetMItemBlink",
+          "description": "Get menu item blink count"
+        },
+        {
+          "number": "0x350F",
+          "name": "PopUpMenuSelect",
+          "description": "Display popup menu"
+        },
+        {
+          "number": "0x360F",
+          "name": "DrawPopUp",
+          "description": "Draw popup menu"
+        },
+        {
+          "number": "0x370F",
+          "name": "NewMenuBar2",
+          "description": "Create menu bar (alternate)"
+        },
+        {
+          "number": "0x380F",
+          "name": "InsertMItem2",
+          "description": "Insert menu item (alternate)"
+        },
+        {
+          "number": "0x390F",
+          "name": "SetMItemIcon",
+          "description": "Set menu item icon"
+        },
+        {
+          "number": "0x3A0F",
+          "name": "GetMItemIcon",
+          "description": "Get menu item icon"
+        },
+        {
+          "number": "0x3B0F",
+          "name": "SetMItemBlink",
+          "description": "Set menu item blink count"
+        }
+      ],
+      "doc_ref": "MENUMGR/MenuMgr.md"
+    },
+    {
+      "id": "CONTROL_MANAGER",
+      "name": "Control Manager",
+      "tool_number": "0x10",
+      "address": "0xFD7000",
+      "size": 16384,
+      "color": "#4CAF50",
+      "description": "Buttons, checkboxes, radio buttons, scroll bars, and custom controls",
+      "source_files": [
+        "ControlMgr/ControlMgr.asm",
+        "ControlMgr/DefProcs.asm",
+        "ControlMgr/NewControl2.asm",
+        "ControlMgr/SuperControl.asm",
+        "ControlMgr/StatTextProc.asm",
+        "ControlMgr/PicProc.asm"
+      ],
+      "entry_points": [
+        {
+          "address": "0xE11000",
+          "name": "CTRL_DISPATCH",
+          "description": "Control Manager dispatch vector"
+        }
+      ],
+      "functions": [
+        {
+          "number": "0x0110",
+          "name": "CtlBootInit",
+          "description": "Boot initialization"
+        },
+        {
+          "number": "0x0210",
+          "name": "CtlStartup",
+          "description": "Start Control Manager"
+        },
+        {
+          "number": "0x0310",
+          "name": "CtlShutDown",
+          "description": "Shut down Control Manager"
+        },
+        {
+          "number": "0x0410",
+          "name": "CtlVersion",
+          "description": "Get version number"
+        },
+        {
+          "number": "0x0510",
+          "name": "CtlReset",
+          "description": "Reset Control Manager"
+        },
+        {
+          "number": "0x0910",
+          "name": "DisposeControl",
+          "description": "Dispose control"
+        },
+        {
+          "number": "0x0A10",
+          "name": "DragControl",
+          "description": "Drag control"
+        },
+        {
+          "number": "0x0B10",
+          "name": "DrawControls",
+          "description": "Draw all controls"
+        },
+        {
+          "number": "0x0C10",
+          "name": "DrawOneCtl",
+          "description": "Draw one control"
+        },
+        {
+          "number": "0x0D10",
+          "name": "EraseControl",
+          "description": "Erase control"
+        },
+        {
+          "number": "0x0E10",
+          "name": "FindControl",
+          "description": "Find control at point"
+        },
+        {
+          "number": "0x0F10",
+          "name": "GetCtlAction",
+          "description": "Get control action procedure"
+        },
+        {
+          "number": "0x1010",
+          "name": "GetCtlDPage",
+          "description": "Get control direct page"
+        },
+        {
+          "number": "0x1110",
+          "name": "GetCtlParams",
+          "description": "Get control parameters"
+        },
+        {
+          "number": "0x1210",
+          "name": "GetCtlRefCon",
+          "description": "Get control refcon"
+        },
+        {
+          "number": "0x1310",
+          "name": "GetCtlTitle",
+          "description": "Get control title"
+        },
+        {
+          "number": "0x1410",
+          "name": "GetCtlValue",
+          "description": "Get control value"
+        },
+        {
+          "number": "0x1510",
+          "name": "GrowSize",
+          "description": "Get grow size"
+        },
+        {
+          "number": "0x1610",
+          "name": "HideControl",
+          "description": "Hide control"
+        },
+        {
+          "number": "0x1710",
+          "name": "HiliteControl",
+          "description": "Hilite control"
+        },
+        {
+          "number": "0x1810",
+          "name": "KillControls",
+          "description": "Kill all controls"
+        },
+        {
+          "number": "0x1910",
+          "name": "MoveControl",
+          "description": "Move control"
+        },
+        {
+          "number": "0x1A10",
+          "name": "NewControl",
+          "description": "Create new control"
+        },
+        {
+          "number": "0x1B10",
+          "name": "SetCtlAction",
+          "description": "Set control action procedure"
+        },
+        {
+          "number": "0x1C10",
+          "name": "SetCtlIcons",
+          "description": "Set control icons"
+        },
+        {
+          "number": "0x1D10",
+          "name": "SetCtlParams",
+          "description": "Set control parameters"
+        },
+        {
+          "number": "0x1E10",
+          "name": "SetCtlRefCon",
+          "description": "Set control refcon"
+        },
+        {
+          "number": "0x1F10",
+          "name": "SetCtlTitle",
+          "description": "Set control title"
+        },
+        {
+          "number": "0x2010",
+          "name": "SetCtlValue",
+          "description": "Set control value"
+        },
+        {
+          "number": "0x2110",
+          "name": "ShowControl",
+          "description": "Show control"
+        },
+        {
+          "number": "0x2210",
+          "name": "TestControl",
+          "description": "Test control hit"
+        },
+        {
+          "number": "0x2310",
+          "name": "TrackControl",
+          "description": "Track control interaction"
+        },
+        {
+          "number": "0x2410",
+          "name": "GetCtlID",
+          "description": "Get control ID"
+        },
+        {
+          "number": "0x2510",
+          "name": "SetCtlID",
+          "description": "Set control ID"
+        },
+        {
+          "number": "0x2610",
+          "name": "CallCtlDefProc",
+          "description": "Call control defProc"
+        },
+        {
+          "number": "0x2710",
+          "name": "NotifyCtls",
+          "description": "Notify controls of event"
+        },
+        {
+          "number": "0x2810",
+          "name": "SendEventToCtl",
+          "description": "Send event to control"
+        },
+        {
+          "number": "0x2910",
+          "name": "GetCtlMoreFlags",
+          "description": "Get extended control flags"
+        },
+        {
+          "number": "0x2A10",
+          "name": "SetCtlMoreFlags",
+          "description": "Set extended control flags"
+        },
+        {
+          "number": "0x2B10",
+          "name": "GetCtlHandleFromID",
+          "description": "Get control handle from ID"
+        },
+        {
+          "number": "0x2C10",
+          "name": "NewControl2",
+          "description": "Create control (extended)"
+        },
+        {
+          "number": "0x2D10",
+          "name": "CMLoadResource",
+          "description": "Load control resource"
+        },
+        {
+          "number": "0x2E10",
+          "name": "CMReleaseResource",
+          "description": "Release control resource"
+        },
+        {
+          "number": "0x2F10",
+          "name": "SetCtlParamPtr",
+          "description": "Set control parameter pointer"
+        },
+        {
+          "number": "0x3010",
+          "name": "GetCtlParamPtr",
+          "description": "Get control parameter pointer"
+        },
+        {
+          "number": "0x3110",
+          "name": "InvalCtls",
+          "description": "Invalidate controls"
+        },
+        {
+          "number": "0x3210",
+          "name": "FindTargetCtl",
+          "description": "Find target control"
+        },
+        {
+          "number": "0x3310",
+          "name": "HandleCtlMenuSelection",
+          "description": "Handle control menu selection"
+        },
+        {
+          "number": "0x3410",
+          "name": "MakeNextCtlTarget",
+          "description": "Make next control target"
+        },
+        {
+          "number": "0x3510",
+          "name": "MakeThisCtlTarget",
+          "description": "Make this control target"
+        },
+        {
+          "number": "0x3610",
+          "name": "TabKey",
+          "description": "Handle tab key"
+        },
+        {
+          "number": "0x3710",
+          "name": "SetCtlValueByID",
+          "description": "Set value by control ID"
+        },
+        {
+          "number": "0x3810",
+          "name": "GetCtlValueByID",
+          "description": "Get value by control ID"
+        }
+      ],
+      "doc_ref": "CONTROLMGR/ControlMgr.md"
+    },
+    {
+      "id": "TL_EXTENSIONS",
+      "name": "Tool Locator Extensions",
+      "address": "0xFDB000",
+      "size": 4096,
+      "color": "#E91E63",
+      "description": "Message Center, StartStop manager, and TextState routines - extension code for Tool $01",
+      "source_files": [
+        "tl/MsgByName.asm",
+        "tl/MessageCenter.asm",
+        "tl/StartStop.asm",
+        "tl/textstate.asm",
+        "tl/mount.asm"
+      ],
+      "doc_ref": "TL/TL.md"
+    },
+    {
+      "id": "ROM_DATA_MGR",
+      "name": "ROM Data Manager",
+      "address": "0xFDC000",
+      "size": 2048,
+      "color": "#607D8B",
+      "description": "ROM-resident data access routines",
+      "source_files": [
+        "misc.tools/RomDataMgr.asm"
+      ],
+      "doc_ref": "TODO: no doc for ROM Data Manager under docs/rom or docs/api/toolbox/source"
+    },
+    {
+      "id": "NOTE_SYNTH",
+      "name": "Note Synthesizer",
+      "tool_number": "0x19",
+      "address": "0xFDC800",
+      "size": 4096,
+      "color": "#FF5722",
+      "description": "Sound synthesis for music playback",
+      "source_files": [
+        "notesynth/alloc.aii",
+        "notesynth/freq.aii",
+        "notesynth/note.exec.aii",
+        "notesynth/noteoff.aii",
+        "notesynth/noteon.aii",
+        "notesynth/tables.aii",
+        "notesynth/update.aii"
+      ],
+      "entry_points": [
+        {
+          "address": "0xE11900",
+          "name": "NS_DISPATCH",
+          "description": "Note Synthesizer dispatch vector"
+        }
+      ],
+      "functions": [
+        {
+          "number": "0x0119",
+          "name": "NSBootInit",
+          "description": "Boot initialization"
+        },
+        {
+          "number": "0x0219",
+          "name": "NSStartup",
+          "description": "Start Note Synthesizer"
+        },
+        {
+          "number": "0x0319",
+          "name": "NSShutDown",
+          "description": "Shut down Note Synthesizer"
+        },
+        {
+          "number": "0x0419",
+          "name": "NSVersion",
+          "description": "Get version number"
+        },
+        {
+          "number": "0x0919",
+          "name": "AllocGen",
+          "description": "Allocate generator"
+        },
+        {
+          "number": "0x0A19",
+          "name": "DeallocGen",
+          "description": "Deallocate generator"
+        },
+        {
+          "number": "0x0B19",
+          "name": "NoteOn",
+          "description": "Start note playing"
+        },
+        {
+          "number": "0x0C19",
+          "name": "NoteOff",
+          "description": "Stop note playing"
+        },
+        {
+          "number": "0x0D19",
+          "name": "AllNotesOff",
+          "description": "Stop all notes"
+        },
+        {
+          "number": "0x0E19",
+          "name": "NSSetUpdateRate",
+          "description": "Set update rate"
+        },
+        {
+          "number": "0x0F19",
+          "name": "NSSetUserUpdateRtn",
+          "description": "Set user update routine"
+        }
+      ],
+      "doc_ref": "NOTESYNTH/NoteSynth.md"
+    },
+    {
+      "id": "NOTE_SEQ",
+      "name": "Note Sequencer",
+      "tool_number": "0x1A",
+      "address": "0xFDD800",
+      "size": 2048,
+      "color": "#795548",
+      "description": "Sequence-based music playback",
+      "source_files": [
+        "noteseq/tool.aii"
+      ],
+      "entry_points": [
+        {
+          "address": "0xE11A00",
+          "name": "SEQ_DISPATCH",
+          "description": "Note Sequencer dispatch vector"
+        }
+      ],
+      "functions": [
+        {
+          "number": "0x011A",
+          "name": "SeqBootInit",
+          "description": "Boot initialization"
+        },
+        {
+          "number": "0x021A",
+          "name": "SeqStartup",
+          "description": "Start Note Sequencer"
+        },
+        {
+          "number": "0x031A",
+          "name": "SeqShutDown",
+          "description": "Shut down Note Sequencer"
+        },
+        {
+          "number": "0x041A",
+          "name": "SeqVersion",
+          "description": "Get version number"
+        },
+        {
+          "number": "0x091A",
+          "name": "SeqAllNotesOff",
+          "description": "All notes off"
+        },
+        {
+          "number": "0x0A1A",
+          "name": "ClearInst",
+          "description": "Clear instrument"
+        },
+        {
+          "number": "0x0B1A",
+          "name": "GetTimer",
+          "description": "Get timer value"
+        },
+        {
+          "number": "0x0C1A",
+          "name": "InstOff",
+          "description": "Turn instrument off"
+        },
+        {
+          "number": "0x0D1A",
+          "name": "InstOn",
+          "description": "Turn instrument on"
+        },
+        {
+          "number": "0x0E1A",
+          "name": "LocateEnd",
+          "description": "Locate sequence end"
+        },
+        {
+          "number": "0x0F1A",
+          "name": "Locate",
+          "description": "Locate in sequence"
+        },
+        {
+          "number": "0x101A",
+          "name": "SetInst",
+          "description": "Set instrument"
+        },
+        {
+          "number": "0x111A",
+          "name": "SetTempo",
+          "description": "Set tempo"
+        },
+        {
+          "number": "0x121A",
+          "name": "StartSeq",
+          "description": "Start sequence playback"
+        },
+        {
+          "number": "0x131A",
+          "name": "StepSeq",
+          "description": "Step through sequence"
+        },
+        {
+          "number": "0x141A",
+          "name": "StopSeq",
+          "description": "Stop sequence playback"
+        }
+      ],
+      "doc_ref": "NOTESEQ/NoteSeq.md"
+    },
+    {
+      "id": "APPLETALK",
+      "name": "AppleTalk",
+      "address": "0xFDE000",
+      "size": 8192,
+      "color": "#00BCD4",
+      "description": "AppleTalk networking protocol stack (LAP, DDP, ATP, NBP)",
+      "source_files": [
+        "appletalk/aptalk.aii",
+        "appletalk/atp_includes.aii",
+        "appletalk/lap_includes.aii"
+      ],
+      "entry_points": [
+        {
+          "address": "0xE18800",
+          "name": "AT_DISPATCH",
+          "description": "AppleTalk dispatch vector"
+        }
+      ],
+      "doc_ref": "api/toolbox/APPLETALK.md"
+    }
+  ],
+  "vectors": {
+    "window_dispatch": "0xE10E00",
+    "menu_dispatch": "0xE10F00",
+    "control_dispatch": "0xE11000",
+    "notesynth_dispatch": "0xE11900",
+    "noteseq_dispatch": "0xE11A00"
+  },
+  "checksum": "528356bdc123a63b"
+}

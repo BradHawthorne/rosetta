@@ -1,0 +1,28 @@
+Re-bless of the asmiigs masters corpus baseline for the file-scope ENTRY / PROC-name rule (gsos61 Phase 20, unit 17), 2026-10-26.
+Base: rosetta_v3 f3b7d1f.  Change: a file-scope `ENTRY name` (no in-PROC ENTRY of that name) makes the first label of `name`
+a PROVISIONAL definition.  A PROC/START of the same name that follows takes the name over (the earlier private label in
+another PROC was never the entry); with no such PROC the label stays the definition exactly as before.  Callers (`jsr name`)
+therefore reach the PROC named `name`, and the PROC no longer collides with a label it never defined.
+Measured on all 853 asm rows (evidence/harness/corpus_sweep.py, pre = f3b7d1f build, post = this change): 852 outputs
+byte-identical (status and counts too), 1 changed:
+ GS.OS/FSTs/HighSierra/HS.FST.src  UNVERIFIED -> CLEAN, 24495 -> 24489 bytes, MULTIDEF 1 -> 0
+ masters hash 1a216b1b42e5606b -> 3118718a1cf64a42.
+Unchanged by design: GS.OS/FSTs/ProDOS/ProDOS.FST (ENTRY get_time with `get_time PROC` at line 2079 and a LATER plain
+`get_time` label at 21033: the label is not earlier than the PROC, nothing is taken over; same SHA as before, so the
+load-image identity with shipped 6.0.1 is untouched), GSToolbox/MenuMgr/menumgr.asm (`ENTRY NewMenu`, `NewMenu PROC` at 2258,
+private `newmenu` label at 4385, after the PROC), Installer Main.asm.
+Every changed byte range (dumpiigs record diff of the pre/post OMF, HS.FST.src; source GS.OS/FSTs/HighSierra/HS.FST.src:
+`entry do_update` line 319; the private label `do_update ldx drvr_blk_num` line 8171, inside the routine that holds the
+`bne do_update` of line 8159; `do_update proc` line 10889 with the header comment "Name: do_update"):
+ 1-4. four cINTERSEG records in four different segments (callers at source lines 10474, 10608, 10632, 10724, all
+      `jsr do_update ;Update fcr` / `;Set new open_block and start_rec`): seg=80 (the do_update segment) segoff $0168 -> $0000.
+      The old build pointed every caller at offset $168, which is the private label in the OTHER routine's coordinates and
+      (360) lies far past the end of the 26-byte do_update segment.  New: the PROC's entry, offset 0.
+ 5.   segment do_update: the record `GEQU do_update value=$168` (21 bytes) is replaced by `GLOBAL do_update val=$000000`
+      (15 bytes) placed before the CONST record, so bytecnt 129 -> 123 (-6), the CONST record moves from offset 64 to 79 and END
+      from 128 to 122.  The old build exported a bogus absolute equate for the name instead of the PROC's address, and that
+      produced the MULTIDEF.
+No other byte moved.  The branch in the routine that owns the private label (`bne do_update`, line 8159) still resolves to
+the private label: the test asmiigs_entry_proc_name checks the code image with the ENTRY line equals the one without it.
+Not covered: no original-tool object of HS.FST exists here to compare with, so the evidence is the source's own statements
+(the PROC's header comment names it as the routine the four `jsr`s call) and internal consistency of the offsets.

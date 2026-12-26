@@ -1,0 +1,423 @@
+{
+  "generated_date": "2026-01-31",
+  "description": "IIGS ROM Bank Catalog - maps checksums to bank definitions",
+  "usage": "Look up a bank by its MD5 checksum (first 16 hex chars) to identify ROM version and get documentation",
+  "dump_issues": {
+    "description": "Known issues with ROM dump files - some have banks in wrong order or are incomplete",
+    "flipped_banks": [
+      {
+        "file": "Apple IIGS ROM 3 Banks FF-FE - 341-0748.bin",
+        "issue": "Banks are FLIPPED: $FF at offset 0, $FE at offset 64K",
+        "correct_version": "Apple IIGS ROM 3 Banks FF-FE - 341-0748 (new).bin"
+      },
+      {
+        "file": "Apple IIGS ROM 3 Banks FF-FE - 341-0749.bin",
+        "issue": "Banks are FLIPPED AND second bank is all zeros (incomplete dump)",
+        "correct_version": "Apple IIGS ROM 3 Banks FF-FE - 341-0749 (new).bin"
+      }
+    ],
+    "correct_dumps": [
+      "Apple IIGS ROM 3 Banks FC-FD - 341-0728.bin",
+      "Apple IIGS ROM 3 Banks FC-FD - 341-0728 (new).bin",
+      "Apple IIGS ROM 3 Banks FC-FD - 341-0737.bin",
+      "Apple IIGS ROM 3 Banks FF-FE - 341-0748 (new).bin",
+      "Apple IIGS ROM 3 Banks FF-FE - 341-0749 (new).bin"
+    ],
+    "notes": [
+      "Files labeled '(new)' are re-dumped versions with correct bank order",
+      "When loading 128KB chip dumps, verify bank order using reset vector location",
+      "Reset vector at offset 0xFFFC indicates Bank $FF is at that position",
+      "ROM Explorer auto-detects flipped banks and can correct them"
+    ]
+  },
+  "banks": {
+    "56269dfed01739d4": {
+      "checksum": "56269dfed01739d4",
+      "full_md5": "56269dfed01739d4ba2e51f3582af70a",
+      "bank_id": "FE",
+      "rom_version": "ALPHA",
+      "rom_file": "Apple IIGS Alpha ROM 2.0 19860310.bin",
+      "description": "Bank $FE from ALPHA",
+      "identical_to": [],
+      "size": 65536,
+      "components_identical_to_rom04": [],
+      "components_different_from_rom04": [],
+      "similarity_to_rom04": 0.0
+    },
+    "22af41422ef9165c": {
+      "checksum": "22af41422ef9165c",
+      "full_md5": "22af41422ef9165c244e3dfd1d44f9a5",
+      "bank_id": "FF",
+      "rom_version": "ALPHA",
+      "rom_file": "Apple IIGS Alpha ROM 2.0 19860310.bin",
+      "description": "Bank $FF from ALPHA",
+      "identical_to": [],
+      "size": 65536,
+      "components_identical_to_rom04": [],
+      "components_different_from_rom04": [
+        "Serial:4.3%",
+        "AppleTalk:33.3%",
+        "AD35:3.0%",
+        "SmartPort:2.2%",
+        "Diagnostics:1.8%",
+        "Monitor:1.7%",
+        "SlotROMs:29.5%",
+        "VideoFW:30.8%",
+        "Applesoft:92.9%"
+      ],
+      "similarity_to_rom04": 0.21295166015625
+    },
+    "43ebac058a1cdb68": {
+      "checksum": "43ebac058a1cdb68",
+      "full_md5": "43ebac058a1cdb68b67ca63fcc6105cf",
+      "bank_id": "FE",
+      "rom_version": "BT/ROM01",
+      "rom_file": "2 files",
+      "description": "Bank $FE from BT/ROM01",
+      "identical_to": [
+        "ROM01:FE"
+      ],
+      "size": 65536,
+      "components_identical_to_rom04": [],
+      "components_different_from_rom04": [],
+      "similarity_to_rom04": 0.0
+    },
+    "fe428384ffdd3812": {
+      "checksum": "fe428384ffdd3812",
+      "full_md5": "fe428384ffdd3812407a07e43c4a28f2",
+      "bank_id": "FF",
+      "rom_version": "BT",
+      "rom_file": "Apple IIGS BT ROM 19860626.bin",
+      "description": "Bank $FF from BT",
+      "identical_to": [],
+      "size": 65536,
+      "components_identical_to_rom04": [],
+      "components_different_from_rom04": [
+        "Serial:0.8%",
+        "AppleTalk:0.0%",
+        "AD35:2.2%",
+        "SmartPort:1.8%",
+        "Diagnostics:1.5%",
+        "Monitor:1.4%",
+        "SlotROMs:52.4%"
+      ],
+      "similarity_to_rom04": 0.237945556640625
+    },
+    "6c475f3b12f95bae": {
+      "checksum": "6c475f3b12f95bae",
+      "full_md5": "6c475f3b12f95bae2c1c9ac42ed8ef7b",
+      "bank_id": "FF",
+      "rom_version": "ROM01",
+      "rom_file": "Apple IIGS ROM 00 - 342-0077-A.bin",
+      "description": "Bank $FF from ROM01",
+      "identical_to": [],
+      "size": 65536,
+      "components_identical_to_rom04": [],
+      "components_different_from_rom04": [
+        "Serial:0.8%",
+        "AppleTalk:0.0%",
+        "AD35:2.2%",
+        "SmartPort:1.8%",
+        "Diagnostics:1.5%",
+        "Monitor:1.4%",
+        "SlotROMs:52.4%"
+      ],
+      "similarity_to_rom04": 0.237945556640625
+    },
+    "d7e1242fc086e6ed": {
+      "checksum": "d7e1242fc086e6ed",
+      "full_md5": "d7e1242fc086e6ed1ca2cea05332fe06",
+      "bank_id": "FF",
+      "rom_version": "PVT92/ROM01",
+      "rom_file": "4 files",
+      "description": "Bank $FF from PVT92/ROM01",
+      "identical_to": [
+        "PVT92:FF",
+        "ROM01:FF",
+        "ROM01:FF"
+      ],
+      "size": 65536,
+      "components_identical_to_rom04": [],
+      "components_different_from_rom04": [
+        "Serial:0.8%",
+        "AppleTalk:0.0%",
+        "AD35:1.7%",
+        "SmartPort:1.3%",
+        "Diagnostics:1.9%",
+        "Monitor:1.8%",
+        "SlotROMs:49.0%"
+      ],
+      "similarity_to_rom04": 0.239654541015625
+    },
+    "8df632b31362c926": {
+      "checksum": "8df632b31362c926",
+      "full_md5": "8df632b31362c92635df562686201670",
+      "bank_id": "FE",
+      "rom_version": "PVT92/ROM01",
+      "rom_file": "4 files",
+      "description": "Bank $FE from PVT92/ROM01",
+      "identical_to": [
+        "PVT92:FE",
+        "ROM01:FE",
+        "ROM01:FE"
+      ],
+      "size": 65536,
+      "components_identical_to_rom04": [],
+      "components_different_from_rom04": [],
+      "similarity_to_rom04": 0.0
+    },
+    "dbe41a805acef4f4": {
+      "checksum": "dbe41a805acef4f4",
+      "full_md5": "dbe41a805acef4f4fa4d165cec4ede43",
+      "bank_id": "FC",
+      "rom_version": "ROM03/ROM03_CHIP/ROM03_TENSPEED/ROM04",
+      "rom_file": "7 files",
+      "description": "Bank $FC from ROM03/ROM03_CHIP/ROM03_TENSPEED/ROM04",
+      "identical_to": [
+        "ROM03_CHIP:FC",
+        "ROM03_CHIP:FC",
+        "ROM03_TENSPEED:FC",
+        "ROM04:FC",
+        "ROM03:FC",
+        "ROM03:FC"
+      ],
+      "size": 65536,
+      "components_identical_to_rom04": [],
+      "components_different_from_rom04": [],
+      "similarity_to_rom04": 0.0
+    },
+    "528356bdc123a63b": {
+      "checksum": "528356bdc123a63b",
+      "full_md5": "528356bdc123a63bce81f4ca9cc6da87",
+      "bank_id": "FD",
+      "rom_version": "ROM03/ROM03_CHIP/ROM03_TENSPEED/ROM04",
+      "rom_file": "7 files",
+      "description": "Bank $FD from ROM03/ROM03_CHIP/ROM03_TENSPEED/ROM04",
+      "identical_to": [
+        "ROM03_CHIP:FD",
+        "ROM03_CHIP:FD",
+        "ROM03_TENSPEED:FD",
+        "ROM04:FD",
+        "ROM03:FD",
+        "ROM03:FD"
+      ],
+      "size": 65536,
+      "components_identical_to_rom04": [],
+      "components_different_from_rom04": [],
+      "similarity_to_rom04": 0.0
+    },
+    "bf5adc093be8562f": {
+      "checksum": "bf5adc093be8562f",
+      "full_md5": "bf5adc093be8562f74b20c517a3d6238",
+      "bank_id": "FE",
+      "rom_version": "ROM03/ROM03_CHIP/ROM04",
+      "rom_file": "6 files",
+      "description": "Bank $FE from ROM03/ROM03_CHIP/ROM04",
+      "identical_to": [
+        "ROM03_CHIP:FF",
+        "ROM03_CHIP:FE",
+        "ROM04:FE",
+        "ROM03:FE",
+        "ROM03:FE"
+      ],
+      "size": 65536,
+      "components_identical_to_rom04": [],
+      "components_different_from_rom04": [],
+      "similarity_to_rom04": 0.0
+    },
+    "e39b6fb81cc9efab": {
+      "checksum": "e39b6fb81cc9efab",
+      "full_md5": "e39b6fb81cc9efabad98964302c6555d",
+      "bank_id": "FF",
+      "rom_version": "ROM03/ROM03_CHIP",
+      "rom_file": "6 files",
+      "description": "Bank $FF from ROM03/ROM03_CHIP",
+      "identical_to": [
+        "ROM03_CHIP:FE",
+        "ROM03_CHIP:FF",
+        "ROM03_CHIP:FE",
+        "ROM03:FF",
+        "ROM03:FF"
+      ],
+      "size": 65536,
+      "components_identical_to_rom04": [
+        "Serial",
+        "AppleTalk",
+        "Diagnostics",
+        "SlotROMs",
+        "VideoFW"
+      ],
+      "components_different_from_rom04": [
+        "AD35:8.6%",
+        "SmartPort:18.0%"
+      ],
+      "similarity_to_rom04": 0.829132080078125
+    },
+    "41dfb3c90aa747e3": {
+      "checksum": "41dfb3c90aa747e3",
+      "full_md5": "41dfb3c90aa747e372b931fc8e0f0ca2",
+      "bank_id": "FE",
+      "rom_version": "ROM03_TENSPEED",
+      "rom_file": "Apple IIGS ROM 3 Tenspeed Late 1988 Early 1989.bin",
+      "description": "Bank $FE from ROM03_TENSPEED",
+      "identical_to": [],
+      "size": 65536,
+      "components_identical_to_rom04": [],
+      "components_different_from_rom04": [],
+      "similarity_to_rom04": 0.0
+    },
+    "0e5f2c076a37b310": {
+      "checksum": "0e5f2c076a37b310",
+      "full_md5": "0e5f2c076a37b310da682a6c9d735da5",
+      "bank_id": "FF",
+      "rom_version": "ROM03_TENSPEED",
+      "rom_file": "Apple IIGS ROM 3 Tenspeed Late 1988 Early 1989.bin",
+      "description": "Bank $FF from ROM03_TENSPEED",
+      "identical_to": [],
+      "size": 65536,
+      "components_identical_to_rom04": [
+        "Serial",
+        "AppleTalk",
+        "Diagnostics",
+        "SlotROMs",
+        "VideoFW"
+      ],
+      "components_different_from_rom04": [
+        "AD35:8.6%",
+        "SmartPort:18.0%"
+      ],
+      "similarity_to_rom04": 0.8291778564453125
+    },
+    "c75b0c6934d78b31": {
+      "checksum": "c75b0c6934d78b31",
+      "full_md5": "c75b0c6934d78b31ecdb0cdfda5149d6",
+      "bank_id": "FF",
+      "rom_version": "ROM04",
+      "rom_file": "Apple IIGS ROM 4.bin",
+      "description": "Bank $FF from ROM04",
+      "identical_to": [],
+      "size": 65536,
+      "components_identical_to_rom04": [],
+      "components_different_from_rom04": [],
+      "similarity_to_rom04": 0.0
+    }
+  },
+  "identical_groups": [
+    [
+      "BT:$FE",
+      "ROM01:$FE"
+    ],
+    [
+      "ROM01:$FE",
+      "PVT92:$FF",
+      "ROM01:$FF",
+      "ROM01:$FF"
+    ],
+    [
+      "ROM01:$FF",
+      "PVT92:$FE",
+      "ROM01:$FE",
+      "ROM01:$FE"
+    ],
+    [
+      "ROM03_CHIP:$FC",
+      "ROM03_CHIP:$FC",
+      "ROM03_CHIP:$FC",
+      "ROM03_TENSPEED:$FC",
+      "ROM04:$FC",
+      "ROM03:$FC",
+      "ROM03:$FC"
+    ],
+    [
+      "ROM03_CHIP:$FD",
+      "ROM03_CHIP:$FD",
+      "ROM03_CHIP:$FD",
+      "ROM03_TENSPEED:$FD",
+      "ROM04:$FD",
+      "ROM03:$FD",
+      "ROM03:$FD"
+    ],
+    [
+      "ROM03_CHIP:$FE",
+      "ROM03_CHIP:$FF",
+      "ROM03_CHIP:$FE",
+      "ROM04:$FE",
+      "ROM03:$FE",
+      "ROM03:$FE"
+    ],
+    [
+      "ROM03_CHIP:$FF",
+      "ROM03_CHIP:$FE",
+      "ROM03_CHIP:$FF",
+      "ROM03_CHIP:$FE",
+      "ROM03:$FF",
+      "ROM03:$FF"
+    ]
+  ],
+  "rom_versions": {
+    "ALPHA": {
+      "banks": {
+        "FE": "56269dfed01739d4",
+        "FF": "22af41422ef9165c"
+      },
+      "files": []
+    },
+    "BT": {
+      "banks": {
+        "FE": "43ebac058a1cdb68",
+        "FF": "fe428384ffdd3812"
+      },
+      "files": []
+    },
+    "ROM01": {
+      "banks": {
+        "FE": "43ebac058a1cdb68",
+        "FF": "6c475f3b12f95bae"
+      },
+      "files": []
+    },
+    "PVT92": {
+      "banks": {
+        "FE": "8df632b31362c926",
+        "FF": "d7e1242fc086e6ed"
+      },
+      "files": []
+    },
+    "ROM03": {
+      "banks": {
+        "FC": "dbe41a805acef4f4",
+        "FD": "528356bdc123a63b",
+        "FE": "bf5adc093be8562f",
+        "FF": "e39b6fb81cc9efab"
+      },
+      "files": []
+    },
+    "ROM03_CHIP": {
+      "banks": {
+        "FC": "dbe41a805acef4f4",
+        "FD": "528356bdc123a63b",
+        "FE": "bf5adc093be8562f",
+        "FF": "e39b6fb81cc9efab"
+      },
+      "files": []
+    },
+    "ROM03_TENSPEED": {
+      "banks": {
+        "FC": "dbe41a805acef4f4",
+        "FD": "528356bdc123a63b",
+        "FE": "41dfb3c90aa747e3",
+        "FF": "0e5f2c076a37b310"
+      },
+      "files": []
+    },
+    "ROM04": {
+      "banks": {
+        "FC": "dbe41a805acef4f4",
+        "FD": "528356bdc123a63b",
+        "FE": "bf5adc093be8562f",
+        "FF": "c75b0c6934d78b31"
+      },
+      "files": []
+    }
+  }
+}

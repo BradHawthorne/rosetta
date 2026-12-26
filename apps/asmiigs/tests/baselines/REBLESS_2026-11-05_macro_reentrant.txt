@@ -1,0 +1,21 @@
+Re-bless of all three asmiigs corpus baselines (toolbox .asm, toolbox .a/.aii, masters) for ledger ASM-85 (a macro
+body keeps going after a nested macro call), 2026-11-05.  Base: rosetta_v3 c21e825 (ASM-84).
+
+Change: ROSETTA_MACRO_REENTRANT is now default ON (=0 disables), and its save/restore also keeps the caller's .label
+table, line index and MEXIT flag.  Before, every macro-body line after the first nested macro call was dropped with
+rc 0 and no diagnostic (gsos.macros `pulllong <p` emitted one `pla / sta <p` of two, so a long pointer's bank byte was
+never stored).  The old opt-in path also lost the caller's labels: QDAux special.macros `movelong` (`IF &to2='' GOTO
+.c` after a nested `moveword`) failed with "Undefined macro label: .c" in dialog.asm, MediaCtrlMgr.asm, printmgr.asm
+and seedfill.asm.
+
+Measured by assembling every module of the three corpus scopes (323 invocations) with the same asmiigs, flag 0 vs 1,
+with the corpus harness's own arguments: 226 objects identical, 97 change.  All 97 assemble (rc 0) both ways, with the
+same diagnostics.  In every changed object, segments only GROW or stay the same; no segment shrinks.  The growth is
+the restored lines, e.g.:
+  GS.OS/OS/SCM/SCM.src                    scm_main +6: `PullLong <s_temp1` in do_usd and shutdown_reboot now emits
+                                          the second `pla / sta <s_temp1+2` (68 85 D6), which Apple's shipped GS.OS
+                                          has at both sites
+  GSToolbox/*/…loader.asm                 MMLoader/LMLoader/QDLoader +4..16
+  GSToolbox/PrinterDrivers/*              JobDialog +69..81, StyleDialog +30..64, DialogProc +130..136, ...
+  GSToolbox/TextEdit/*.aii                ExtendToOffset +94, CompactSuperHandle +51, ...
+Baseline entries changed: masters 7, toolbox 47, toolbox_a 43 (= 97).

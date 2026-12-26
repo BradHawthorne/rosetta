@@ -1,0 +1,40 @@
+# prim.hi.safe_geometry_mutation — CANONICAL SPEC
+
+**CANONICAL PRIMITIVE:** `prim.hi.safe_geometry_mutation`
+**TAGS:** `{level: hi-behavior, form: spec-only}`  **DOMAIN:** `hi/`
+
+> MODE-S owned-redrawn distillation (GS/OS 6.0.1 Control Manager). No Apple code copied.
+> ROLE: The disciplined sequence for relocating a LIVE, possibly-visible widget to a new absolute position without leaving screen debris and without invalidating the pointer to its record. It fuses five guards into one atomic-feeling operation: (1) lock the record so the sub-operations that draw/allocate can't relocate or purge it; (2) snapshot the current visibility; (3) if visible, erase the old footprint AND invalidate the vacated area BEFORE the coordinates change; (4) convert the absolute target into a single delta that is applied to BOTH the enclosing rect and the defProc's internal geometry so they can never diverge; (5) redraw at the new spot only if it was visible — an invisible control moves silently. A move that is safe against relocation, safe against debris, and semantics-preserving for the invisible case.
+
+## ALGORITHM
+Given a control handle and a target top-left `(newX, newY)`: dereference the handle to the record pointer (`getCtlHand` → `dereference`: `Ctlptr = *(long)handle`). LOCK the record by setting bit 15 (`ora #$8000`) of the lock word reached at handle-offset +4 (`ldy #4; lda [ctlHand],y; ora #$8000; sta [ctlHand],y`) — the same handle-lock idiom used by `InvalOneCtlByID`. Read the visibility flag (`ldy #CtlFlag; lda [Ctlptr],y; and #CTL_INVIS`) and PUSH it to preserve the entry state across the whole body. If the control is currently visible (INVIS bit clear → result zero → fall through), `_HideControl` erases it and invalidates the region it vacates. Then compute the move as a DELTA: `dx = newX - rect.left` (`ldy #CtlRect+x1; sbc [Ctlptr],y`) and `dy = newY - rect.top` (`dey;dey` → `CtlRect+y1; sbc [Ctlptr],y`); push a pointer to the enclosing rect (`lda #CtlRect; jsr pushrecord` → `Ctlptr+CtlRect`) plus `(dx,dy)` and `_OffsetRect` to shift the rect. Hand the SAME `(dx,dy)` to the definition procedure via `jsr CMDispatch` with message `moveCntl` (dx in Y, dy in A) so the defProc repositions any control-internal geometry (thumb, page regions, sub-rects) and redraws. Recover the saved visibility (`pla`): if it was visible (zero), `_ShowControl` draws it at the new position; if it was invisible (nonzero) skip the draw. Finally UNLOCK (`ldy #4; lda [ctlHand],y; and #$7FFF; sta [ctlHand],y`) and return with no error (`ldy #0; brl CMpop8bytes`). A null handle short-circuits (`bcs exit`) straight to the shared unlock epilog.
+
+## DATA MODEL
+- **Inputs (8 bytes):** `ctlHandle` (Long), `newX` (Word), `newY` (Word) — absolute target top-left in the owning port's coordinates. No result value; the call always reports no error.
+- **Handle-lock word:** the control handle references a small record whose first long (`+0/+2`) is the control-record pointer read by `dereference`, and whose word at `+4` is a lock/attribute field — bit 15 = "locked" (guard against relocation/purge). Set with `ora #$8000`, cleared with `and #$7FFF`.
+- **Control record (DSect 0):** `CtlRect` (block 8, the enclosing rect) at offset 8; `CtlFlag` (byte) at offset 16. RECT field offsets `y1=0` (top), `x1=2` (left). Visibility bit `CTL_INVIS = $0080` in `CtlFlag` (1 = invisible).
+- **Saved-state stack cell:** the entry visibility (`CtlFlag & CTL_INVIS`) is pushed once and popped once — one value drives both the hide-decision and the show-decision, so the two can never disagree.
+- **Delta:** `(dx,dy)` derived from `target - current-top-left`; a single value fed to `_OffsetRect` (rect) and to the `moveCntl` defProc message (internal geometry).
+
+## INVARIANTS
+- **LOCK SPANS THE ENTIRE MUTATION.** The record is locked (handle `+4`, bit 15) immediately after dereference and unlocked only at the shared exit, so every sub-operation that can move or allocate memory — `_HideControl`, `_OffsetRect`, the `CMDispatch(moveCntl)` defProc, `_ShowControl` — runs while `Ctlptr` is guaranteed to stay valid. Lock and unlock are exactly symmetric (`ora #$8000` / `and #$7FFF`); the null-handle path still traverses the unlock epilog. [channel: side-effect]
+- **ERASE-BEFORE-MOVE, DRAW-AFTER — NO SCREEN DEBRIS.** When visible, `_HideControl` erases the OLD footprint and invalidates the vacated rect BEFORE any coordinate changes; `_ShowControl` redraws only AFTER the rect and defProc geometry have been updated. The old location is therefore never left with stale pixels, and the new location is drawn exactly once. [channel: side-effect]
+- **VISIBILITY IS PRESERVED, NEVER FORCED.** The entry `CTL_INVIS` state is snapshotted once and gates both actions: hide only if it was visible, show only if it was visible. An invisible control is relocated silently — no erase, no draw — and stays invisible; the move does not make a hidden control appear. [channel: internal]
+- **ONE DELTA DRIVES BOTH THE RECT AND THE DEFPROC.** The absolute target is converted to `(dx,dy) = target - current-top-left` and that single delta is applied to the enclosing rect (`_OffsetRect`) AND passed verbatim to the defProc (`moveCntl`). Because rect and control-internal geometry are shifted by the identical vector, they cannot drift out of registration; the defProc owns whatever internal sub-geometry the base rect does not. [channel: internal]
+- **FIXED ORDERING.** dereference → lock → snapshot-visibility → (hide) → offset-rect → notify-defProc → (show) → unlock → return-0. Reordering breaks a guarantee: hiding after the offset would erase the wrong footprint; offsetting the rect without dispatching `moveCntl` would desync internal geometry; showing before unlock would draw against a needlessly-locked record. [channel: internal]
+
+## IMPROVEMENT
+none
+
+## EVIDENCE
+Control Manager `ControlMgr.asm`, LABEL-cited (source is CR-terminated; labels are authoritative, LF-normalized line numbers approximate and matching the worklist range 3696–3768):
+- `MoveControl PROC` — input frame `CtlHandle equ inputs / new_y equ CtlHandle+4 / new_x equ new_y+2`; `jsr CMStartup`; `jsr getCtlHand` then `bcs exit` (null-handle short-circuit).
+- Lock: `ldy #4 ; lda [<ctlHand],y ; ora #$8000 ; sta [<ctlHand],y` ("Lock the control", ~3708–3711). Symmetric unlock at `exit`: `ldy #4 ; lda [<ctlHand],y ; and #$7FFF ; sta [<ctlHand],y` (~3761–3764), then `ldy #0 ; brl CMpop8bytes`.
+- Visibility snapshot: `ldy #CtlFlag ; lda [<Ctlptr],y ; and #Ctl_INVIS ; pha ; bne skip1` (~3716–3720); restored later by `pla ; bne exit` (~3754–3755).
+- Hide/show: `_HideControl` (~3724, in the `bne skip1` fall-through) and `_ShowControl` (~3759, taken only when the saved flag was visible).
+- Delta + rect move: `lda #CtlRect ; jsr pushrecord` (pushes `Ctlptr+CtlRect`); `lda <new_x ; ldy #CtlRect+x1 ; sec ; sbc [<Ctlptr],y` (dx) and `dey ; dey ; ... sbc [<Ctlptr],y` (dy → CtlRect+y1); `_OffsetRect` (~3729–3744).
+- DefProc notify: `ldy <new_x ; lda <new_y ; ldx #moveCntl ; jsr CMDispatch` (~3746–3749).
+- Supporting labels/equates: `dereference` (`Ctlptr = [Ctlhand]`), `pushrecord` (forms `Ctlptr+A`), `getCtlHand`; `equates.asm` — `CtlRect block 8` @8, `CtlFlag byte` @16, `y1 equ 0`, `x1 equ y1+2`, `CTL_INVIS equ $0080`, `moveCntl`. The handle-lock-at-`+4` idiom is corroborated independently by `InvalOneCtlByID PROC` (`ldy #4 ; lda [<@handle],y ; pha ; ora #$8000 ; sta [<@handle],y` then dereference at `+0/+2`). Source-verified against `GSToolbox/ControlMgr/ControlMgr.asm` + `equates.asm`; recovered by the PASS-2 Toolbox DEPTH re-walk.
+
+## PROVENANCE
+GS/OS 6.0.1 Control Manager (`ControlMgr.asm`, `MoveControl`; equates in `ControlMgr/equates.asm`). Apple 1988-92. occ. 1 (NEW; PASS-2 Toolbox DEPTH re-walk 2026-07-07 — the sparse first pass did not capture the lock+visibility-snapshot+erase-before-move discipline behind widget relocation). Cross-refs: the handle-lock idiom shared with `InvalOneCtlByID`; the hide/show visibility-snapshot pattern (also seen in show/hide-style Control Manager entries); `moveCntl` defProc dispatch as the internal-geometry channel.

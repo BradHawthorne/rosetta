@@ -1,0 +1,161 @@
+# {{TITLE}} ({{PUBLISHER}}, {{YEAR}})
+
+## Historical Context
+
+{{TITLE}} was published by {{PUBLISHER}} in {{YEAR}} for the {{PLATFORM}}.
+
+<!-- TODO: Add historical context -- publisher background, genre significance,
+     development team credits, relationship to other titles of the era. -->
+
+**Publisher:** {{PUBLISHER}}
+**Platform:** {{PLATFORM}}
+**Copyright:** <!-- TODO: Extract from binary or documentation -->
+**Controls:** <!-- TODO: Document input method (keyboard, joystick, paddles, mouse) -->
+
+## Source Disk
+
+- **Image:** <!-- TODO: Disk image filename or archive URL -->
+- **SHA-256:** <!-- TODO: Run sha256sum on the disk image -->
+- **Filesystem:** <!-- TODO: DOS 3.3 / ProDOS / Pascal / custom -->
+- **Size:** <!-- TODO: 140KB (standard single-sided) / 800KB / etc. -->
+
+## File Inventory
+
+| File | Type | Size | Load Addr | Purpose |
+|------|------|------|-----------|---------|
+| <!-- TODO --> | | | | |
+
+<!-- Populate from disk_catalog.txt. Link each file to its disassembly or
+     detokenized listing in the appropriate subdirectory. -->
+
+## Boot Sequence
+
+```
+<!-- TODO: Document the boot chain from power-on to gameplay.
+     Show which files load in what order, with addresses and
+     decision points (e.g., menu selections, copy protection checks). -->
+```
+
+**HOW:** <!-- TODO: Explain the boot mechanism (DOS command hooking, BRUN, ProDOS MLI, etc.) -->
+
+**WHY:** <!-- TODO: Explain the design rationale for this boot structure -->
+
+## Architecture
+
+### Memory Map
+
+```
+$0000-$00FF  Zero page (CPU registers + game variables)
+$0100-$01FF  Stack
+$0200-$02FF  Keyboard input buffer (Apple II standard)
+<!-- TODO: Fill in the rest of the memory layout.
+     Show code regions, data regions, graphics pages, DOS workspace. -->
+```
+
+<!-- KEY INSIGHT: Note any interesting memory layout decisions --
+     overlapping regions, self-modifying code areas, banked memory usage. -->
+
+### Entry Points
+
+| Address | Name | Purpose |
+|---------|------|---------|
+| <!-- TODO --> | | |
+
+### Key Subroutines
+
+| Address | Name | Purpose |
+|---------|------|---------|
+| <!-- TODO --> | | |
+
+## Game Mechanics
+
+### Controls
+
+<!-- TODO: Document the control scheme.
+     For joystick games: axis mapping, button assignments, calibration.
+     For keyboard games: key bindings with ASCII codes.
+     For paddle games: paddle numbers and read methods. -->
+
+### Scoring
+
+<!-- TODO: Document the scoring system.
+     Point values per action, score storage format (BCD vs binary),
+     high score persistence, display method. -->
+
+### Difficulty Scaling
+
+<!-- TODO: Document how difficulty progresses.
+     Wave/level structure, speed increases, enemy behavior changes,
+     lookup tables if applicable. -->
+
+## Graphics Assets
+
+See [graphics/MANIFEST.md](graphics/MANIFEST.md) for extracted sprites,
+shape tables, and screen layouts.
+
+<!-- TODO: Document the graphics system.
+     Which HGR page, page flipping, shape tables vs. bitmap sprites,
+     color palette usage, animation technique (XDRAW, page flip, etc.) -->
+
+## Sound System
+
+<!-- TODO: Document the sound engine.
+     Speaker toggle method, frequency control, music data format,
+     sound effect generation (LFSR, timing loops, etc.) -->
+
+## Source Recovery Quality
+
+<!-- TODO: Rate and describe the quality of the disassembly.
+     Coverage percentage, number of named functions, identified data tables,
+     remaining unknown regions. Link to analysis JSON files. -->
+
+### Disassembly Statistics
+
+| Metric | Count |
+|--------|-------|
+| Total binary size | <!-- TODO --> |
+| Identified functions | <!-- TODO --> |
+| Named subroutines | <!-- TODO --> |
+| Documented data tables | <!-- TODO --> |
+| Code coverage | <!-- TODO --> % |
+
+See `analysis/` for symbol tables and cross-reference reports.
+
+## Build Instructions
+
+<!-- TODO: Document how to reassemble from recovered source.
+     Include exact command lines for asmiigs/deasmiigs.
+     Note any required includes, libraries, or ROM files. -->
+
+```bash
+# Disassembly (original analysis)
+deasmiigs <binary> --cpu 6502 --format binary --load <ADDR> --entry <ADDR> --apple2-rom
+
+# Reassembly (if source recovery is complete)
+asmiigs <source>.s -o <output>.omf
+```
+
+## Completeness Assessment
+
+- [ ] Disk image preserved with SHA-256 hash
+- [ ] All files extracted from disk image
+- [ ] BASIC programs detokenized
+- [ ] Binary files disassembled
+- [ ] Boot sequence documented
+- [ ] Memory map established
+- [ ] Key subroutines identified and named
+- [ ] Game mechanics documented (controls, scoring, difficulty)
+- [ ] Graphics assets extracted
+- [ ] Sound system analyzed
+- [ ] Source recovery attempted (annotated assembly)
+- [ ] Cross-reference reports generated
+- [ ] Verified against emulator run
+
+## Generated Artifacts
+
+| File | Description |
+|------|-------------|
+| <!-- TODO: List all generated files with descriptions --> | |
+
+---
+*Analysis by Rosetta v2 archaeology pipeline*

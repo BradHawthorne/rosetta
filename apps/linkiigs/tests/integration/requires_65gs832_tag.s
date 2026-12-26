@@ -1,0 +1,4 @@
+        MACHINE 65GS832
+
+MAIN    START
+        RTS

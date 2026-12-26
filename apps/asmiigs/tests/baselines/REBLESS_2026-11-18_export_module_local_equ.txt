@@ -1,0 +1,15 @@
+Re-bless of the asmiigs toolbox (.asm) corpus baseline for ledger ASM-195 (EXPORT in one MPW module does not
+bind another module's local EQU), 2026-11-18.
+Base: rosetta_v3 15c8110 (ASM-193).
+
+Moved: GSToolbox/PrinterDrivers/IW/IW.ASM only.  ef2d8387a4ba7411... -> a97b25a7a6e4400f...
+
+Change: the export record of PtrType.  HLD.ASM (included by IW.ASM) has a stack-frame EQU `PtrType Word 0`
+(Apple's Word macro: `&lab equ DummyPC`, $0A) in PrDrvrVer PROC and `Export PtrType` / `PtrType DS.B 10` in
+startLLD PROC.  asmiigs bound the EXPORT to PrDrvrVer's EQU and wrote `GEQU PtrType $00000A`; it now writes
+`GLOBAL PtrType` at startLLD+$012B (the buffer), as MPW 3.0 p. 16 scoping requires.
+
+Measured: dumpiigs of the IW object before and after, record offsets normalised: the only difference is
+`$E7 GEQU sym=PtrType val=$00000A` (after the 14-byte CONST) replaced by `$E6 GLOBAL sym=PtrType val=$00012B`
+(between CONST 4 and CONST 10, at the buffer).  Every code byte and every relocation record is identical.
+The other 126 toolbox modules (127 blessed with ORCA interfaces present; 117 in the orca-absent leg), the toolbox .a/.aii baseline and the masters baseline do not move.

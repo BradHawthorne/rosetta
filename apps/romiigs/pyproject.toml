@@ -1,0 +1,105 @@
+[project]
+name = "romiigs"
+version = "2.0.0"
+description = "Apple IIGS ROM Explorer - GUI tool for ROM archaeology, editing, and validation"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [
+    {name = "Rosetta Team"}
+]
+keywords = ["apple", "iigs", "rom", "firmware", "65816", "retro"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: X11 Applications :: Qt",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Disassemblers",
+    "Topic :: System :: Hardware",
+]
+
+dependencies = [
+    "PySide6>=6.6.0",
+    "PySide6-Addons>=6.6.0",
+    "tomli>=2.0.0;python_version<'3.11'",
+    "tomli-w>=1.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0.0",
+    "pytest-qt>=4.2.0",
+    "black>=23.0.0",
+    "ruff>=0.1.0",
+]
+# NOTE: there is deliberately no [disasm]/capstone extra. The 65816 disassembler
+# in core/disasm.py is pure-Python (its own opcode/addressing tables); capstone
+# is never imported anywhere in the codebase, so shipping it as an extra was
+# misleading. Removed to keep the dependency surface honest.
+ai = [
+    "ollama>=0.4.0",
+]
+# Everything needed to run the full test suite reproducibly (CI / ctest):
+#   pip install -e apps/romiigs[all]   (or [dev] to skip the optional AI deps)
+all = ["romiigs[dev,ai]"]
+
+[project.scripts]
+romiigs = "romiigs.app:main"
+romiigs-cli = "romiigs.cli.main:main"
+romiigs-slice = "romiigs.cli.slice_rom:main"
+romiigs-compare = "romiigs.cli.compare_bin:main"
+romiigs-signatures = "romiigs.cli.check_signatures:main"
+romiigs-deploy = "romiigs.cli.deploy:main"
+
+[project.gui-scripts]
+romiigs-gui = "romiigs.app:main"
+
+[project.urls]
+Homepage = "https://github.com/BradHawthorne/rosetta"
+Documentation = "https://github.com/BradHawthorne/rosetta/tree/main/romiigs#readme"
+Repository = "https://github.com/BradHawthorne/rosetta.git"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/romiigs"]
+
+# Ship the app-local resources (ROM definition JSONs and the generated
+# extracted-symbol reference data) inside the wheel so they travel with the
+# package. resources/ is a sibling of src/, so it needs an explicit force-include.
+#
+# NOTE: romiigs is intended to be run FROM SOURCE (editable install or
+# `python run.py`), not as a self-contained wheel. The reference/documentation
+# corpus that populates the Docs tab and feeds the AI annotator lives at the
+# REPO ROOT under docs/ (docs/api/toolbox, docs/api/gsos, docs/rom, ...) and is
+# intentionally NOT relocated into the package, so an installed wheel is not
+# self-contained for those features.
+[tool.hatch.build.targets.wheel.force-include]
+"resources" = "romiigs/resources"
+
+[tool.black]
+line-length = 100
+target-version = ["py310", "py311", "py312"]
+
+[tool.ruff]
+line-length = 100
+select = ["E", "F", "W", "I", "UP", "B", "C4"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# importlib import-mode isolates each test module by file path, eliminating the
+# intermittent duplicate-module / shared-QApplication collection errors a plain
+# run could hit (1141 tests then collect clean in <0.5s).
+addopts = "--import-mode=importlib"
+markers = [
+    "ollama: tests requiring live Ollama inference; auto-skipped by conftest when no local Ollama is reachable (force-exclude with -m 'not ollama')",
+    "gui: tests that instantiate the PySide6 GUI (slow ~1s each); auto-applied by conftest to UI test modules so the build gate can run `-m 'not gui'` fast",
+]
