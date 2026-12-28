@@ -2435,7 +2435,7 @@ static bool acc_load_place(const ax_t *x, place_t *p) {
 }
 
 /* Does the condition `x` test the long that the statement `prev` has just
- * stored, so that it is still in A and X?  (`if (!(v = f()))`.) */
+ * stored?  The caller must also check that A and X still hold both words. */
 static bool acc_reuse(const as_t *prev, const ax_t *x) {
     place_t ps, pl;
     uint32_t v;
@@ -2868,8 +2868,9 @@ static bool acc_kept(const as_t *prev, const as_t *st) {
 }
 
 /* Ledger CG-acc-default: whether the last acc_store left the stored value in
- * A.  ++ and -- done in place (INC / DEC on the variable) and a zero stored
- * with STZ do not, so acc_kept's "A still holds it" is not true after them:
+ * A (and X for a long).  A fused long store leaves the high word in A.
+ * ++ and -- done in place (INC / DEC on the variable) and a zero stored
+ * with STZ do not, so neither acc_kept nor acc_reuse can forward the value:
  * `y = x; x++; z = x;` stored the old x into z (value harness
  * cg10_reload_across_rmw, once the default shape used this generator). */
 static bool acc_in_a;
@@ -3355,7 +3356,7 @@ bool cg_acc_function(cg_emitter_t *e, const char *name, const char *entry_alias,
             break;
         case AS_CJUMP:
             acc_cond(e, &a, st->val, st->n->opcode == PC_TJP, st->n->q,
-                     i > 0 && acc_reuse(&a.stmts[i - 1], st->val));
+                     i > 0 && acc_in_a && acc_reuse(&a.stmts[i - 1], st->val));
             break;
         }
     }

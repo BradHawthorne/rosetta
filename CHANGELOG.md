@@ -5,6 +5,15 @@ All notable changes to Rosetta Toolchain will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- The accumulator code generator now reloads a stored 32-bit value before
+  branching on zero when the registers no longer hold both words. This
+  prevents incorrect branches after a fused arithmetic or bitwise store
+  and after an in-place increment.
+
 ## [3.0.2] - 2026-12-26
 
 A correctness, data-integrity, and documentation release for Rosetta Toolchain,
