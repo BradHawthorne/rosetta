@@ -1924,12 +1924,15 @@ int main(void) {
         print(f"  FAIL: {asm_text}")
         return False
 
-    # Should call 32-bit compare runtime stub
-    if "CMP32" not in asm_text and "CMPU32" not in asm_text:
-        print("  FAIL: expected ~CMP32 or ~CMPU32 call in assembly")
+    # Should inline 32-bit compare (no ~CMP32/~CMPU32 call)
+    if "JSL ~CMP32" in asm_text or "JSL ~CMPU32" in asm_text:
+        print("  FAIL: unexpected ~CMP32/~CMPU32 call in assembly")
+        return False
+    if "SBC 4" not in asm_text or "SBC 6" not in asm_text:
+        print("  FAIL: expected inline 32-bit SBC compare in assembly")
         return False
 
-    print("  PASS (assembly contains 32-bit compare)")
+    print("  PASS (assembly contains inline 32-bit compare)")
     return True
 
 

@@ -9,6 +9,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Inline 32-bit comparisons & targeted 64-bit optimizations (`libcg`):**
+  - Expanded accumulator-generator (`gen_acc.c`) coverage so word/wide direct-page
+    locals/parameters (`PC_LOD`/`PC_LOP`) and string literals (`PC_LCA`) may wait
+    on the stack across ternary (`?:`) joins (matching `acc_spine`), and allowed
+    global/local/string addresses (`is_wide_v`) as operands of wide comparisons
+    (`PC_EQU`..`PC_GEQ`, `PC_NOT`, `PC_FJP`/`PC_TJP`). Preserves `--shape=mpw`.
+  - Replaced `JSL ~CMP32`/`~CMPU32` in the stack generator (`gen.c`) with inline
+    32-bit comparisons (`EOR`/`ORA` for `==`/`!=`, `SEC`/`SBC` for `<`/`>=`,
+    operand-swapped `SEC`/`SBC` for `>`/`<=`) plus constant-RHS specializations
+    (including 2-byte signed `< 0`/`>= 0` and 6-byte `== 0`/`!= 0`) and direct
+    `PC_FJP`/`PC_TJP` branch fusion, eliminating all compiler-emitted
+    `~CMP32`/`~CMPU32` calls.
+  - Added 64-bit (`long long`) constant folding, power-of-two strength reduction
+    (`*`, unsigned `/`, unsigned `%`), and identity elimination in `optimize.c`,
+    plus inline word-aligned 64-bit constant shifts (`0/16/32/48`) and 64-bit
+    zero comparisons (`== 0`, `!= 0`, signed `< 0`/`>= 0`) with branch fusion
+    in `gen.c`.
+  - Added `cciigs_acc_cmp32` (`apps/cciigs/tests/test_acc_cmp32.py`) verifying
+    signed/unsigned 32-bit comparisons across boundary values and contexts,
+    `gen_acc` retention, and 64-bit optimizations on `sim_runner` across
+    `-O0`, `-O2`, `--gen=acc`, and `--gen=stack`.
 - **Bank-independent, IRQ-reentrant runtime & 16-bit fast paths (`stdlib/runtime`):**
   - Converted all 16/32/64-bit integer multiply/divide/modulo and 32/64-bit
     shift helpers, `~BLKMOV`, and the C heap/memory/string helpers

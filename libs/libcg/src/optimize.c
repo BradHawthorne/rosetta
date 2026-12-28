@@ -37,6 +37,10 @@ static bool is_long_ldc(const cg_ir_node_t *n) {
     return is_ldc(n) && (n->optype == CG_TYPE_LONG || n->optype == CG_TYPE_ULONG);
 }
 
+static bool is_quad_ldc(const cg_ir_node_t *n) {
+    return is_ldc(n) && cg_type_is_quad_sized(n->optype);
+}
+
 static bool is_binop(pcode_t op) {
     switch (op) {
         case PC_ADI: case PC_SBI: case PC_MPI: case PC_DVI: case PC_MOD:
@@ -48,6 +52,7 @@ static bool is_binop(pcode_t op) {
         case PC_BNL: case PC_BOL: case PC_BXL: case PC_SLL: case PC_SLR:
         case PC_SAR:
         case PC_ADQ: case PC_SBQ: case PC_MPQ: case PC_DVQ: case PC_MDQ:
+        case PC_UMQ: case PC_UDQ: case PC_UQM:
         case PC_BNQ: case PC_BOQ: case PC_BXQ: case PC_SLQ: case PC_SRQ:
         case PC_SAQ:
             return true;
@@ -78,6 +83,16 @@ static bool is_power_of_2_u32(uint32_t val) {
 static int log2_u32(uint32_t val) {
     int r = 0;
     while (val > 1u) { val >>= 1; r++; }
+    return r;
+}
+
+static bool is_power_of_2_u64(uint64_t val) {
+    return val != 0 && (val & (val - 1ULL)) == 0;
+}
+
+static int log2_u64(uint64_t val) {
+    int r = 0;
+    while (val > 1ULL) { val >>= 1; r++; }
     return r;
 }
 
@@ -158,6 +173,95 @@ static int fold_constants(cg_ir_node_t **head, cg_ir_node_t **tail) {
         cg_ir_node_t *a_node = n;
         cg_ir_node_t *b_node = n->next;
         cg_ir_node_t *op_node = n->next->next;
+
+        /* Check for 64-bit LDC, LDC, binop/cmpop */
+        if (is_quad_ldc(a_node) && is_quad_ldc(b_node) &&
+            (is_binop(op_node->opcode) || is_comparison(op_node->opcode))) {
+            uint64_t ua = (uint64_t)a_node->operand.quad_val;
+            uint64_t ub = (uint64_t)b_node->operand.quad_val;
+            int64_t sa = a_node->operand.quad_val;
+            int64_t sb = b_node->operand.quad_val;
+            uint64_t qres = 0;
+            int16_t wres = 0;
+            bool is_cmp = false;
+            bool can_fold = true;
+
+            switch (op_node->opcode) {
+                case PC_ADQ: qres = ua + ub; break;
+                case PC_SBQ: qres = ua - ub; break;
+                case PC_MPQ: case PC_UMQ: qres = ua * ub; break;
+                case PC_DVQ:
+                    if (sb == 0 || (sa == INT64_MIN && sb == -1)) { can_fold = false; break; }
+                    qres = (uint64_t)(sa / sb);
+                    break;
+                case PC_MDQ:
+                    if (sb == 0 || (sa == INT64_MIN && sb == -1)) { can_fold = false; break; }
+                    qres = (uint64_t)(sa % sb);
+                    break;
+                case PC_UDQ:
+                    if (ub == 0) { can_fold = false; break; }
+                    qres = ua / ub;
+                    break;
+                case PC_UQM:
+                    if (ub == 0) { can_fold = false; break; }
+                    qres = ua % ub;
+                    break;
+                case PC_BNQ: qres = ua & ub; break;
+                case PC_BOQ: qres = ua | ub; break;
+                case PC_BXQ: qres = ua ^ ub; break;
+                case PC_SLQ:
+                    qres = ua << (unsigned)(ub & 63ULL);
+                    break;
+                case PC_SRQ:
+                    qres = ua >> (unsigned)(ub & 63ULL);
+                    break;
+                case PC_SAQ: {
+                    unsigned sh = (unsigned)(ub & 63ULL);
+                    if (sh == 0) qres = ua;
+                    else if (sa < 0) qres = (ua >> sh) | (~0ULL << (64u - sh));
+                    else qres = ua >> sh;
+                    break;
+                }
+                case PC_EQU: is_cmp = true; wres = (ua == ub) ? 1 : 0; break;
+                case PC_NEQ: is_cmp = true; wres = (ua != ub) ? 1 : 0; break;
+                case PC_GRT:
+                    is_cmp = true;
+                    wres = cg_type_is_unsigned(op_node->optype) ? ((ua > ub) ? 1 : 0)
+                                                                : ((sa > sb) ? 1 : 0);
+                    break;
+                case PC_GEQ:
+                    is_cmp = true;
+                    wres = cg_type_is_unsigned(op_node->optype) ? ((ua >= ub) ? 1 : 0)
+                                                                : ((sa >= sb) ? 1 : 0);
+                    break;
+                case PC_LES:
+                    is_cmp = true;
+                    wres = cg_type_is_unsigned(op_node->optype) ? ((ua < ub) ? 1 : 0)
+                                                                : ((sa < sb) ? 1 : 0);
+                    break;
+                case PC_LEQ:
+                    is_cmp = true;
+                    wres = cg_type_is_unsigned(op_node->optype) ? ((ua <= ub) ? 1 : 0)
+                                                                : ((sa <= sb) ? 1 : 0);
+                    break;
+                default: can_fold = false; break;
+            }
+
+            if (can_fold) {
+                if (is_cmp) {
+                    a_node->optype = CG_TYPE_WORD;
+                    a_node->operand.word_val = wres;
+                } else {
+                    a_node->operand.quad_val = (int64_t)qres;
+                }
+                nop_node(b_node);
+                nop_node(op_node);
+                changes++;
+                continue;
+            }
+            n = n->next;
+            continue;
+        }
 
         /* Check for LDC, LDC, binop/cmpop */
         if (!is_word_ldc(a_node) || !is_word_ldc(b_node)) {
@@ -302,6 +406,37 @@ static int reduce_strength(cg_ir_node_t **head, cg_ir_node_t **tail) {
                 changes++;
             }
         }
+
+        /* 64-bit LDC <pow2>, MPQ/UMQ → SLQ */
+        if (is_quad_ldc(val_node) &&
+            (op_node->opcode == PC_MPQ || op_node->opcode == PC_UMQ)) {
+            uint64_t val = (uint64_t)val_node->operand.quad_val;
+            if (is_power_of_2_u64(val) && val > 1ULL) {
+                val_node->operand.quad_val = (int64_t)log2_u64(val);
+                op_node->opcode = PC_SLQ;
+                changes++;
+            }
+        }
+
+        /* 64-bit LDC <pow2>, UDQ → SRQ (unsigned divide by 2^k) */
+        if (is_quad_ldc(val_node) && op_node->opcode == PC_UDQ) {
+            uint64_t val = (uint64_t)val_node->operand.quad_val;
+            if (is_power_of_2_u64(val) && val > 1ULL) {
+                val_node->operand.quad_val = (int64_t)log2_u64(val);
+                op_node->opcode = PC_SRQ;
+                changes++;
+            }
+        }
+
+        /* 64-bit LDC <pow2>, UQM → BNQ (val - 1) */
+        if (is_quad_ldc(val_node) && op_node->opcode == PC_UQM) {
+            uint64_t val = (uint64_t)val_node->operand.quad_val;
+            if (is_power_of_2_u64(val)) {
+                val_node->operand.quad_val = (int64_t)(val - 1ULL);
+                op_node->opcode = PC_BNQ;
+                changes++;
+            }
+        }
     }
 
     return changes;
@@ -382,6 +517,36 @@ static int eliminate_identity(cg_ir_node_t **head, cg_ir_node_t **tail) {
                 remove_both = true;
             }
             if (val == 0xFFFFFFFFu && op == PC_BNL) {
+                remove_both = true;
+            }
+
+            if (remove_both) {
+                cg_ir_node_t *op_next = n->next->next;
+                nop_node(n);
+                nop_node(n->next);
+                changes++;
+                prev = n->next;
+                n = op_next;
+                continue;
+            }
+        }
+
+        /* Check for 64-bit LDC + binop identity pairs */
+        if (is_quad_ldc(n) && n->next && is_binop(n->next->opcode)) {
+            uint64_t val = (uint64_t)n->operand.quad_val;
+            pcode_t op = n->next->opcode;
+            bool remove_both = false;
+
+            if (val == 0ULL && (op == PC_ADQ || op == PC_SBQ || op == PC_BOQ ||
+                                op == PC_BXQ || op == PC_SLQ || op == PC_SRQ ||
+                                op == PC_SAQ)) {
+                remove_both = true;
+            }
+            if (val == 1ULL && (op == PC_MPQ || op == PC_UMQ || op == PC_DVQ ||
+                                op == PC_UDQ)) {
+                remove_both = true;
+            }
+            if (val == 0xFFFFFFFFFFFFFFFFULL && op == PC_BNQ) {
                 remove_both = true;
             }
 

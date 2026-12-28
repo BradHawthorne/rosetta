@@ -10120,8 +10120,9 @@ static int test_emit_cell_cmp(void) {
     ASSERT(range_has(cbyte, clong, "        SEP #$20\n"));
     ASSERT(range_has(cbyte, clong, "        STA 4\n"));
 
-    ASSERT(range_has(clong, cnot, "~CMP32"));
-    ASSERT(range_has(clong, cnot, "LDA #$0001"));
+    ASSERT(!range_has(clong, cnot, "~CMP32"));
+    ASSERT(range_has(clong, cnot, "        SBC 6\n"));
+    ASSERT(!range_has(clong, cnot, "LDA #$0001"));
 
     ASSERT(range_has(cnot, ckleft, "        STA 4\n"));
     ASSERT(range_has(cnot, ckleft, "        CMP #$0000\n"));
@@ -10301,8 +10302,9 @@ static int test_emit_cmp_branch(void) {
     ASSERT(range_has(brnot, brlong, "LDA #$0001"));
     ASSERT(range_has(brnot, brlong, "        CMP #$0000\n"));
 
-    ASSERT(range_has(brlong, end, "~CMP32"));
-    ASSERT(range_has(brlong, end, "LDA #$0001"));
+    ASSERT(!range_has(brlong, end, "~CMP32"));
+    ASSERT(range_has(brlong, end, "        SBC 6\n"));
+    ASSERT(!range_has(brlong, end, "LDA #$0001"));
 
     free(asm_out);
     cg_builder_free(b);

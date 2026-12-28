@@ -677,32 +677,227 @@ static void emit_const_long_mask(cg_emitter_t *e, uint32_t mask) {
     }
 }
 
+static void emit_cmp_bool(cg_emitter_t *e, pcode_t op, bool is_unsigned,
+                          bool runtime_cmp, bool push);
+static void emit_cmp_branch(cg_emitter_t *e, pcode_t op, bool is_unsigned,
+                            bool when_true, int lab);
+
+/* Finish an inline 32-bit or 64-bit comparison whose flags are live: fuse
+ * with a following PC_FJP/PC_TJP when present, otherwise materialize 0/1.
+ * When n_only is true, N alone carries signed < / >= (V is undefined). */
+static void emit_wide_cmp_finish(cg_emitter_t *e, pcode_t eff_op, bool is_unsigned,
+                                 bool n_only, cg_ir_node_t *cmp_node,
+                                 cg_ir_node_t **end_node) {
+    if (cmp_node->next &&
+        (cmp_node->next->opcode == PC_FJP || cmp_node->next->opcode == PC_TJP)) {
+        bool when_true = (cmp_node->next->opcode == PC_TJP);
+        if (n_only) {
+            const char *br = (eff_op == PC_LES)
+                ? (when_true ? "BMI" : "BPL")
+                : (when_true ? "BPL" : "BMI");
+            cg_emit_branch_local(e, br, cmp_node->next->q);
+        } else {
+            emit_cmp_branch(e, eff_op, is_unsigned, when_true, cmp_node->next->q);
+        }
+        *end_node = cmp_node->next;
+    } else {
+        emit_cmp_bool(e, eff_op, is_unsigned, n_only, true);
+        *end_node = cmp_node;
+    }
+}
+
 /* A long operator whose right operand is the constant uval, done in place
  * on the long at 1,S.  False: not one of these. */
-static bool emit_const_long_op(cg_emitter_t *e, uint32_t uval, const cg_ir_node_t *use) {
+static bool emit_const_long_op(cg_emitter_t *e, uint32_t uval, cg_ir_node_t *use,
+                               cg_ir_node_t **end_node) {
     if (!use) return false;
     int lshift = long_one_bit_shift(uval);
     switch (use->opcode) {
     case PC_SLL: case PC_SLR: case PC_SAR:
         emit_const_long_shift(e, (int)(uval & 31u), use->opcode);
+        *end_node = use;
         return true;
     case PC_MPL: case PC_UML:
         if (uval == 0u) {
             cg_emit_immediate(e, "LDA", 0);
             cg_emit_stack_rel(e, "STA", 1);
             cg_emit_stack_rel(e, "STA", 3);
+            *end_node = use;
             return true;
         }
         if (lshift < 0) return false;
         emit_const_long_shift(e, lshift, PC_SLL);
+        *end_node = use;
         return true;
     case PC_UDL:
         if (lshift < 0) return false;
         emit_const_long_shift(e, lshift, PC_SLR);
+        *end_node = use;
         return true;
     case PC_ULM:
         if (lshift < 0) return false;
         emit_const_long_mask(e, uval - 1u);
+        *end_node = use;
+        return true;
+    case PC_EQU: case PC_NEQ:
+    case PC_LES: case PC_GEQ:
+    case PC_GRT: case PC_LEQ: {
+        if (!cg_type_is_long_sized(use->optype)) return false;
+        uint16_t lo = (uint16_t)(uval & 0xFFFFu);
+        uint16_t hi = (uint16_t)(uval >> 16);
+        bool is_unsigned = cg_type_is_unsigned(use->optype);
+        if (use->opcode == PC_EQU || use->opcode == PC_NEQ) {
+            cg_emit_implied(e, "PLA");
+            if (lo) cg_emit_immediate(e, "EOR", (int32_t)lo);
+            cg_emit_direct(e, "STA", 4);
+            cg_emit_implied(e, "PLA");
+            if (hi) cg_emit_immediate(e, "EOR", (int32_t)hi);
+            cg_emit_direct(e, "ORA", 4);
+            emit_wide_cmp_finish(e, use->opcode, is_unsigned, false, use, end_node);
+        } else if (use->opcode == PC_LES || use->opcode == PC_GEQ) {
+            if (uval == 0u && !is_unsigned) {
+                cg_emit_implied(e, "PLA");
+                cg_emit_implied(e, "PLA");
+                emit_wide_cmp_finish(e, use->opcode, false, true, use, end_node);
+            } else {
+                cg_emit_implied(e, "PLA");
+                cg_emit_implied(e, "SEC");
+                cg_emit_immediate(e, "SBC", (int32_t)lo);
+                cg_emit_implied(e, "PLA");
+                cg_emit_immediate(e, "SBC", (int32_t)hi);
+                emit_wide_cmp_finish(e, use->opcode, is_unsigned, false, use, end_node);
+            }
+        } else {
+            pcode_t eff_op = (use->opcode == PC_GRT) ? PC_LES : PC_GEQ;
+            cg_emit_implied(e, "PLA");
+            cg_emit_direct(e, "STA", 4);
+            cg_emit_implied(e, "PLA");
+            cg_emit_direct(e, "STA", 6);
+            cg_emit_immediate(e, "LDA", (int32_t)lo);
+            cg_emit_implied(e, "SEC");
+            cg_emit_direct(e, "SBC", 4);
+            cg_emit_immediate(e, "LDA", (int32_t)hi);
+            cg_emit_direct(e, "SBC", 6);
+            emit_wide_cmp_finish(e, eff_op, is_unsigned, false, use, end_node);
+        }
+        return true;
+    }
+    default:
+        return false;
+    }
+}
+
+/* Word-aligned 64-bit constant shift (0, 16, 32, 48) in place at 1,S..7,S,
+ * or 64-bit zero compare (== 0, != 0, signed < 0 / >= 0). */
+static bool emit_const_quad_op(cg_emitter_t *e, uint64_t uval, cg_ir_node_t *use,
+                               cg_ir_node_t **end_node) {
+    if (!use) return false;
+    switch (use->opcode) {
+    case PC_SLQ: {
+        int k = (int)(uval & 63ULL);
+        if (k == 0) { *end_node = use; return true; }
+        if (k != 16 && k != 32 && k != 48) return false;
+        if (k == 16) {
+            cg_emit_stack_rel(e, "LDA", 5); cg_emit_stack_rel(e, "STA", 7);
+            cg_emit_stack_rel(e, "LDA", 3); cg_emit_stack_rel(e, "STA", 5);
+            cg_emit_stack_rel(e, "LDA", 1); cg_emit_stack_rel(e, "STA", 3);
+            cg_emit_immediate(e, "LDA", 0); cg_emit_stack_rel(e, "STA", 1);
+        } else if (k == 32) {
+            cg_emit_stack_rel(e, "LDA", 3); cg_emit_stack_rel(e, "STA", 7);
+            cg_emit_stack_rel(e, "LDA", 1); cg_emit_stack_rel(e, "STA", 5);
+            cg_emit_immediate(e, "LDA", 0);
+            cg_emit_stack_rel(e, "STA", 3); cg_emit_stack_rel(e, "STA", 1);
+        } else {
+            cg_emit_stack_rel(e, "LDA", 1); cg_emit_stack_rel(e, "STA", 7);
+            cg_emit_immediate(e, "LDA", 0);
+            cg_emit_stack_rel(e, "STA", 5);
+            cg_emit_stack_rel(e, "STA", 3); cg_emit_stack_rel(e, "STA", 1);
+        }
+        *end_node = use;
+        return true;
+    }
+    case PC_SRQ: {
+        int k = (int)(uval & 63ULL);
+        if (k == 0) { *end_node = use; return true; }
+        if (k != 16 && k != 32 && k != 48) return false;
+        if (k == 16) {
+            cg_emit_stack_rel(e, "LDA", 3); cg_emit_stack_rel(e, "STA", 1);
+            cg_emit_stack_rel(e, "LDA", 5); cg_emit_stack_rel(e, "STA", 3);
+            cg_emit_stack_rel(e, "LDA", 7); cg_emit_stack_rel(e, "STA", 5);
+            cg_emit_immediate(e, "LDA", 0); cg_emit_stack_rel(e, "STA", 7);
+        } else if (k == 32) {
+            cg_emit_stack_rel(e, "LDA", 5); cg_emit_stack_rel(e, "STA", 1);
+            cg_emit_stack_rel(e, "LDA", 7); cg_emit_stack_rel(e, "STA", 3);
+            cg_emit_immediate(e, "LDA", 0);
+            cg_emit_stack_rel(e, "STA", 5); cg_emit_stack_rel(e, "STA", 7);
+        } else {
+            cg_emit_stack_rel(e, "LDA", 7); cg_emit_stack_rel(e, "STA", 1);
+            cg_emit_immediate(e, "LDA", 0);
+            cg_emit_stack_rel(e, "STA", 3);
+            cg_emit_stack_rel(e, "STA", 5); cg_emit_stack_rel(e, "STA", 7);
+        }
+        *end_node = use;
+        return true;
+    }
+    case PC_SAQ: {
+        int k = (int)(uval & 63ULL);
+        if (k == 0) { *end_node = use; return true; }
+        if (k != 16 && k != 32 && k != 48) return false;
+        int id = cg_lbl_id++;
+        if (k == 16) {
+            cg_emit_stack_rel(e, "LDA", 3); cg_emit_stack_rel(e, "STA", 1);
+            cg_emit_stack_rel(e, "LDA", 5); cg_emit_stack_rel(e, "STA", 3);
+            cg_emit_immediate(e, "LDX", 0);
+            cg_emit_stack_rel(e, "LDA", 7); cg_emit_stack_rel(e, "STA", 5);
+            cg_emit_branch_lbl(e, "BPL", "QSAS", id);
+            cg_emit_implied(e, "DEX");
+            cg_emit_lbl(e, "QSAS", id);
+            cg_emit_implied(e, "TXA");
+            cg_emit_stack_rel(e, "STA", 7);
+        } else if (k == 32) {
+            cg_emit_stack_rel(e, "LDA", 5); cg_emit_stack_rel(e, "STA", 1);
+            cg_emit_immediate(e, "LDX", 0);
+            cg_emit_stack_rel(e, "LDA", 7); cg_emit_stack_rel(e, "STA", 3);
+            cg_emit_branch_lbl(e, "BPL", "QSAS", id);
+            cg_emit_implied(e, "DEX");
+            cg_emit_lbl(e, "QSAS", id);
+            cg_emit_implied(e, "TXA");
+            cg_emit_stack_rel(e, "STA", 5); cg_emit_stack_rel(e, "STA", 7);
+        } else {
+            cg_emit_immediate(e, "LDX", 0);
+            cg_emit_stack_rel(e, "LDA", 7); cg_emit_stack_rel(e, "STA", 1);
+            cg_emit_branch_lbl(e, "BPL", "QSAS", id);
+            cg_emit_implied(e, "DEX");
+            cg_emit_lbl(e, "QSAS", id);
+            cg_emit_implied(e, "TXA");
+            cg_emit_stack_rel(e, "STA", 3);
+            cg_emit_stack_rel(e, "STA", 5); cg_emit_stack_rel(e, "STA", 7);
+        }
+        *end_node = use;
+        return true;
+    }
+    case PC_EQU: case PC_NEQ:
+        if (uval != 0ULL || !cg_type_is_quad_sized(use->optype)) return false;
+        cg_emit_implied(e, "PLA");
+        cg_emit_direct(e, "STA", 4);
+        cg_emit_implied(e, "PLA");
+        cg_emit_direct(e, "ORA", 4);
+        cg_emit_direct(e, "STA", 4);
+        cg_emit_implied(e, "PLA");
+        cg_emit_direct(e, "ORA", 4);
+        cg_emit_direct(e, "STA", 4);
+        cg_emit_implied(e, "PLA");
+        cg_emit_direct(e, "ORA", 4);
+        emit_wide_cmp_finish(e, use->opcode, cg_type_is_unsigned(use->optype), false, use, end_node);
+        return true;
+    case PC_LES: case PC_GEQ:
+        if (uval != 0ULL || !cg_type_is_quad_sized(use->optype) ||
+            cg_type_is_unsigned(use->optype)) return false;
+        cg_emit_implied(e, "PLA");
+        cg_emit_implied(e, "PLA");
+        cg_emit_implied(e, "PLA");
+        cg_emit_implied(e, "PLA");
+        emit_wide_cmp_finish(e, use->opcode, false, true, use, end_node);
         return true;
     default:
         return false;
@@ -6211,14 +6406,23 @@ static void gen_function_stack(cg_emitter_t *e, const gen_func_record_t *func,
                 imm = fold_word_const_run(imm, &use, &last_unary);
                 if (last_unary)
                     n = last_unary; /* loop steps past each unary */
+                cg_ir_node_t *wide_end = NULL;
                 if (use && use->opcode == PC_CNV &&
                     ((cg_type_t)use->q == CG_TYPE_WORD || (cg_type_t)use->q == CG_TYPE_UWORD) &&
                     ((cg_type_t)use->r == CG_TYPE_LONG || (cg_type_t)use->r == CG_TYPE_ULONG) &&
                     emit_const_long_op(e, (cg_type_t)use->q == CG_TYPE_UWORD
                                               ? (uint32_t)imm
                                               : (uint32_t)(int32_t)(int16_t)imm,
-                                       use->next)) {
-                    n = use->next; /* loop steps past the conversion and the operation */
+                                       use->next, &wide_end)) {
+                    n = wide_end; /* loop steps past conversion, operation, and any fused branch */
+                } else if (use && use->opcode == PC_CNV &&
+                    ((cg_type_t)use->q == CG_TYPE_WORD || (cg_type_t)use->q == CG_TYPE_UWORD) &&
+                    ((cg_type_t)use->r == CG_TYPE_LLONG || (cg_type_t)use->r == CG_TYPE_ULLONG) &&
+                    emit_const_quad_op(e, (cg_type_t)use->q == CG_TYPE_UWORD
+                                              ? (uint64_t)imm
+                                              : (uint64_t)(int64_t)(int16_t)imm,
+                                       use->next, &wide_end)) {
+                    n = wide_end;
                 } else if (use && (use->opcode == PC_SHL ||
                             use->opcode == PC_SHR ||
                             use->opcode == PC_ASR)) {
@@ -6330,12 +6534,17 @@ static void gen_function_stack(cg_emitter_t *e, const gen_func_record_t *func,
                     cg_emit_implied(e, "PHA");
                 }
             } else if (cg_type_is_quad_sized(n->optype)) {
-                /* Push 64-bit value: high word first, then low word */
-                int64_t val64 = n->operand.quad_val;
-                cg_emit_pea_value(e, (int)((val64 >> 48) & 0xFFFF));
-                cg_emit_pea_value(e, (int)((val64 >> 32) & 0xFFFF));
-                cg_emit_pea_value(e, (int)((val64 >> 16) & 0xFFFF));
-                cg_emit_pea_value(e, (int)(val64 & 0xFFFF));
+                cg_ir_node_t *quad_end = NULL;
+                if (emit_const_quad_op(e, (uint64_t)n->operand.quad_val, n->next, &quad_end)) {
+                    n = quad_end;
+                } else {
+                    /* Push 64-bit value: high word first, then low word */
+                    int64_t val64 = n->operand.quad_val;
+                    cg_emit_pea_value(e, (int)((val64 >> 48) & 0xFFFF));
+                    cg_emit_pea_value(e, (int)((val64 >> 32) & 0xFFFF));
+                    cg_emit_pea_value(e, (int)((val64 >> 16) & 0xFFFF));
+                    cg_emit_pea_value(e, (int)(val64 & 0xFFFF));
+                }
             } else if (cg_type_is_float(n->optype)) {
                 if (config && config->fixed_point) {
                     /* Push 16.16 fixed-point in 10-byte slot */
@@ -6355,8 +6564,9 @@ static void gen_function_stack(cg_emitter_t *e, const gen_func_record_t *func,
                         cg_emit_pea_value(e, ext[i]);
                 }
             } else if (cg_type_is_long_sized(n->optype)) {
-                if (emit_const_long_op(e, (uint32_t)n->operand.long_val, n->next)) {
-                    n = n->next; /* loop steps past the operation */
+                cg_ir_node_t *long_end = NULL;
+                if (emit_const_long_op(e, (uint32_t)n->operand.long_val, n->next, &long_end)) {
+                    n = long_end; /* loop steps past operation and any fused branch */
                 } else {
                     /* Push 32-bit value: high word first, then low word */
                     int32_t val = n->operand.long_val;
@@ -8515,13 +8725,49 @@ static void gen_function_stack(cg_emitter_t *e, const gen_func_record_t *func,
                 cg_emit_implied(e, "PLA");  /* pop result into A, sets N/Z */
                 runtime_cmp = true;
             } else if (cg_type_is_long_sized(n->optype)) {
-                /* 32-bit comparison via runtime stub.
-                 * Returns result on stack: <0 if a<b, 0 if a==b, >0 if a>b. */
-                cg_emit_comment(e, "32-bit compare (calls %s)",
-                                is_unsigned ? "~CMPU32" : "~CMP32");
-                cg_emit_jsl(e, is_unsigned ? "~CMPU32" : "~CMP32");
-                cg_emit_implied(e, "PLA");  /* pop result into A, sets N/Z */
-                runtime_cmp = true;
+                /* Inline 32-bit comparison (no ~CMP32/~CMPU32 call). */
+                if (n->opcode == PC_EQU || n->opcode == PC_NEQ) {
+                    cg_emit_implied(e, "PLA");
+                    cg_emit_direct(e, "STA", 4);
+                    cg_emit_implied(e, "PLA");
+                    cg_emit_direct(e, "STA", 6);
+                    cg_emit_implied(e, "PLA");
+                    cg_emit_direct(e, "EOR", 4);
+                    cg_emit_direct(e, "STA", 4);
+                    cg_emit_implied(e, "PLA");
+                    cg_emit_direct(e, "EOR", 6);
+                    cg_emit_direct(e, "ORA", 4);
+                    emit_wide_cmp_finish(e, n->opcode, is_unsigned, false, n, &n);
+                } else if (n->opcode == PC_LES || n->opcode == PC_GEQ) {
+                    cg_emit_implied(e, "PLA");
+                    cg_emit_direct(e, "STA", 4);
+                    cg_emit_implied(e, "PLA");
+                    cg_emit_direct(e, "STA", 6);
+                    cg_emit_implied(e, "PLA");
+                    cg_emit_implied(e, "SEC");
+                    cg_emit_direct(e, "SBC", 4);
+                    cg_emit_implied(e, "PLA");
+                    cg_emit_direct(e, "SBC", 6);
+                    emit_wide_cmp_finish(e, n->opcode, is_unsigned, false, n, &n);
+                } else {
+                    /* a > b <=> b < a; a <= b <=> b >= a */
+                    pcode_t eff_op = (n->opcode == PC_GRT) ? PC_LES : PC_GEQ;
+                    cg_emit_implied(e, "PLA");
+                    cg_emit_implied(e, "TAX");
+                    cg_emit_implied(e, "PLA");
+                    cg_emit_implied(e, "TAY");
+                    cg_emit_implied(e, "PLA");
+                    cg_emit_direct(e, "STA", 4);
+                    cg_emit_implied(e, "PLA");
+                    cg_emit_direct(e, "STA", 6);
+                    cg_emit_implied(e, "TXA");
+                    cg_emit_implied(e, "SEC");
+                    cg_emit_direct(e, "SBC", 4);
+                    cg_emit_implied(e, "TYA");
+                    cg_emit_direct(e, "SBC", 6);
+                    emit_wide_cmp_finish(e, eff_op, is_unsigned, false, n, &n);
+                }
+                break;
             } else if (cg_type_is_float(n->optype)) {
                 /* Float comparison via runtime stub */
                 cg_emit_comment(e, "float compare (calls ~FCMP)");

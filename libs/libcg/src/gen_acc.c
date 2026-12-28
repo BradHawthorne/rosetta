@@ -524,7 +524,7 @@ static bool is_wide_v(const ax_t *x) {
 /* A condition on a long: a long value, or a long compared with zero. */
 static bool acc_cond_wide(const ax_t *x) {
     if (x->n->opcode == PC_NOT) x = x->l;
-    return is_wide(x) || (is_compare(x->n->opcode) && is_wide_t(x->n->optype));
+    return is_wide_v(x) || (is_compare(x->n->opcode) && is_wide_t(x->n->optype));
 }
 
 static bool acc_cmp_zero(const ax_t *x);
@@ -653,7 +653,8 @@ static bool acc_spine(const ax_t *x, const ax_t *j) {
         for (const ax_t *arg = x->l; arg; arg = arg->sib) {
             if (arg == j) return true;
             if (!acc_const(arg, &v) && !is_gaddr(arg) &&
-                arg->n->opcode != PC_LOD && arg->n->opcode != PC_LOP) return false;
+                !(!is_byte(arg) && (arg->n->opcode == PC_LOD || arg->n->opcode == PC_LOP)))
+                return false;
         }
         return false;
     case PC_NGI: case PC_NOT: case PC_CNV: case PC_INC: case PC_DEC:
@@ -707,7 +708,7 @@ static bool acc_waiting_dst(ax_t *const *stack, int count) {
     uint32_t v;
     place_t p;
     for (int k = 0; k < count; k++) {
-        if (acc_const(stack[k], &v) || is_addr(stack[k])) continue;
+        if (acc_const(stack[k], &v) || is_addr(stack[k]) || stack[k]->n->opcode == PC_LCA) continue;
         if (!is_wide(stack[k])) return false;
         acc_place(stack[k], 0, &p);
         if (p.kind != PL_PTR || !is_wide_dp(p.base)) return false;
@@ -798,8 +799,12 @@ static const char *acc_rt_name(int op) {
  * what nothing can change: constants and addresses. */
 static bool acc_waiting(ax_t *const *stack, int count) {
     uint32_t v;
-    for (int k = 0; k < count; k++)
-        if (!acc_const(stack[k], &v) && !is_addr(stack[k])) return false;
+    for (int k = 0; k < count; k++) {
+        const ax_t *x = stack[k];
+        if (!acc_const(x, &v) && !is_addr(x) && x->n->opcode != PC_LCA &&
+            !(!is_byte(x) && (x->n->opcode == PC_LOD || x->n->opcode == PC_LOP)))
+            return false;
+    }
     return true;
 }
 
@@ -1077,14 +1082,14 @@ static bool acc_build(acc_t *a, const cg_ir_node_t *ir) {
             /* Operands pushed before a `?:` wait under its condition. */
             if (sp < 1 || !acc_waiting(stack, sp - 1)) return false;
             st.val = stack[--sp];
-            if (!is_cond(st.val) && !is_value(st.val) && !is_wide(st.val) && !is_byte(st.val))
+            if (!is_cond(st.val) && !is_value(st.val) && !is_wide_v(st.val) && !is_byte(st.val))
                 return false;
             st.kind = AS_CJUMP;
             break;
         case PC_NOT:
             if (sp < 1) return false;
             l = stack[sp - 1];
-            if (!is_value(l) && !is_wide(l) && !is_byte(l) && !is_compare(l->n->opcode))
+            if (!is_value(l) && !is_wide_v(l) && !is_byte(l) && !is_compare(l->n->opcode))
                 return false;
             if (!(x = new_node(a, n, l, NULL))) return false;
             stack[sp - 1] = x;
@@ -1096,7 +1101,7 @@ static bool acc_build(acc_t *a, const cg_ir_node_t *ir) {
             if (is_word(n->optype)) {
                 if (!is_value(l) || !is_value(r)) return false;
             } else {
-                if (!is_wide_t(n->optype) || !is_wide(l) || !is_wide(r)) return false;
+                if (!is_wide_t(n->optype) || !is_wide_v(l) || !is_wide_v(r)) return false;
             }
             if (!(x = new_node(a, n, l, r))) return false;
             stack[sp - 1] = x;
@@ -2973,7 +2978,7 @@ static const char *acc_cond_test(cg_emitter_t *e, const acc_t *a, const ax_t *x,
         x = x->l;
         op = x->n->opcode;
     }
-    if (is_wide(x)) {
+    if (is_wide_v(x)) {
         if (is_wide_dp(x) && !loaded) {
             acc_direct(e, "LDA", dp_of(a, x->n));
             acc_direct(e, "ORA", dp_of(a, x->n) + 2);
