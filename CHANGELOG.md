@@ -9,6 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Smaller 32-bit division runtime (`stdlib/runtime`):**
+  - `~UDIV32`, `~UMOD32`, `~DIV32` and `~MOD32` now address their operands
+    in place: the direct page is pointed at the routine's stack frame, and
+    the dividend and divisor are read and shifted in their own stack slots
+    (DP-relative, so still bank-`$00` and independent of `DBR`) instead of
+    being copied into frame scratch. The frame shrinks to the remainder
+    (4 bytes unsigned, 6 bytes signed including the sign flag), and the
+    quotient of `~UDIV32`/`~DIV32` is built directly in the result slot, so
+    no final copy is needed. The 16/16 and 32/16 fast paths, bank
+    independence, IRQ reentrancy (no static scratch) and RT-06
+    (`~IOError := $8001`, result 0 on divide by zero) are unchanged.
+  - Segment sizes: `~UDIV32` 195 -> 172 B, `~UMOD32` 187 -> 172 B,
+    `~DIV32` 264 -> 241 B, `~MOD32` 249 -> 234 B; an applet linking both
+    `~UDIV32` and `~UMOD32` drops from 382 B to 344 B.
+  - Dropping the operand copies and the quotient copy also saves cycles
+    (for example `~UDIV32` 12345/10 935 -> 878, 1000000/10 1792 -> 1735 on
+    `sim_runner`, including the call harness).
+
 - **Inline 32-bit comparisons & targeted 64-bit optimizations (`libcg`):**
   - Expanded accumulator-generator (`gen_acc.c`) coverage so word/wide direct-page
     locals/parameters (`PC_LOD`/`PC_LOP`) and string literals (`PC_LCA`) may wait
