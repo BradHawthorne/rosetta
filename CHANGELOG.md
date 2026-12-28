@@ -9,6 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Bank-independent, IRQ-reentrant runtime & 16-bit fast paths (`stdlib/runtime`):**
+  - Converted all 16/32/64-bit integer multiply/divide/modulo and 32/64-bit
+    shift helpers, `~BLKMOV`, and the C heap/memory/string helpers
+    (`~malloc`, `~malloc32`, `~free`, `~strlen`, `~strcmp`, `~strcpy`,
+    `~memcpy`, `~memset`, `~memcpy32`, `~memset32`, `~MOVELEFT`,
+    `~MOVERIGHT`, `~FILLCHAR`) in `rt_core1.s` and `rt_core2.s` from
+    DBR-relative static scratch (`DS` / `LDA #_tmp / TCD`) to stack-framed
+    bank-`$00` Direct Page scratch. Callers running with `DBR != $00` and
+    preemptive IRQs can now link stock `rt.omf` directly without forking.
+  - Added early-exit 16-bit operand fast paths to `~MUL32`/`~UMUL32` (both
+    `b_hi == 0` and `a_hi == 0`, sharing unsigned two's-complement low-word
+    multiplication) and 16/16 + 32/16 fast paths to `~UDIV32`/`~UMOD32`/
+    `~DIV32`/`~MOD32`, plus fixed 17-bit/33-bit/65-bit remainder carry
+    handling when the divisor high bit is set.
+  - Added `cciigs_rt_reentrant` (`apps/cciigs/tests/test_rt_reentrant.py`)
+    verifying all converted helpers on `sim_runner` with `DBR = $02`,
+    `DP = $0420`, `--check-sp`, `--check-writes`, bank-crossing
+    `~memcpy32`/`~memset32`, RT-06 divide-by-zero, and nested frames.
 - **32-bit codegen optimizations (`libcg`):**
   - Constant-count 32-bit shifts (`<<`, unsigned `>>`, signed `>>`) are
     generated inline by both the accumulator generator (`gen_acc.c`) and the

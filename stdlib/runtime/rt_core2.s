@@ -21,54 +21,40 @@
 ;            result: A = pointer low word, X = bank; A=0 X=0 on failure
 ;=======================================================================
 ~malloc START
-        LDA 4,S             ; size
-        STA _size
-; NewHandle: result(4), size(4), userID(2), attributes(2), location(4)
-        PEA $0000            ; result space (high)
-        PEA $0000            ; result space (low)
-        PEA $0000            ; size high (always 0 for 16-bit)
-        LDA _size
-        PHA                  ; size low
-        PEA $0000            ; ownerID = 0 (current app)
-        PEA $C005            ; attributes: locked, fixed, noSpecialMem
-        PEA $0000            ; location high
-        PEA $0000            ; location low
-        LDX #$0902           ; NewHandle
+        PEA $0000           ; result space (high)
+        PEA $0000           ; result space (low)
+        PEA $0000           ; size high (always 0 for 16-bit)
+        LDA 10,S            ; size (was 4,S; +6 from 3 PEAs)
+        PHA                 ; size low
+        PEA $0000           ; ownerID = 0 (current app)
+        PEA $C005           ; attributes: locked, fixed, noSpecialMem
+        PEA $0000           ; location high
+        PEA $0000           ; location low
+        LDX #$0902          ; NewHandle
         JSL $E10000
-        BCS _fail            ; carry set = allocation failed
-; Handle returned on stack (4 bytes)
-        PLA                  ; handle_lo
-        STA _handle
-        PLA                  ; handle_hi
-        STA _handle+2
-; Dereference handle to get master pointer.  PHD/TCD wrap so [<0]
-; indirect-long resolves correctly — `LDA [_handle]` would otherwise
-; truncate the 24-bit absolute address of _handle to an 8-bit DP
-; offset (silent garbage; same bug ~NEW had before its fix).
+        BCS _fail
         PHD
-        LDA #_handle
-        TCD
-        LDA [<0]             ; A = ptr_lo (16-bit)
-        STA _result
+        TSC
+        TCD                 ; <3..6 = handle on stack
+        LDA [<3]            ; ptr_lo
+        PHA
         SEP #$20
         LDY #2
-        LDA [<0],Y           ; A = ptr_bank (8-bit)
+        LDA [<3],Y          ; ptr_bank
         REP #$20
         AND #$00FF
-        TAX                  ; X = ptr_bank
-        LDA _result          ; A = ptr_lo (abs — DBR-relative, unaffected by DP)
-        PLD                  ; restore caller's DP
+        TAX                 ; X = ptr_bank
+        PLA                 ; A = ptr_lo
+        PLD
+        PLY                 ; drop handle_lo
+        PLY                 ; drop handle_hi
         RTL
-_fail   PLA                  ; discard result space
+_fail   PLA
         PLA
         LDA #0
-        TAX                  ; return NULL (A=0, X=0)
+        TAX
         RTL
-_size   DS  2
-_handle DS  4
-_result DS  4
         ENDP
-
 ;=======================================================================
 ; MALLOC32 - C size_t-width entry point; legacy ~malloc stays 16-bit.
 ; Pass the full size to the Memory Manager, including its high word.
@@ -76,51 +62,41 @@ _result DS  4
 ;            result: A = pointer low word, X = bank; A=0 X=0 on failure
 ;=======================================================================
 ~malloc32 START
-        LDA 4,S
-        STA _size
-        LDA 6,S
-        STA _size+2
-        PEA $0000
-        PEA $0000
-        LDA _size+2
+        PEA $0000           ; result space (high)
+        PEA $0000           ; result space (low)
+        LDA 10,S            ; size_hi (was 6,S; +4 from 2 PEAs)
         PHA
-        LDA _size
+        LDA 10,S            ; size_lo (was 4,S; +6 from 2 PEAs + PHA)
         PHA
-        PEA $0000
-        PEA $C005
-        PEA $0000
-        PEA $0000
-        LDX #$0902
+        PEA $0000           ; ownerID = 0
+        PEA $C005           ; attributes
+        PEA $0000           ; location high
+        PEA $0000           ; location low
+        LDX #$0902          ; NewHandle
         JSL $E10000
         BCS _fail
-        PLA
-        STA _handle
-        PLA
-        STA _handle+2
         PHD
-        LDA #_handle
-        TCD
-        LDA [<0]
-        STA _result
+        TSC
+        TCD                 ; <3..6 = handle on stack
+        LDA [<3]            ; ptr_lo
+        PHA
         SEP #$20
         LDY #2
-        LDA [<0],Y
+        LDA [<3],Y          ; ptr_bank
         REP #$20
         AND #$00FF
-        TAX
-        LDA _result
+        TAX                 ; X = ptr_bank
+        PLA                 ; A = ptr_lo
         PLD
+        PLY                 ; drop handle_lo
+        PLY                 ; drop handle_hi
         RTL
 _fail   PLA
         PLA
         LDA #0
         TAX
         RTL
-_size   DS 4
-_handle DS 4
-_result DS 2
         ENDP
-
 ;=======================================================================
 ; FREE  ~free
 ; Args: ptr(4)    [stack: ret(3) ptr_lo(2) ptr_hi(2)]
@@ -130,41 +106,24 @@ _result DS 2
 ;=======================================================================
 ~free   START
         LDA 4,S             ; ptr_lo
-        ORA 6,S             ; ptr_hi — check for NULL
-        BEQ _done            ; free(NULL) is a no-op
-        LDA 4,S
-        STA _ptr
-        LDA 6,S
-        STA _ptr+2
-; FindHandle: push result(4), push pointer(4)
-        PEA $0000
-        PEA $0000
-        LDA _ptr+2
+        ORA 6,S             ; ptr_hi
+        BEQ _done
+        PEA $0000           ; FindHandle result space (high)
+        PEA $0000           ; FindHandle result space (low)
+        LDA 10,S            ; ptr_hi (was 6,S; +4)
         PHA
-        LDA _ptr
+        LDA 10,S            ; ptr_lo (was 4,S; +6)
         PHA
-        LDX #$1A02           ; FindHandle
+        LDX #$1A02          ; FindHandle
         JSL $E10000
-        BCS _fhfail          ; not found — must still pop result space
-        PLA                  ; handle_lo
-        STA _handle
-        PLA                  ; handle_hi
-        STA _handle+2
-; DisposeHandle: push handle(4)
-        LDA _handle+2
-        PHA
-        LDA _handle
-        PHA
-        LDX #$1002           ; DisposeHandle
+        BCS _fhfail
+        LDX #$1002          ; DisposeHandle (consumes 4-byte handle on stack)
         JSL $E10000
         BRA _done
-_fhfail PLA                  ; discard FindHandle result space (4 bytes)
-        PLA                  ; — without these, SP drifts +4 across RTL
+_fhfail PLA
+        PLA
 _done   RTL
-_ptr    DS  4
-_handle DS  4
         ENDP
-
 ;=======================================================================
 ; EXIT  ~exit
 ; Args: status(2)  [stack: ret(3) status(2)]
@@ -205,27 +164,21 @@ _qparms ANOP
 ;            result: A = length (word)
 ;=======================================================================
 ~strlen START
-        PHD                 ; save caller's DP
-        LDA #_ptr
-        TCD                 ; DP = absolute addr of _ptr
-        LDA 6,S             ; ptr_lo (was 4,S; +2 from PHD)
-        STA <0
-        LDA 8,S             ; ptr_hi (was 6,S)
-        STA <2
+        PHD
+        TSC
+        TCD                 ; <6 = ptr (4,S before PHD)
         LDY #0
-_loop   SEP #$20            ; 8-bit A for byte access
-        LDA [<0],Y          ; was [_ptr],Y — see DP-wrap pattern in ~NEW
-        REP #$20            ; back to 16-bit
+_loop   SEP #$20
+        LDA [<6],Y
+        REP #$20
         AND #$00FF
         BEQ _done
         INY
         BRA _loop
-_done   PLD                 ; restore caller's DP
-        TYA                 ; length in A
+_done   PLD
+        TYA
         RTL
-_ptr    DS  4
         ENDP
-
 ;=======================================================================
 ; STRCMP  ~strcmp
 ; Args: a(4) b(4)    [stack: ret(3) a_lo(2) a_hi(2) b_lo(2) b_hi(2)]
@@ -233,45 +186,34 @@ _ptr    DS  4
 ; ABI => A   args 8 · SP +0 · CALLER removes the 8 argument bytes
 ;            result: A = signed word (<0 / 0 / >0)
 ;=======================================================================
-~strcmp  START
-        PHD                 ; save caller's DP
-        LDA #_a
-        TCD                 ; DP = _a (so _b is at <4)
-        LDA 6,S             ; a_lo (was 4,S; +2 from PHD)
-        STA <0
-        LDA 8,S             ; a_hi
-        STA <2
-        LDA 10,S            ; b_lo
-        STA <4
-        LDA 12,S            ; b_hi
-        STA <6
+~strcmp START
+        PHD
+        TSC
+        TCD                 ; <6 = a, <10 = b
         LDY #0
 _loop   SEP #$20
-        LDA [<0],Y          ; was [_a],Y
+        LDA [<6],Y
         SEC
-        SBC [<4],Y          ; was [_b],Y
-        BNE _diff           ; bytes differ
-        LDA [<0],Y          ; was [_a],Y
+        SBC [<10],Y
+        BNE _diff
+        LDA [<6],Y
         REP #$20
         AND #$00FF
-        BEQ _equal          ; both hit null
+        BEQ _equal
         INY
         BRA _loop
 _diff   REP #$20
-        BCS _pos            ; a > b (unsigned byte comparison)
+        BCS _pos
         PLD
-        LDA #$FFFF          ; return -1
+        LDA #$FFFF
         RTL
 _pos    PLD
-        LDA #1              ; return +1
+        LDA #1
         RTL
 _equal  PLD
-        LDA #0              ; return 0
+        LDA #0
         RTL
-_a      DS  4
-_b      DS  4
         ENDP
-
 ;=======================================================================
 ; STRCPY  ~strcpy
 ; Args: dst(4) src(4)  [stack: ret(3) dst_lo(2) dst_hi(2) src_lo(2) src_hi(2)]
@@ -280,34 +222,23 @@ _b      DS  4
 ;            result: A = dst low word, X = dst bank
 ;=======================================================================
 ~strcpy START
-        PHD                 ; save caller's DP
-        LDA #_dst
-        TCD                 ; DP = _dst (so _src at <4)
-        LDA 6,S             ; dst_lo (was 4,S; +2 from PHD)
-        STA <0
-        LDA 8,S             ; dst_hi
-        STA <2
-        LDA 10,S            ; src_lo
-        STA <4
-        LDA 12,S            ; src_hi
-        STA <6
+        PHD
+        TSC
+        TCD                 ; <6 = dst, <10 = src
         LDY #0
 _loop   SEP #$20
-        LDA [<4],Y          ; was [_src],Y
-        STA [<0],Y          ; was [_dst],Y
-        BEQ _null           ; copied null byte, done
+        LDA [<10],Y
+        STA [<6],Y
+        BEQ _null
         REP #$20
         INY
         BRA _loop
 _null   REP #$20
-        LDX <2              ; dst_hi from DP scratch
-        LDA <0              ; dst_lo from DP scratch
+        LDX <8              ; dst_hi
+        LDA <6              ; dst_lo
         PLD
         RTL
-_dst    DS  4
-_src    DS  4
         ENDP
-
 ;=======================================================================
 ; MEMCPY  ~memcpy
 ; Args: dst(4) src(4) n(2)
@@ -317,36 +248,25 @@ _src    DS  4
 ;            result: A = dst low word, X = dst bank
 ;=======================================================================
 ~memcpy START
-        PHD                 ; save caller's DP
-        LDA #_dst
-        TCD                 ; DP = _dst (so _src at <4)
-        LDA 6,S             ; dst_lo (was 4,S; +2 from PHD)
-        STA <0
-        LDA 8,S             ; dst_hi
-        STA <2
-        LDA 10,S            ; src_lo
-        STA <4
-        LDA 12,S            ; src_hi
-        STA <6
-        LDA 14,S            ; n (was 12,S)
+        PHD
+        TSC
+        TCD                 ; <6 = dst, <10 = src, <14 = n
+        LDA <14
         BEQ _done
-        TAX                 ; X = count
+        TAX
         LDY #0
 _loop   SEP #$20
-        LDA [<4],Y          ; was [_src],Y
-        STA [<0],Y          ; was [_dst],Y
+        LDA [<10],Y
+        STA [<6],Y
         REP #$20
         INY
         DEX
         BNE _loop
-_done   LDX <2              ; dst_hi from DP scratch
-        LDA <0              ; dst_lo from DP scratch
+_done   LDX <8              ; dst_hi
+        LDA <6              ; dst_lo
         PLD
         RTL
-_dst    DS  4
-_src    DS  4
         ENDP
-
 ;=======================================================================
 ; MEMSET  ~memset
 ; Args: dst(4) c(2) n(2)
@@ -356,31 +276,25 @@ _src    DS  4
 ;            result: A = dst low word, X = dst bank
 ;=======================================================================
 ~memset START
-        PHD                 ; save caller's DP
-        LDA #_dst
-        TCD                 ; DP = _dst
-        LDA 6,S             ; dst_lo (was 4,S; +2 from PHD)
-        STA <0
-        LDA 8,S             ; dst_hi
-        STA <2
-        LDA 12,S            ; n (was 10,S)
+        PHD
+        TSC
+        TCD                 ; <6 = dst, <10 = c, <12 = n
+        LDA <12
         BEQ _done
-        TAX                 ; X = count
+        TAX
         LDY #0
-        SEP #$20            ; 8-bit A for byte fill
-        LDA 10,S            ; c (was 8,S — only low byte used)
-_loop   STA [<0],Y          ; was [_dst],Y
+        SEP #$20
+        LDA <10
+_loop   STA [<6],Y
         INY
         DEX
         BNE _loop
-        REP #$20            ; restore 16-bit A
-_done   LDX <2              ; dst_hi from DP scratch
-        LDA <0              ; dst_lo from DP scratch
+        REP #$20
+_done   LDX <8              ; dst_hi
+        LDA <6              ; dst_lo
         PLD
         RTL
-_dst    DS  4
         ENDP
-
 ;=======================================================================
 ; MEMCPY32 - C size_t-width entry point; legacy ~memcpy stays 16-bit.
 ; Args: dst(4) src(4) n(4). Advance bank bytes whenever Y wraps so a copy
@@ -390,19 +304,23 @@ _dst    DS  4
 ;=======================================================================
 ~memcpy32 START
         PHD
-        LDA #_dst
+        TSC
+        SEC
+        SBC #12
+        TCS
+        INC A
         TCD
-        LDA 6,S
+        LDA 18,S            ; dst_lo
         STA <0
-        LDA 8,S
+        LDA 20,S            ; dst_hi
         STA <2
-        LDA 10,S
+        LDA 22,S            ; src_lo
         STA <4
-        LDA 12,S
+        LDA 24,S            ; src_hi
         STA <6
-        LDA 14,S
+        LDA 26,S            ; count_lo
         STA <8
-        LDA 16,S
+        LDA 28,S            ; count_hi
         STA <10
         ORA <8
         BEQ _done
@@ -423,16 +341,18 @@ _declo  DEC <8
         INC <2
         INC <6
         BRA _loop
-_done   LDA 8,S
+_done   LDA 20,S            ; original dst_hi
         TAX
-        LDA 6,S
+        LDA 18,S            ; original dst_lo
+        TAY
+        TSC
+        CLC
+        ADC #12
+        TCS
         PLD
+        TYA
         RTL
-_dst    DS 4
-_src    DS 4
-_count  DS 4
         ENDP
-
 ;=======================================================================
 ; MEMSET32 - C size_t-width entry point; legacy ~memset stays 16-bit.
 ; Args: dst(4) c(2) n(4). Character conversion is to unsigned char.
@@ -441,17 +361,21 @@ _count  DS 4
 ;=======================================================================
 ~memset32 START
         PHD
-        LDA #_dst
+        TSC
+        SEC
+        SBC #10
+        TCS
+        INC A
         TCD
-        LDA 6,S
+        LDA 16,S            ; dst_lo
         STA <0
-        LDA 8,S
+        LDA 18,S            ; dst_hi
         STA <2
-        LDA 10,S
+        LDA 20,S            ; value
         STA <4
-        LDA 12,S
+        LDA 22,S            ; count_lo
         STA <6
-        LDA 14,S
+        LDA 24,S            ; count_hi
         STA <8
         ORA <6
         BEQ _done
@@ -471,16 +395,18 @@ _declo  DEC <6
         BNE _loop
         INC <2
         BRA _loop
-_done   LDA 8,S
+_done   LDA 18,S            ; original dst_hi
         TAX
-        LDA 6,S
+        LDA 16,S            ; original dst_lo
+        TAY
+        TSC
+        CLC
+        ADC #10
+        TCS
         PLD
+        TYA
         RTL
-_dst    DS 4
-_value  DS 2
-_count  DS 4
         ENDP
-
 ;***********************************************************************
 ;*                                                                     *
 ;*  PASCAL STRING FUNCTIONS (Tier 1)                                   *
@@ -966,35 +892,23 @@ _di     DS  2
 ;            result: none
 ;=======================================================================
 ~MOVELEFT START
-        PHD                 ; save caller's DP
-        LDA #_src
-        TCD                 ; DP = _src (so _dst at <4)
-        LDA 12,S            ; src_lo (was 10,S; +2 from PHD)
-        STA <0
-        LDA 14,S            ; src_hi
-        STA <2
-        LDA 8,S             ; dst_lo
-        STA <4
-        LDA 10,S            ; dst_hi
-        STA <6
-        LDA 6,S             ; count (was 4,S)
+        PHD
+        TSC
+        TCD                 ; <6 = count, <8 = dst, <12 = src
+        LDA <6
         BEQ _done
         TAX
         LDY #0
 _loop   SEP #$20
-        LDA [<0],Y          ; was [_src],Y
-        STA [<4],Y          ; was [_dst],Y
+        LDA [<12],Y
+        STA [<8],Y
         REP #$20
         INY
         DEX
         BNE _loop
-_done   PLD                 ; restore caller's DP
-; CUP handler cleans args
+_done   PLD
         RTL
-_src    DS  4
-_dst    DS  4
         ENDP
-
 ;=======================================================================
 ; ~MOVERIGHT - Copy bytes backward (overlapping safe)
 ; Stack: ret(3) count(2) dst_ptr(4) src_ptr(4)
@@ -1003,38 +917,24 @@ _dst    DS  4
 ;            result: none
 ;=======================================================================
 ~MOVERIGHT START
-        PHD                 ; save caller's DP
-        LDA #_src
-        TCD                 ; DP = _src (so _dst at <4)
-        LDA 12,S            ; src_lo (was 10,S; +2 from PHD)
-        STA <0
-        LDA 14,S            ; src_hi
-        STA <2
-        LDA 8,S             ; dst_lo
-        STA <4
-        LDA 10,S            ; dst_hi
-        STA <6
-        LDA 6,S             ; count (was 4,S)
+        PHD
+        TSC
+        TCD                 ; <6 = count, <8 = dst, <12 = src
+        LDA <6
         BEQ _done
-        TAY                 ; Y = count
-        DEY                 ; Y = count - 1
-        INY                 ; restore for TAX below
         TAX
-        DEY                 ; Y = count - 1 (start from end)
+        TAY
+        DEY
 _loop   SEP #$20
-        LDA [<0],Y          ; was [_src],Y
-        STA [<4],Y          ; was [_dst],Y
+        LDA [<12],Y
+        STA [<8],Y
         REP #$20
         DEY
         DEX
         BNE _loop
-_done   PLD                 ; restore caller's DP
-; CUP handler cleans args
+_done   PLD
         RTL
-_src    DS  4
-_dst    DS  4
         ENDP
-
 ;=======================================================================
 ; ~FILLCHAR - Fill memory with a byte value
 ; Stack: ret(3) ch(2) count(2) dst_ptr(4)
@@ -1043,30 +943,23 @@ _dst    DS  4
 ;            result: none
 ;=======================================================================
 ~FILLCHAR START
-        PHD                 ; save caller's DP
-        LDA #_dst
-        TCD                 ; DP = _dst
-        LDA 10,S            ; dst_lo (was 8,S; +2 from PHD)
-        STA <0
-        LDA 12,S            ; dst_hi
-        STA <2
-        LDA 8,S             ; count (was 6,S)
+        PHD
+        TSC
+        TCD                 ; <6 = ch, <8 = count, <10 = dst
+        LDA <8
         BEQ _done
         TAX
         LDY #0
-        LDA 6,S             ; ch (was 4,S)
-        SEP #$20            ; 8-bit mode for byte fill
-_loop   STA [<0],Y          ; was [_dst],Y
+        LDA <6
+        SEP #$20
+_loop   STA [<10],Y
         INY
         DEX
         BNE _loop
         REP #$20
-_done   PLD                 ; restore caller's DP
-; CUP handler cleans args
+_done   PLD
         RTL
-_dst    DS  4
         ENDP
-
 ;***********************************************************************
 ;*                                                                     *
 ;*  PASCAL UTILITY BUILT-INS (Tier 2)                                  *

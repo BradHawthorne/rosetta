@@ -95,6 +95,13 @@
 ; REENTRANCY
 ;=======================================================================
 ;
+; Integer arithmetic/shifts (16/32/64-bit), ~BLKMOV, ~CALLIND, and the C
+; heap/memory/string helpers in rt_core1.s/rt_core2.s (~malloc/~malloc32/~free,
+; ~strlen/~strcmp/~strcpy/~memcpy/~memset/~memcpy32/~memset32, ~MOVELEFT/
+; ~MOVERIGHT/~FILLCHAR, strncpy/c2pstr/p2cstr) use stack-framed bank-$00 Direct
+; Page scratch and are bank-independent (DBR != $00 safe) and IRQ-reentrant.
+; Remaining Pascal I/O, set, string-return (~COPY/~RETBUF), and SANE float
+; helpers still use static storage and are NOT reentrant.  Previously:
 ; NO routine here is reentrant or interrupt-safe.  All working storage is
 ; static and statically allocated inside each segment, so an interrupt
 ; handler that itself performs floating point corrupts an in-flight ~FADD.

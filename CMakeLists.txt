@@ -9975,6 +9975,18 @@ if(Python3_Interpreter_FOUND)
     set_tests_properties(cciigs_acc_wide_opt PROPERTIES
         SKIP_RETURN_CODE 77
         LABELS "cciigs;codegen;behavioral;value-harness" TIMEOUT 180)
+    # Wave 2 runtime reentrancy, bank-independence (DBR != 0), and 16-bit fast paths.
+    add_test(NAME cciigs_rt_reentrant
+        COMMAND ${ROSETTA_TEST_WRAP} ${Python3_EXECUTABLE}
+                ${CMAKE_SOURCE_DIR}/apps/cciigs/tests/test_rt_reentrant.py
+                --cc $<TARGET_FILE:cciigs>
+                --as $<TARGET_FILE:asmiigs>
+                --ln $<TARGET_FILE:linkiigs>
+                --sim $<TARGET_FILE:sim_runner>
+                --rt ${CMAKE_BINARY_DIR}/stdlib/rt.omf)
+    set_tests_properties(cciigs_rt_reentrant PROPERTIES
+        SKIP_RETURN_CODE 77
+        LABELS "cciigs;runtime;behavioral;value-harness" TIMEOUT 180)
     # Ledger CG-acc-sumspill: a long sum spilled to a scratch temp stores its low word first.
     add_test(NAME cciigs_acc_sumspill
         COMMAND ${ROSETTA_TEST_WRAP} ${Python3_EXECUTABLE}

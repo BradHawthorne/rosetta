@@ -22,24 +22,37 @@
 ;            result: 2 bytes on stack
 ;=======================================================================
 ~MUL16  START
-        LDA 6,S             ; a
-        STA _work
-        LDA 4,S             ; b
-        STA _work+2
-        STZ _work+4          ; result = 0
-        LDX #16
-_loop   LSR _work            ; shift a right
-        BCC _skip
-        LDA _work+4
+        PHD
+        TSC
+        SEC
+        SBC #6
+        TCS
+        INC A
+        TCD
+        LDA 14,S            ; a
+        STA <0
+        LDA 12,S            ; b
+        STA <2
+        STZ <4              ; res = 0
+        LDA <2
+        BEQ _done
+_loop   LSR <2
+        BCC _shift
+        LDA <4
         CLC
-        ADC _work+2
-        STA _work+4
-_skip   ASL _work+2          ; b <<= 1
-        DEX
-        BNE _loop
-; Store result and remove b from stack
-        LDA _work+4
-        STA 6,S
+        ADC <0
+        STA <4
+        LDA <2
+        BEQ _done
+_shift  ASL <0
+        BRA _loop
+_done   LDA <4
+        STA 14,S
+        TSC
+        CLC
+        ADC #6
+        TCS
+        PLD
         SEP #$20
         LDA 3,S
         STA 5,S
@@ -48,32 +61,44 @@ _skip   ASL _work+2          ; b <<= 1
         STA 3,S
         PLA
         RTL
-_work   DS  16
         ENDP
-
 ;=======================================================================
 ; 16-BIT UNSIGNED MULTIPLY (same algorithm, unsigned is identical)
 ; ABI => S   args 4 · SP +2 · callee cleans; caller removes nothing
 ;            result: 2 bytes on stack
 ;=======================================================================
 ~UMUL16 START
-        LDA 6,S
-        STA _work
-        LDA 4,S
-        STA _work+2
-        STZ _work+4
-        LDX #16
-_loop   LSR _work
-        BCC _skip
-        LDA _work+4
+        PHD
+        TSC
+        SEC
+        SBC #6
+        TCS
+        INC A
+        TCD
+        LDA 14,S            ; a
+        STA <0
+        LDA 12,S            ; b
+        STA <2
+        STZ <4              ; res = 0
+        LDA <2
+        BEQ _done
+_loop   LSR <2
+        BCC _shift
+        LDA <4
         CLC
-        ADC _work+2
-        STA _work+4
-_skip   ASL _work+2
-        DEX
-        BNE _loop
-        LDA _work+4
-        STA 6,S
+        ADC <0
+        STA <4
+        LDA <2
+        BEQ _done
+_shift  ASL <0
+        BRA _loop
+_done   LDA <4
+        STA 14,S
+        TSC
+        CLC
+        ADC #6
+        TCS
+        PLD
         SEP #$20
         LDA 3,S
         STA 5,S
@@ -82,9 +107,7 @@ _skip   ASL _work+2
         STA 3,S
         PLA
         RTL
-_work   DS  16
         ENDP
-
 ;=======================================================================
 ; 16-BIT SIGNED DIVIDE  a / b
 ; Stack on entry: ret(3) b(2) a(2)
@@ -93,60 +116,65 @@ _work   DS  16
 ; NOTE  divisor 0 leaves an all-ones quotient, silently (ledger RT-06).
 ;=======================================================================
 ~DIV16  START
-; Handle signs: compute abs values, track sign of result
-        LDA 6,S             ; a
-        STA _work
-        LDA 4,S             ; b
-        STA _work+2
-; Ledger RT-06.  A zero divisor used to succeed every trial subtract, so the
-; quotient filled with ones: 100u/0u gave $FFFF and the 64-bit form gave
-; $FFFFFFFFFFFFFFFF, silently.  C leaves the result undefined so garbage is
-; legal there, but Pascal requires a detectable runtime error and pciigs has no
-; guard of its own -- an all-ones answer was the worst of both.
-; Now: ~IOError := $8001 (RT_ERR_DIVZERO -- outside the GS/OS code range, so it
-; cannot be confused with one), and the operands are replaced with 0/1 so the
-; existing loop yields a DEFINED quotient and remainder of 0.  Pascal sees it
-; through `ioresult`; C programs that ignore it get 0 instead of all-ones.
-        LDA _work+2          ; divisor
+        PHD
+        TSC
+        SEC
+        SBC #8
+        TCS
+        INC A
+        TCD
+        LDA 16,S            ; a
+        STA <0
+        LDA 14,S            ; b
+        STA <2
         BNE _rt06
         LDA #$8001
         STA >~IOError
-        STZ _work            ; dividend := 0
-        LDA #1
-        STA _work+2          ; divisor  := 1  -> quotient/remainder 0
-_rt06   ANOP
-        STZ _work+6          ; sign flag
-; Make a positive
-        LDA _work
+        STZ <0
+        BRA _store
+_rt06   STZ <6              ; sign
+        LDA <0
         BPL _apos
         EOR #$FFFF
-        INA
-        STA _work
-        LDA _work+6
-        EOR #1
-        STA _work+6
-_apos
-; Make b positive
-        LDA _work+2
+        INC A
+        STA <0
+        INC <6
+_apos   LDA <2
         BPL _bpos
         EOR #$FFFF
-        INA
-        STA _work+2
-        LDA _work+6
+        INC A
+        STA <2
+        LDA <6
         EOR #1
-        STA _work+6
-_bpos
-; Unsigned divide
-        JSR _udiv16
-; Apply sign
-        LDA _work+6
-        BEQ _done
-        LDA _work+4          ; negate quotient
+        STA <6
+_bpos   STZ <4              ; rem = 0
+        LDX #16
+_dloop  ASL <0
+        ROL <4
+        BCS _sub
+        LDA <4
+        CMP <2
+        BCC _skip
+_sub    LDA <4
+        SEC
+        SBC <2
+        STA <4
+        INC <0
+_skip   DEX
+        BNE _dloop
+        LDA <6
+        BEQ _store
+        LDA <0
         EOR #$FFFF
-        INA
-        STA _work+4
-_done   LDA _work+4
-        STA 6,S
+        INC A
+        STA <0
+_store  LDA <0
+        STA 16,S
+        TSC
+        CLC
+        ADC #8
+        TCS
+        PLD
         SEP #$20
         LDA 3,S
         STA 5,S
@@ -155,29 +183,7 @@ _done   LDA _work+4
         STA 3,S
         PLA
         RTL
-
-; Internal unsigned 16-bit divide: _work / _work+2 -> quotient _work+4, remainder _work+8
-_udiv16 STZ _work+4          ; quotient = 0
-        STZ _work+8          ; remainder = 0
-        LDX #16
-_dloop  ASL _work            ; shift dividend left into remainder
-        ROL _work+8
-        LDA _work+8
-        SEC
-        SBC _work+2          ; try subtract divisor
-        BCC _dskip
-        STA _work+8
-        SEC                  ; quotient bit = 1
-        BRA _dset
-_dskip  CLC                  ; quotient bit = 0
-_dset   ROL _work+4          ; shift carry into quotient
-        DEX
-        BNE _dloop
-        RTS
-
-_work   DS  16
         ENDP
-
 ;=======================================================================
 ; 16-BIT SIGNED MODULUS  a % b
 ; ABI => S   args 4 · SP +2 · callee cleans; caller removes nothing
@@ -185,65 +191,61 @@ _work   DS  16
 ; NOTE  divisor 0 leaves an all-ones quotient, silently (ledger RT-06).
 ;=======================================================================
 ~MOD16  START
-        LDA 6,S             ; a
-        STA _work
-        LDA 4,S             ; b
-        STA _work+2
-; Ledger RT-06.  A zero divisor used to succeed every trial subtract, so the
-; quotient filled with ones: 100u/0u gave $FFFF and the 64-bit form gave
-; $FFFFFFFFFFFFFFFF, silently.  C leaves the result undefined so garbage is
-; legal there, but Pascal requires a detectable runtime error and pciigs has no
-; guard of its own -- an all-ones answer was the worst of both.
-; Now: ~IOError := $8001 (RT_ERR_DIVZERO -- outside the GS/OS code range, so it
-; cannot be confused with one), and the operands are replaced with 0/1 so the
-; existing loop yields a DEFINED quotient and remainder of 0.  Pascal sees it
-; through `ioresult`; C programs that ignore it get 0 instead of all-ones.
-        LDA _work+2          ; divisor
+        PHD
+        TSC
+        SEC
+        SBC #8
+        TCS
+        INC A
+        TCD
+        LDA 16,S            ; a
+        STA <0
+        LDA 14,S            ; b
+        STA <2
         BNE _rt06
         LDA #$8001
         STA >~IOError
-        STZ _work            ; dividend := 0
-        LDA #1
-        STA _work+2          ; divisor  := 1  -> quotient/remainder 0
-_rt06   ANOP
-        STZ _work+6          ; sign of remainder = sign of dividend
-; Make a positive, track sign
-        LDA _work
+        STZ <4
+        BRA _store
+_rt06   STZ <6              ; sign of remainder = sign of dividend
+        LDA <0
         BPL _apos
         EOR #$FFFF
-        INA
-        STA _work
-        INC _work+6
-_apos
-; Make b positive
-        LDA _work+2
+        INC A
+        STA <0
+        INC <6
+_apos   LDA <2
         BPL _bpos
         EOR #$FFFF
-        INA
-        STA _work+2
-_bpos
-; Unsigned divide to get remainder
-        STZ _work+4          ; quotient (unused)
-        STZ _work+8          ; remainder
+        INC A
+        STA <2
+_bpos   STZ <4              ; rem = 0
         LDX #16
-_dloop  ASL _work
-        ROL _work+8
-        LDA _work+8
+_dloop  ASL <0
+        ROL <4
+        BCS _sub
+        LDA <4
+        CMP <2
+        BCC _skip
+_sub    LDA <4
         SEC
-        SBC _work+2
-        BCC _dskip
-        STA _work+8
-_dskip  DEX
+        SBC <2
+        STA <4
+_skip   DEX
         BNE _dloop
-; Apply sign of dividend to remainder
-        LDA _work+6
-        BEQ _done
-        LDA _work+8
+        LDA <6
+        BEQ _store
+        LDA <4
         EOR #$FFFF
-        INA
-        STA _work+8
-_done   LDA _work+8
-        STA 6,S
+        INC A
+        STA <4
+_store  LDA <4
+        STA 16,S
+        TSC
+        CLC
+        ADC #8
+        TCS
+        PLD
         SEP #$20
         LDA 3,S
         STA 5,S
@@ -252,9 +254,7 @@ _done   LDA _work+8
         STA 3,S
         PLA
         RTL
-_work   DS  16
         ENDP
-
 ;=======================================================================
 ; 16-BIT UNSIGNED DIVIDE
 ; ABI => S   args 4 · SP +2 · callee cleans; caller removes nothing
@@ -262,45 +262,44 @@ _work   DS  16
 ; NOTE  divisor 0 leaves an all-ones quotient, silently (ledger RT-06).
 ;=======================================================================
 ~UDIV16 START
-        LDA 6,S
-        STA _work
-        LDA 4,S
-        STA _work+2
-; Ledger RT-06.  A zero divisor used to succeed every trial subtract, so the
-; quotient filled with ones: 100u/0u gave $FFFF and the 64-bit form gave
-; $FFFFFFFFFFFFFFFF, silently.  C leaves the result undefined so garbage is
-; legal there, but Pascal requires a detectable runtime error and pciigs has no
-; guard of its own -- an all-ones answer was the worst of both.
-; Now: ~IOError := $8001 (RT_ERR_DIVZERO -- outside the GS/OS code range, so it
-; cannot be confused with one), and the operands are replaced with 0/1 so the
-; existing loop yields a DEFINED quotient and remainder of 0.  Pascal sees it
-; through `ioresult`; C programs that ignore it get 0 instead of all-ones.
-        LDA _work+2          ; divisor
+        PHD
+        TSC
+        SEC
+        SBC #6
+        TCS
+        INC A
+        TCD
+        LDA 14,S            ; a
+        STA <0
+        LDA 12,S            ; b
+        STA <2
         BNE _rt06
         LDA #$8001
         STA >~IOError
-        STZ _work            ; dividend := 0
-        LDA #1
-        STA _work+2          ; divisor  := 1  -> quotient/remainder 0
-_rt06   ANOP
-        STZ _work+4          ; quotient
-        STZ _work+8          ; remainder
+        STZ <0
+        BRA _done
+_rt06   STZ <4              ; rem = 0
         LDX #16
-_dloop  ASL _work
-        ROL _work+8
-        LDA _work+8
+_dloop  ASL <0
+        ROL <4
+        BCS _sub
+        LDA <4
+        CMP <2
+        BCC _skip
+_sub    LDA <4
         SEC
-        SBC _work+2
-        BCC _dskip
-        STA _work+8
-        SEC
-        BRA _dset
-_dskip  CLC
-_dset   ROL _work+4
-        DEX
+        SBC <2
+        STA <4
+        INC <0
+_skip   DEX
         BNE _dloop
-        LDA _work+4
-        STA 6,S
+_done   LDA <0
+        STA 14,S
+        TSC
+        CLC
+        ADC #6
+        TCS
+        PLD
         SEP #$20
         LDA 3,S
         STA 5,S
@@ -309,9 +308,7 @@ _dset   ROL _work+4
         STA 3,S
         PLA
         RTL
-_work   DS  16
         ENDP
-
 ;=======================================================================
 ; 16-BIT UNSIGNED MODULUS
 ; ABI => S   args 4 · SP +2 · callee cleans; caller removes nothing
@@ -319,40 +316,43 @@ _work   DS  16
 ; NOTE  divisor 0 leaves an all-ones quotient, silently (ledger RT-06).
 ;=======================================================================
 ~UMOD16 START
-        LDA 6,S
-        STA _work
-        LDA 4,S
-        STA _work+2
-; Ledger RT-06.  A zero divisor used to succeed every trial subtract, so the
-; quotient filled with ones: 100u/0u gave $FFFF and the 64-bit form gave
-; $FFFFFFFFFFFFFFFF, silently.  C leaves the result undefined so garbage is
-; legal there, but Pascal requires a detectable runtime error and pciigs has no
-; guard of its own -- an all-ones answer was the worst of both.
-; Now: ~IOError := $8001 (RT_ERR_DIVZERO -- outside the GS/OS code range, so it
-; cannot be confused with one), and the operands are replaced with 0/1 so the
-; existing loop yields a DEFINED quotient and remainder of 0.  Pascal sees it
-; through `ioresult`; C programs that ignore it get 0 instead of all-ones.
-        LDA _work+2          ; divisor
+        PHD
+        TSC
+        SEC
+        SBC #6
+        TCS
+        INC A
+        TCD
+        LDA 14,S            ; a
+        STA <0
+        LDA 12,S            ; b
+        STA <2
         BNE _rt06
         LDA #$8001
         STA >~IOError
-        STZ _work            ; dividend := 0
-        LDA #1
-        STA _work+2          ; divisor  := 1  -> quotient/remainder 0
-_rt06   ANOP
-        STZ _work+8          ; remainder
+        STZ <4
+        BRA _done
+_rt06   STZ <4              ; rem = 0
         LDX #16
-_dloop  ASL _work
-        ROL _work+8
-        LDA _work+8
+_dloop  ASL <0
+        ROL <4
+        BCS _sub
+        LDA <4
+        CMP <2
+        BCC _skip
+_sub    LDA <4
         SEC
-        SBC _work+2
-        BCC _dskip
-        STA _work+8
-_dskip  DEX
+        SBC <2
+        STA <4
+_skip   DEX
         BNE _dloop
-        LDA _work+8
-        STA 6,S
+_done   LDA <4
+        STA 14,S
+        TSC
+        CLC
+        ADC #6
+        TCS
+        PLD
         SEP #$20
         LDA 3,S
         STA 5,S
@@ -361,9 +361,7 @@ _dskip  DEX
         STA 3,S
         PLA
         RTL
-_work   DS  16
         ENDP
-
 ;=======================================================================
 ; 16-BIT SHIFT LEFT  a << b
 ; Stack on entry: ret(3) b(2) a(2)
@@ -704,75 +702,87 @@ _store  STA 10,S
 ;            result: 4 bytes on stack
 ;=======================================================================
 ~MUL32  START
-; Copy operands to work area
-        LDA 8,S
-        STA _a
-        LDA 10,S
-        STA _a+2
-        LDA 4,S
-        STA _b
-        LDA 6,S
-        STA _b+2
-; Track sign
-        STZ _sign
-        LDA _a+2
-        BPL _apos
+        PHD
+        TSC
         SEC
-        LDA #0
-        SBC _a
-        STA _a
-        LDA #0
-        SBC _a+2
-        STA _a+2
-        INC _sign
-_apos   LDA _b+2
-        BPL _bpos
-        SEC
-        LDA #0
-        SBC _b
-        STA _b
-        LDA #0
-        SBC _b+2
-        STA _b+2
-        LDA _sign
-        EOR #1
-        STA _sign
-_bpos
-; 32x32 multiply (truncated to 32 bits): result = a * b
-        STZ _res
-        STZ _res+2
-        LDX #32
-_loop   LSR _a+2
-        ROR _a              ; shift a right
-        BCC _skip
-        LDA _res
-        CLC
-        ADC _b
-        STA _res
-        LDA _res+2
-        ADC _b+2
-        STA _res+2
-_skip   ASL _b
-        ROL _b+2            ; shift b left
-        DEX
-        BNE _loop
-; Apply sign
-        LDA _sign
+        SBC #12
+        TCS
+        INC A
+        TCD
+        LDA 22,S            ; a_lo
+        STA <0
+        LDA 24,S            ; a_hi
+        STA <2
+        LDA 18,S            ; b_lo
+        STA <4
+        LDA 20,S            ; b_hi
+        STA <6
+        STZ <8              ; res_lo = 0
+        STZ <10             ; res_hi = 0
+        LDA <6              ; b_hi == 0? (16-bit multiplier fast path)
+        BNE _chk_ahi
+        LDA <4
         BEQ _done
-        SEC
-        LDA #0
-        SBC _res
-        STA _res
-        LDA #0
-        SBC _res+2
-        STA _res+2
-_done
-; Store result
-        LDA _res
-        STA 8,S
-        LDA _res+2
-        STA 10,S
-; Remove b (4 bytes)
+_floop  LSR <4
+        BCC _fshift
+        LDA <8
+        CLC
+        ADC <0
+        STA <8
+        LDA <10
+        ADC <2
+        STA <10
+        LDA <4
+        BEQ _done
+_fshift ASL <0
+        ROL <2
+        BRA _floop
+_chk_ahi LDA <2             ; a_hi == 0? (16-bit multiplicand fast path)
+        BNE _full
+        LDA <0
+        BEQ _done
+_floop2 LSR <0
+        BCC _fsh2
+        LDA <8
+        CLC
+        ADC <4
+        STA <8
+        LDA <10
+        ADC <6
+        STA <10
+        LDA <0
+        BEQ _done
+_fsh2   ASL <4
+        ROL <6
+        BRA _floop2
+_full   LDA <0
+        ORA <2
+        BEQ _done
+_loop   LSR <2
+        ROR <0
+        BCC _skip
+        LDA <8
+        CLC
+        ADC <4
+        STA <8
+        LDA <10
+        ADC <6
+        STA <10
+        LDA <0
+        ORA <2
+        BEQ _done
+_skip   ASL <4
+        ROL <6
+        BRA _loop
+_done   LDA <8
+        STA 22,S
+        LDA <10
+        STA 24,S
+        TSC
+        CLC
+        ADC #12
+        TCS
+        PLD
         SEP #$20
         LDA 3,S
         STA 7,S
@@ -782,47 +792,94 @@ _done
         PLA
         PLA
         RTL
-_a      DS  4
-_b      DS  4
-_res    DS  4
-_sign   DS  2
         ENDP
-
 ;=======================================================================
 ; 32-BIT UNSIGNED MULTIPLY
 ; ABI => S   args 8 · SP +4 · callee cleans; caller removes nothing
 ;            result: 4 bytes on stack
 ;=======================================================================
 ~UMUL32 START
-        LDA 8,S
-        STA _a
-        LDA 10,S
-        STA _a+2
-        LDA 4,S
-        STA _b
-        LDA 6,S
-        STA _b+2
-        STZ _res
-        STZ _res+2
-        LDX #32
-_loop   LSR _a+2
-        ROR _a
-        BCC _skip
-        LDA _res
+        PHD
+        TSC
+        SEC
+        SBC #12
+        TCS
+        INC A
+        TCD
+        LDA 22,S            ; a_lo
+        STA <0
+        LDA 24,S            ; a_hi
+        STA <2
+        LDA 18,S            ; b_lo
+        STA <4
+        LDA 20,S            ; b_hi
+        STA <6
+        STZ <8              ; res_lo = 0
+        STZ <10             ; res_hi = 0
+        LDA <6              ; b_hi == 0? (16-bit multiplier fast path)
+        BNE _chk_ahi
+        LDA <4
+        BEQ _done
+_floop  LSR <4
+        BCC _fshift
+        LDA <8
         CLC
-        ADC _b
-        STA _res
-        LDA _res+2
-        ADC _b+2
-        STA _res+2
-_skip   ASL _b
-        ROL _b+2
-        DEX
-        BNE _loop
-        LDA _res
-        STA 8,S
-        LDA _res+2
-        STA 10,S
+        ADC <0
+        STA <8
+        LDA <10
+        ADC <2
+        STA <10
+        LDA <4
+        BEQ _done
+_fshift ASL <0
+        ROL <2
+        BRA _floop
+_chk_ahi LDA <2             ; a_hi == 0? (16-bit multiplicand fast path)
+        BNE _full
+        LDA <0
+        BEQ _done
+_floop2 LSR <0
+        BCC _fsh2
+        LDA <8
+        CLC
+        ADC <4
+        STA <8
+        LDA <10
+        ADC <6
+        STA <10
+        LDA <0
+        BEQ _done
+_fsh2   ASL <4
+        ROL <6
+        BRA _floop2
+_full   LDA <0
+        ORA <2
+        BEQ _done
+_loop   LSR <2
+        ROR <0
+        BCC _skip
+        LDA <8
+        CLC
+        ADC <4
+        STA <8
+        LDA <10
+        ADC <6
+        STA <10
+        LDA <0
+        ORA <2
+        BEQ _done
+_skip   ASL <4
+        ROL <6
+        BRA _loop
+_done   LDA <8
+        STA 22,S
+        LDA <10
+        STA 24,S
+        TSC
+        CLC
+        ADC #12
+        TCS
+        PLD
         SEP #$20
         LDA 3,S
         STA 7,S
@@ -832,11 +889,7 @@ _skip   ASL _b
         PLA
         PLA
         RTL
-_a      DS  4
-_b      DS  4
-_res    DS  4
         ENDP
-
 ;=======================================================================
 ; 32-BIT SIGNED DIVIDE  a / b -> quotient
 ; ABI => S   args 8 · SP +4 · callee cleans; caller removes nothing
@@ -844,77 +897,133 @@ _res    DS  4
 ; NOTE  divisor 0 leaves an all-ones quotient, silently (ledger RT-06).
 ;=======================================================================
 ~DIV32  START
-        LDA 8,S
-        STA _a
-        LDA 10,S
-        STA _a+2
-        LDA 4,S
-        STA _b
-        LDA 6,S
-        STA _b+2
-; Ledger RT-06.  A zero divisor used to succeed every trial subtract, so the
-; quotient filled with ones: 100u/0u gave $FFFF and the 64-bit form gave
-; $FFFFFFFFFFFFFFFF, silently.  C leaves the result undefined so garbage is
-; legal there, but Pascal requires a detectable runtime error and pciigs has no
-; guard of its own -- an all-ones answer was the worst of both.
-; Now: ~IOError := $8001 (RT_ERR_DIVZERO -- outside the GS/OS code range, so it
-; cannot be confused with one), and the operands are replaced with 0/1 so the
-; existing loop yields a DEFINED quotient and remainder of 0.  Pascal sees it
-; through `ioresult`; C programs that ignore it get 0 instead of all-ones.
-        LDA _b
-        ORA _b+2             ; divisor == 0 ?
+        PHD
+        TSC
+        SEC
+        SBC #14
+        TCS
+        INC A
+        TCD
+        LDA 24,S            ; a_lo
+        STA <0
+        LDA 26,S            ; a_hi
+        STA <2
+        LDA 20,S            ; b_lo
+        STA <4
+        LDA 22,S            ; b_hi
+        STA <6
+        ORA <4
         BNE _rt06
         LDA #$8001
         STA >~IOError
-        STZ _a
-        STZ _a+2             ; dividend := 0
-        LDA #1
-        STA _b
-        STZ _b+2             ; divisor  := 1
-_rt06   ANOP
-        STZ _sign
-; Make a positive
-        LDA _a+2
+        STZ <0
+        STZ <2
+        BRL _store
+_rt06   STZ <12             ; sign = 0
+        LDA <2
         BPL _apos
         SEC
         LDA #0
-        SBC _a
-        STA _a
+        SBC <0
+        STA <0
         LDA #0
-        SBC _a+2
-        STA _a+2
-        INC _sign
-_apos
-; Make b positive
-        LDA _b+2
+        SBC <2
+        STA <2
+        INC <12
+_apos   LDA <6
         BPL _bpos
         SEC
         LDA #0
-        SBC _b
-        STA _b
+        SBC <4
+        STA <4
         LDA #0
-        SBC _b+2
-        STA _b+2
-        LDA _sign
+        SBC <6
+        STA <6
+        LDA <12
         EOR #1
-        STA _sign
-_bpos
-; Unsigned 32-bit divide
-        JSR _udiv32
-; Apply sign to quotient
-        LDA _sign
-        BEQ _done
+        STA <12
+_bpos   STZ <8              ; rem_lo = 0
+        STZ <10             ; rem_hi = 0
+        LDA <6              ; 16-bit divisor fast path?
+        BNE _full32
+        LDA <2              ; 16-bit dividend too?
+        BNE _div32_16
+        LDX #16
+_d16    ASL <0
+        ROL <8
+        BCS _s16
+        LDA <8
+        CMP <4
+        BCC _n16
+_s16    LDA <8
+        SEC
+        SBC <4
+        STA <8
+        INC <0
+_n16    DEX
+        BNE _d16
+        BRA _sign
+_div32_16 LDX #32
+_d3216  ASL <0
+        ROL <2
+        ROL <8
+        BCS _s3216
+        LDA <8
+        CMP <4
+        BCC _n3216
+_s3216  LDA <8
+        SEC
+        SBC <4
+        STA <8
+        INC <0
+_n3216  DEX
+        BNE _d3216
+        BRA _sign
+_full32 LDX #32
+_dloop  ASL <0
+        ROL <2
+        ROL <8
+        ROL <10
+        BCS _fsub
+        LDA <8
+        SEC
+        SBC <4
+        TAY
+        LDA <10
+        SBC <6
+        BCC _dskip
+        STA <10
+        STY <8
+        INC <0
+        BRA _dskip
+_fsub   LDA <8
+        SEC
+        SBC <4
+        STA <8
+        LDA <10
+        SBC <6
+        STA <10
+        INC <0
+_dskip  DEX
+        BNE _dloop
+_sign   LDA <12
+        BEQ _store
         SEC
         LDA #0
-        SBC _quot
-        STA _quot
+        SBC <0
+        STA <0
         LDA #0
-        SBC _quot+2
-        STA _quot+2
-_done   LDA _quot
-        STA 8,S
-        LDA _quot+2
-        STA 10,S
+        SBC <2
+        STA <2
+_store  LDA <0
+        STA 24,S
+        LDA <2
+        STA 26,S
+        TSC
+        CLC
+        ADC #14
+        TCS
+        PLD
         SEP #$20
         LDA 3,S
         STA 7,S
@@ -924,43 +1033,7 @@ _done   LDA _quot
         PLA
         PLA
         RTL
-
-; Internal: unsigned 32/32 -> quotient in _quot, remainder in _rem
-_udiv32 STZ _quot
-        STZ _quot+2
-        STZ _rem
-        STZ _rem+2
-        LDX #32
-_dloop  ASL _a              ; shift dividend left into remainder
-        ROL _a+2
-        ROL _rem
-        ROL _rem+2
-; Try subtract divisor from remainder
-        LDA _rem
-        SEC
-        SBC _b
-        TAY                  ; save low result
-        LDA _rem+2
-        SBC _b+2
-        BCC _dskip           ; remainder < divisor, skip
-        STA _rem+2
-        STY _rem            ; commit subtraction
-        SEC                  ; quotient bit = 1
-        BRA _dset
-_dskip  CLC                  ; quotient bit = 0
-_dset   ROL _quot
-        ROL _quot+2
-        DEX
-        BNE _dloop
-        RTS
-
-_a      DS  4
-_b      DS  4
-_quot   DS  4
-_rem    DS  4
-_sign   DS  2
         ENDP
-
 ;=======================================================================
 ; 32-BIT UNSIGNED DIVIDE
 ; ABI => S   args 8 · SP +4 · callee cleans; caller removes nothing
@@ -968,63 +1041,101 @@ _sign   DS  2
 ; NOTE  divisor 0 leaves an all-ones quotient, silently (ledger RT-06).
 ;=======================================================================
 ~UDIV32 START
-        LDA 8,S
-        STA _a
-        LDA 10,S
-        STA _a+2
-        LDA 4,S
-        STA _b
-        LDA 6,S
-        STA _b+2
-; Ledger RT-06.  A zero divisor used to succeed every trial subtract, so the
-; quotient filled with ones: 100u/0u gave $FFFF and the 64-bit form gave
-; $FFFFFFFFFFFFFFFF, silently.  C leaves the result undefined so garbage is
-; legal there, but Pascal requires a detectable runtime error and pciigs has no
-; guard of its own -- an all-ones answer was the worst of both.
-; Now: ~IOError := $8001 (RT_ERR_DIVZERO -- outside the GS/OS code range, so it
-; cannot be confused with one), and the operands are replaced with 0/1 so the
-; existing loop yields a DEFINED quotient and remainder of 0.  Pascal sees it
-; through `ioresult`; C programs that ignore it get 0 instead of all-ones.
-        LDA _b
-        ORA _b+2             ; divisor == 0 ?
+        PHD
+        TSC
+        SEC
+        SBC #12
+        TCS
+        INC A
+        TCD
+        LDA 22,S            ; a_lo
+        STA <0
+        LDA 24,S            ; a_hi
+        STA <2
+        LDA 18,S            ; b_lo
+        STA <4
+        LDA 20,S            ; b_hi
+        STA <6
+        ORA <4
         BNE _rt06
         LDA #$8001
         STA >~IOError
-        STZ _a
-        STZ _a+2             ; dividend := 0
-        LDA #1
-        STA _b
-        STZ _b+2             ; divisor  := 1
-_rt06   ANOP
-        STZ _quot
-        STZ _quot+2
-        STZ _rem
-        STZ _rem+2
-        LDX #32
-_dloop  ASL _a
-        ROL _a+2
-        ROL _rem
-        ROL _rem+2
-        LDA _rem
+        STZ <0
+        STZ <2
+        BRA _done
+_rt06   STZ <8              ; rem_lo = 0
+        STZ <10             ; rem_hi = 0
+        LDA <6              ; 16-bit divisor fast path?
+        BNE _full32
+        LDA <2              ; 16-bit dividend too?
+        BNE _div32_16
+        LDX #16
+_d16    ASL <0
+        ROL <8
+        BCS _s16
+        LDA <8
+        CMP <4
+        BCC _n16
+_s16    LDA <8
         SEC
-        SBC _b
+        SBC <4
+        STA <8
+        INC <0
+_n16    DEX
+        BNE _d16
+        BRA _done
+_div32_16 LDX #32
+_d3216  ASL <0
+        ROL <2
+        ROL <8
+        BCS _s3216
+        LDA <8
+        CMP <4
+        BCC _n3216
+_s3216  LDA <8
+        SEC
+        SBC <4
+        STA <8
+        INC <0
+_n3216  DEX
+        BNE _d3216
+        BRA _done
+_full32 LDX #32
+_dloop  ASL <0
+        ROL <2
+        ROL <8
+        ROL <10
+        BCS _fsub
+        LDA <8
+        SEC
+        SBC <4
         TAY
-        LDA _rem+2
-        SBC _b+2
+        LDA <10
+        SBC <6
         BCC _dskip
-        STA _rem+2
-        STY _rem
+        STA <10
+        STY <8
+        INC <0
+        BRA _dskip
+_fsub   LDA <8
         SEC
-        BRA _dset
-_dskip  CLC
-_dset   ROL _quot
-        ROL _quot+2
-        DEX
+        SBC <4
+        STA <8
+        LDA <10
+        SBC <6
+        STA <10
+        INC <0
+_dskip  DEX
         BNE _dloop
-        LDA _quot
-        STA 8,S
-        LDA _quot+2
-        STA 10,S
+_done   LDA <0
+        STA 22,S
+        LDA <2
+        STA 24,S
+        TSC
+        CLC
+        ADC #12
+        TCS
+        PLD
         SEP #$20
         LDA 3,S
         STA 7,S
@@ -1034,12 +1145,7 @@ _dset   ROL _quot
         PLA
         PLA
         RTL
-_a      DS  4
-_b      DS  4
-_quot   DS  4
-_rem    DS  4
         ENDP
-
 ;=======================================================================
 ; 32-BIT SIGNED MODULUS  a % b -> remainder
 ; ABI => S   args 8 · SP +4 · callee cleans; caller removes nothing
@@ -1047,91 +1153,126 @@ _rem    DS  4
 ; NOTE  divisor 0 leaves an all-ones quotient, silently (ledger RT-06).
 ;=======================================================================
 ~MOD32  START
-        LDA 8,S
-        STA _a
-        LDA 10,S
-        STA _a+2
-        LDA 4,S
-        STA _b
-        LDA 6,S
-        STA _b+2
-; Ledger RT-06.  A zero divisor used to succeed every trial subtract, so the
-; quotient filled with ones: 100u/0u gave $FFFF and the 64-bit form gave
-; $FFFFFFFFFFFFFFFF, silently.  C leaves the result undefined so garbage is
-; legal there, but Pascal requires a detectable runtime error and pciigs has no
-; guard of its own -- an all-ones answer was the worst of both.
-; Now: ~IOError := $8001 (RT_ERR_DIVZERO -- outside the GS/OS code range, so it
-; cannot be confused with one), and the operands are replaced with 0/1 so the
-; existing loop yields a DEFINED quotient and remainder of 0.  Pascal sees it
-; through `ioresult`; C programs that ignore it get 0 instead of all-ones.
-        LDA _b
-        ORA _b+2             ; divisor == 0 ?
+        PHD
+        TSC
+        SEC
+        SBC #14
+        TCS
+        INC A
+        TCD
+        LDA 24,S            ; a_lo
+        STA <0
+        LDA 26,S            ; a_hi
+        STA <2
+        LDA 20,S            ; b_lo
+        STA <4
+        LDA 22,S            ; b_hi
+        STA <6
+        ORA <4
         BNE _rt06
         LDA #$8001
         STA >~IOError
-        STZ _a
-        STZ _a+2             ; dividend := 0
-        LDA #1
-        STA _b
-        STZ _b+2             ; divisor  := 1
-_rt06   ANOP
-        STZ _sign            ; sign of remainder = sign of dividend
-; Make a positive
-        LDA _a+2
+        STZ <8
+        STZ <10
+        BRL _store
+_rt06   STZ <12             ; sign of remainder = sign of dividend
+        LDA <2
         BPL _apos
         SEC
         LDA #0
-        SBC _a
-        STA _a
+        SBC <0
+        STA <0
         LDA #0
-        SBC _a+2
-        STA _a+2
-        INC _sign
-_apos
-; Make b positive
-        LDA _b+2
+        SBC <2
+        STA <2
+        INC <12
+_apos   LDA <6
         BPL _bpos
         SEC
         LDA #0
-        SBC _b
-        STA _b
+        SBC <4
+        STA <4
         LDA #0
-        SBC _b+2
-        STA _b+2
-_bpos
-; Unsigned divide
-        STZ _rem
-        STZ _rem+2
-        LDX #32
-_dloop  ASL _a
-        ROL _a+2
-        ROL _rem
-        ROL _rem+2
-        LDA _rem
+        SBC <6
+        STA <6
+_bpos   STZ <8              ; rem_lo = 0
+        STZ <10             ; rem_hi = 0
+        LDA <6              ; 16-bit divisor fast path?
+        BNE _full32
+        LDA <2              ; 16-bit dividend too?
+        BNE _div32_16
+        LDX #16
+_d16    ASL <0
+        ROL <8
+        BCS _s16
+        LDA <8
+        CMP <4
+        BCC _n16
+_s16    LDA <8
         SEC
-        SBC _b
+        SBC <4
+        STA <8
+_n16    DEX
+        BNE _d16
+        BRA _sign
+_div32_16 LDX #32
+_d3216  ASL <0
+        ROL <2
+        ROL <8
+        BCS _s3216
+        LDA <8
+        CMP <4
+        BCC _n3216
+_s3216  LDA <8
+        SEC
+        SBC <4
+        STA <8
+_n3216  DEX
+        BNE _d3216
+        BRA _sign
+_full32 LDX #32
+_dloop  ASL <0
+        ROL <2
+        ROL <8
+        ROL <10
+        BCS _fsub
+        LDA <8
+        SEC
+        SBC <4
         TAY
-        LDA _rem+2
-        SBC _b+2
+        LDA <10
+        SBC <6
         BCC _dskip
-        STA _rem+2
-        STY _rem
+        STA <10
+        STY <8
+        BRA _dskip
+_fsub   LDA <8
+        SEC
+        SBC <4
+        STA <8
+        LDA <10
+        SBC <6
+        STA <10
 _dskip  DEX
         BNE _dloop
-; Apply sign to remainder
-        LDA _sign
-        BEQ _done
+_sign   LDA <12
+        BEQ _store
         SEC
         LDA #0
-        SBC _rem
-        STA _rem
+        SBC <8
+        STA <8
         LDA #0
-        SBC _rem+2
-        STA _rem+2
-_done   LDA _rem
-        STA 8,S
-        LDA _rem+2
-        STA 10,S
+        SBC <10
+        STA <10
+_store  LDA <8
+        STA 24,S
+        LDA <10
+        STA 26,S
+        TSC
+        CLC
+        ADC #14
+        TCS
+        PLD
         SEP #$20
         LDA 3,S
         STA 7,S
@@ -1141,12 +1282,7 @@ _done   LDA _rem
         PLA
         PLA
         RTL
-_a      DS  4
-_b      DS  4
-_rem    DS  4
-_sign   DS  2
         ENDP
-
 ;=======================================================================
 ; 32-BIT UNSIGNED MODULUS
 ; ABI => S   args 8 · SP +4 · callee cleans; caller removes nothing
@@ -1154,56 +1290,97 @@ _sign   DS  2
 ; NOTE  divisor 0 leaves an all-ones quotient, silently (ledger RT-06).
 ;=======================================================================
 ~UMOD32 START
-        LDA 8,S
-        STA _a
-        LDA 10,S
-        STA _a+2
-        LDA 4,S
-        STA _b
-        LDA 6,S
-        STA _b+2
-; Ledger RT-06.  A zero divisor used to succeed every trial subtract, so the
-; quotient filled with ones: 100u/0u gave $FFFF and the 64-bit form gave
-; $FFFFFFFFFFFFFFFF, silently.  C leaves the result undefined so garbage is
-; legal there, but Pascal requires a detectable runtime error and pciigs has no
-; guard of its own -- an all-ones answer was the worst of both.
-; Now: ~IOError := $8001 (RT_ERR_DIVZERO -- outside the GS/OS code range, so it
-; cannot be confused with one), and the operands are replaced with 0/1 so the
-; existing loop yields a DEFINED quotient and remainder of 0.  Pascal sees it
-; through `ioresult`; C programs that ignore it get 0 instead of all-ones.
-        LDA _b
-        ORA _b+2             ; divisor == 0 ?
+        PHD
+        TSC
+        SEC
+        SBC #12
+        TCS
+        INC A
+        TCD
+        LDA 22,S            ; a_lo
+        STA <0
+        LDA 24,S            ; a_hi
+        STA <2
+        LDA 18,S            ; b_lo
+        STA <4
+        LDA 20,S            ; b_hi
+        STA <6
+        ORA <4
         BNE _rt06
         LDA #$8001
         STA >~IOError
-        STZ _a
-        STZ _a+2             ; dividend := 0
-        LDA #1
-        STA _b
-        STZ _b+2             ; divisor  := 1
-_rt06   ANOP
-        STZ _rem
-        STZ _rem+2
-        LDX #32
-_dloop  ASL _a
-        ROL _a+2
-        ROL _rem
-        ROL _rem+2
-        LDA _rem
+        STZ <8
+        STZ <10
+        BRA _done
+_rt06   STZ <8              ; rem_lo = 0
+        STZ <10             ; rem_hi = 0
+        LDA <6              ; 16-bit divisor fast path?
+        BNE _full32
+        LDA <2              ; 16-bit dividend too?
+        BNE _div32_16
+        LDX #16
+_d16    ASL <0
+        ROL <8
+        BCS _s16
+        LDA <8
+        CMP <4
+        BCC _n16
+_s16    LDA <8
         SEC
-        SBC _b
+        SBC <4
+        STA <8
+_n16    DEX
+        BNE _d16
+        BRA _done
+_div32_16 LDX #32
+_d3216  ASL <0
+        ROL <2
+        ROL <8
+        BCS _s3216
+        LDA <8
+        CMP <4
+        BCC _n3216
+_s3216  LDA <8
+        SEC
+        SBC <4
+        STA <8
+_n3216  DEX
+        BNE _d3216
+        BRA _done
+_full32 LDX #32
+_dloop  ASL <0
+        ROL <2
+        ROL <8
+        ROL <10
+        BCS _fsub
+        LDA <8
+        SEC
+        SBC <4
         TAY
-        LDA _rem+2
-        SBC _b+2
+        LDA <10
+        SBC <6
         BCC _dskip
-        STA _rem+2
-        STY _rem
+        STA <10
+        STY <8
+        BRA _dskip
+_fsub   LDA <8
+        SEC
+        SBC <4
+        STA <8
+        LDA <10
+        SBC <6
+        STA <10
 _dskip  DEX
         BNE _dloop
-        LDA _rem
-        STA 8,S
-        LDA _rem+2
-        STA 10,S
+_done   LDA <8
+        STA 22,S
+        LDA <10
+        STA 24,S
+        TSC
+        CLC
+        ADC #12
+        TCS
+        PLD
         SEP #$20
         LDA 3,S
         STA 7,S
@@ -1213,11 +1390,7 @@ _dskip  DEX
         PLA
         PLA
         RTL
-_a      DS  4
-_b      DS  4
-_rem    DS  4
         ENDP
-
 ;=======================================================================
 ; 32-BIT SHIFT LEFT  a << b
 ; Stack on entry: ret(3) count(4) a_lo(2) a_hi(2)
@@ -1234,28 +1407,20 @@ _rem    DS  4
 ;       at 8,S..10,S.
 ;=======================================================================
 ~SHL32  START
-; ABI BUGFIX 2026-07-22: the count is passed as a full 32-bit long (4 bytes),
-; consistent with ~ADD32 and every other 32-bit binary op -- cciigs promotes the
-; shift RHS to long. This routine previously read the count as 1 word and then
-; took a_lo/a_hi from 6,S/8,S (the count's HIGH word and a_lo), corrupting the
-; operand, and removed only 2 bytes, imbalancing the stack. Correct layout:
-;   4,S count_lo   6,S count_hi(ignored, count is clamped 0-31)
-;   8,S a_lo      10,S a_hi
-        LDA 4,S             ; count (low word; high word 6,S ignored)
-        AND #$001F           ; clamp to 0-31
+        PHD
+        TSC
+        TCD
+        LDA <6              ; count (4,S before PHD)
+        AND #$001F
         TAX
-        LDA 8,S             ; a_lo
-        STA _lo
-        LDA 10,S            ; a_hi
+        LDA <12             ; a_hi (10,S before PHD)
         BRA _test
-_loop   ASL _lo
-        ROL A                ; shift through carry
+_loop   ASL <10             ; a_lo (8,S before PHD)
+        ROL A
 _test   DEX
         BPL _loop
-        STA 10,S            ; result_hi
-        LDA _lo
-        STA 8,S             ; result_lo
-; Remove count (4 bytes), same cleanup as ~ADD32
+        STA <12
+        PLD
         SEP #$20
         LDA 3,S
         STA 7,S
@@ -1265,9 +1430,7 @@ _test   DEX
         PLA
         PLA
         RTL
-_lo     DS  2
         ENDP
-
 ;=======================================================================
 ; 32-BIT LOGICAL SHIFT RIGHT (unsigned)
 ; ABI => S   args 8 · SP +4 · callee cleans; caller removes nothing
@@ -1278,23 +1441,20 @@ _lo     DS  2
 ;       at 8,S..10,S.
 ;=======================================================================
 ~LSHR32 START
-; ABI BUGFIX 2026-07-22: see ~SHL32. Count is a full long; operand at 8,S/10,S;
-; remove 4 bytes.
-        LDA 4,S             ; count (low word; high word 6,S ignored)
+        PHD
+        TSC
+        TCD
+        LDA <6              ; count
         AND #$001F
         TAX
-        LDA 8,S             ; a_lo
-        STA _lo
-        LDA 10,S            ; a_hi
+        LDA <12             ; a_hi
         BRA _test
-_loop   LSR A                ; shift high right
-        ROR _lo             ; rotate into low
+_loop   LSR A
+        ROR <10             ; a_lo
 _test   DEX
         BPL _loop
-        STA 10,S            ; result_hi
-        LDA _lo
-        STA 8,S             ; result_lo
-; Remove count (4 bytes)
+        STA <12
+        PLD
         SEP #$20
         LDA 3,S
         STA 7,S
@@ -1304,9 +1464,7 @@ _test   DEX
         PLA
         PLA
         RTL
-_lo     DS  2
         ENDP
-
 ;=======================================================================
 ; 32-BIT ARITHMETIC SHIFT RIGHT (signed)
 ; ABI => S   args 8 · SP +4 · callee cleans; caller removes nothing
@@ -1317,24 +1475,21 @@ _lo     DS  2
 ;       at 8,S..10,S.
 ;=======================================================================
 ~ASHR32 START
-; ABI BUGFIX 2026-07-22: see ~SHL32. Count is a full long; operand at 8,S/10,S;
-; remove 4 bytes.
-        LDA 4,S             ; count (low word; high word 6,S ignored)
+        PHD
+        TSC
+        TCD
+        LDA <6              ; count
         AND #$001F
         TAX
-        LDA 8,S             ; a_lo
-        STA _lo
-        LDA 10,S            ; a_hi
+        LDA <12             ; a_hi
         BRA _test
-_loop   CMP #$8000           ; carry = sign bit
-        ROR A                ; rotate right preserving sign
-        ROR _lo
+_loop   CMP #$8000
+        ROR A
+        ROR <10             ; a_lo
 _test   DEX
         BPL _loop
-        STA 10,S            ; result_hi
-        LDA _lo
-        STA 8,S             ; result_lo
-; Remove count (4 bytes)
+        STA <12
+        PLD
         SEP #$20
         LDA 3,S
         STA 7,S
@@ -1344,9 +1499,7 @@ _test   DEX
         PLA
         PLA
         RTL
-_lo     DS  2
         ENDP
-
 ;=======================================================================
 ; BLOCK MOVE  ~BLKMOV
 ; Stack: ret(3) size(2) src_ptr(4) dst_ptr(4)
@@ -1356,59 +1509,34 @@ _lo     DS  2
 ;            result: none
 ;=======================================================================
 ~BLKMOV START
-; Read parameters.  Save caller's DP and set DP to our local _size
-; storage so [_src]/[_dst] indirect-long actually reads/writes through
-; OUR _src/_dst pointers — they're DP slots, not abs addresses.
-; Without this, `STA [_dst],Y` reads a DP offset (low byte of _dst's
-; linked address) interpreted against caller's DP — silent garbage.
-        PHD                  ; save caller's DP   (frame: 4,S→6,S etc.)
-        LDA #_size
-        TCD                  ; DP = address of _size; offset 0 = _size,
-                             ;       2 = _src, 6 = _dst
-        LDA 6,S              ; size  (4,S after PHD bumped 2)
-        STA <0
-        LDA 8,S              ; src_lo
-        STA <2
-        LDA 10,S             ; src_hi
-        STA <4
-        LDA 12,S             ; dst_lo
-        STA <6
-        LDA 14,S             ; dst_hi
-        STA <8
-; Simple byte copy loop
+        PHD
+        TSC
+        TCD
         LDY #0
-        LDA <0               ; size
+        LDA <6              ; size (4,S before PHD)
         BEQ _done
         TAX
 _loop   SEP #$20
-        LDA [<2],Y           ; src
-        STA [<6],Y           ; dst
+        LDA [<8],Y          ; src (6,S before PHD)
+        STA [<12],Y         ; dst (10,S before PHD)
         REP #$20
         INY
         DEX
         BNE _loop
-_done
-        PLD                  ; restore caller's DP
-; Remove all params (2+4+4=10 bytes) from stack.
-; Move ret address up by 10
+_done   PLD
         SEP #$20
         LDA 3,S
         STA 13,S
         REP #$20
         LDA 1,S
         STA 11,S
-; Adjust SP by 10 (5 x PLA)
         PLA
         PLA
         PLA
         PLA
         PLA
         RTL
-_size   DS  2
-_src    DS  4
-_dst    DS  4
         ENDP
-
 ;=======================================================================
 ; INDIRECT CALL  ~CALLIND
 ; Stack: ret(3) func_ptr(4)
@@ -3545,92 +3673,79 @@ _store  STA 18,S
 ;            result: 8 bytes on stack
 ;=======================================================================
 ~MUL64  START
-; Copy operands
-        LDA 12,S
-        STA _a
-        LDA 14,S
-        STA _a+2
-        LDA 16,S
-        STA _a+4
-        LDA 18,S
-        STA _a+6
-        LDA 4,S
-        STA _b
-        LDA 6,S
-        STA _b+2
-        LDA 8,S
-        STA _b+4
-        LDA 10,S
-        STA _b+6
-; Track sign
-        STZ _sign
-        LDA _a+6
-        BPL _apos
-        JSR _neg_a
-        INC _sign
-_apos   LDA _b+6
-        BPL _bpos
-        JSR _neg_b
-        LDA _sign
-        EOR #1
-        STA _sign
-_bpos
-; Multiply
-        STZ _res
-        STZ _res+2
-        STZ _res+4
-        STZ _res+6
-        LDX #64
-_loop   LSR _a+6
-        ROR _a+4
-        ROR _a+2
-        ROR _a
-        BCC _skip
-        CLC
-        LDA _res
-        ADC _b
-        STA _res
-        LDA _res+2
-        ADC _b+2
-        STA _res+2
-        LDA _res+4
-        ADC _b+4
-        STA _res+4
-        LDA _res+6
-        ADC _b+6
-        STA _res+6
-_skip   ASL _b
-        ROL _b+2
-        ROL _b+4
-        ROL _b+6
-        DEX
-        BNE _loop
-; Apply sign
-        LDA _sign
-        BEQ _done
+        PHD
+        TSC
         SEC
-        LDA #0
-        SBC _res
-        STA _res
-        LDA #0
-        SBC _res+2
-        STA _res+2
-        LDA #0
-        SBC _res+4
-        STA _res+4
-        LDA #0
-        SBC _res+6
-        STA _res+6
-_done
-; Store result over a, remove b
-        LDA _res
-        STA 12,S
-        LDA _res+2
-        STA 14,S
-        LDA _res+4
-        STA 16,S
-        LDA _res+6
-        STA 18,S
+        SBC #24
+        TCS
+        INC A
+        TCD
+        LDA 38,S            ; a_w0..w3
+        STA <0
+        LDA 40,S
+        STA <2
+        LDA 42,S
+        STA <4
+        LDA 44,S
+        STA <6
+        LDA 30,S            ; b_w0..w3
+        STA <8
+        LDA 32,S
+        STA <10
+        LDA 34,S
+        STA <12
+        LDA 36,S
+        STA <14
+        STZ <16             ; res = 0
+        STZ <18
+        STZ <20
+        STZ <22
+        LDA <0
+        ORA <2
+        ORA <4
+        ORA <6
+        BEQ _done
+_loop   LSR <6
+        ROR <4
+        ROR <2
+        ROR <0
+        BCC _skip
+        LDA <16
+        CLC
+        ADC <8
+        STA <16
+        LDA <18
+        ADC <10
+        STA <18
+        LDA <20
+        ADC <12
+        STA <20
+        LDA <22
+        ADC <14
+        STA <22
+        LDA <0
+        ORA <2
+        ORA <4
+        ORA <6
+        BEQ _done
+_skip   ASL <8
+        ROL <10
+        ROL <12
+        ROL <14
+        BRA _loop
+_done   LDA <16
+        STA 38,S
+        LDA <18
+        STA 40,S
+        LDA <20
+        STA 42,S
+        LDA <22
+        STA 44,S
+        TSC
+        CLC
+        ADC #24
+        TCS
+        PLD
         SEP #$20
         LDA 3,S
         STA 11,S
@@ -3642,102 +3757,86 @@ _done
         PLA
         PLA
         RTL
-
-_neg_a  SEC
-        LDA #0
-        SBC _a
-        STA _a
-        LDA #0
-        SBC _a+2
-        STA _a+2
-        LDA #0
-        SBC _a+4
-        STA _a+4
-        LDA #0
-        SBC _a+6
-        STA _a+6
-        RTS
-
-_neg_b  SEC
-        LDA #0
-        SBC _b
-        STA _b
-        LDA #0
-        SBC _b+2
-        STA _b+2
-        LDA #0
-        SBC _b+4
-        STA _b+4
-        LDA #0
-        SBC _b+6
-        STA _b+6
-        RTS
-
-_a      DS  8
-_b      DS  8
-_res    DS  8
-_sign   DS  2
         ENDP
-
 ;=======================================================================
 ; ~UMUL64  - 64-bit unsigned multiply
 ; ABI => S   args 16 · SP +8 · callee cleans; caller removes nothing
 ;            result: 8 bytes on stack
 ;=======================================================================
 ~UMUL64 START
-        LDA 12,S
-        STA _a
-        LDA 14,S
-        STA _a+2
-        LDA 16,S
-        STA _a+4
-        LDA 18,S
-        STA _a+6
-        LDA 4,S
-        STA _b
-        LDA 6,S
-        STA _b+2
-        LDA 8,S
-        STA _b+4
-        LDA 10,S
-        STA _b+6
-        STZ _res
-        STZ _res+2
-        STZ _res+4
-        STZ _res+6
-        LDX #64
-_loop   LSR _a+6
-        ROR _a+4
-        ROR _a+2
-        ROR _a
+        PHD
+        TSC
+        SEC
+        SBC #24
+        TCS
+        INC A
+        TCD
+        LDA 38,S            ; a_w0..w3
+        STA <0
+        LDA 40,S
+        STA <2
+        LDA 42,S
+        STA <4
+        LDA 44,S
+        STA <6
+        LDA 30,S            ; b_w0..w3
+        STA <8
+        LDA 32,S
+        STA <10
+        LDA 34,S
+        STA <12
+        LDA 36,S
+        STA <14
+        STZ <16             ; res = 0
+        STZ <18
+        STZ <20
+        STZ <22
+        LDA <0
+        ORA <2
+        ORA <4
+        ORA <6
+        BEQ _done
+_loop   LSR <6
+        ROR <4
+        ROR <2
+        ROR <0
         BCC _skip
+        LDA <16
         CLC
-        LDA _res
-        ADC _b
-        STA _res
-        LDA _res+2
-        ADC _b+2
-        STA _res+2
-        LDA _res+4
-        ADC _b+4
-        STA _res+4
-        LDA _res+6
-        ADC _b+6
-        STA _res+6
-_skip   ASL _b
-        ROL _b+2
-        ROL _b+4
-        ROL _b+6
-        DEX
-        BNE _loop
-        LDA _res
-        STA 12,S
-        LDA _res+2
-        STA 14,S
-        LDA _res+4
-        STA 16,S
-        LDA _res+6
-        STA 18,S
+        ADC <8
+        STA <16
+        LDA <18
+        ADC <10
+        STA <18
+        LDA <20
+        ADC <12
+        STA <20
+        LDA <22
+        ADC <14
+        STA <22
+        LDA <0
+        ORA <2
+        ORA <4
+        ORA <6
+        BEQ _done
+_skip   ASL <8
+        ROL <10
+        ROL <12
+        ROL <14
+        BRA _loop
+_done   LDA <16
+        STA 38,S
+        LDA <18
+        STA 40,S
+        LDA <20
+        STA 42,S
+        LDA <22
+        STA 44,S
+        TSC
+        CLC
+        ADC #24
+        TCS
+        PLD
         SEP #$20
         LDA 3,S
         STA 11,S
@@ -3749,11 +3848,7 @@ _skip   ASL _b
         PLA
         PLA
         RTL
-_a      DS  8
-_b      DS  8
-_res    DS  8
         ENDP
-
 ;=======================================================================
 ; ~DIV64  - 64-bit signed divide (a / b -> quotient)
 ; ABI => S   args 16 · SP +8 · callee cleans; caller removes nothing
@@ -3761,71 +3856,155 @@ _res    DS  8
 ; NOTE  divisor 0 leaves an all-ones quotient, silently (ledger RT-06).
 ;=======================================================================
 ~DIV64  START
-        LDA 12,S
-        STA _a
-        LDA 14,S
-        STA _a+2
-        LDA 16,S
-        STA _a+4
-        LDA 18,S
-        STA _a+6
-        LDA 4,S
-        STA _b
-        LDA 6,S
-        STA _b+2
-        LDA 8,S
-        STA _b+4
-        LDA 10,S
-        STA _b+6
-; Ledger RT-06.  A zero divisor used to succeed every trial subtract, so the
-; quotient filled with ones: 100u/0u gave $FFFF and the 64-bit form gave
-; $FFFFFFFFFFFFFFFF, silently.  C leaves the result undefined so garbage is
-; legal there, but Pascal requires a detectable runtime error and pciigs has no
-; guard of its own -- an all-ones answer was the worst of both.
-; Now: ~IOError := $8001 (RT_ERR_DIVZERO -- outside the GS/OS code range, so it
-; cannot be confused with one), and the operands are replaced with 0/1 so the
-; existing loop yields a DEFINED quotient and remainder of 0.  Pascal sees it
-; through `ioresult`; C programs that ignore it get 0 instead of all-ones.
-        LDA _b
-        ORA _b+2
-        ORA _b+4
-        ORA _b+6             ; divisor == 0 ?
+        PHD
+        TSC
+        SEC
+        SBC #34
+        TCS
+        INC A
+        TCD
+        LDA 48,S            ; a_w0..w3
+        STA <0
+        LDA 50,S
+        STA <2
+        LDA 52,S
+        STA <4
+        LDA 54,S
+        STA <6
+        LDA 40,S            ; b_w0..w3
+        STA <8
+        LDA 42,S
+        STA <10
+        LDA 44,S
+        STA <12
+        LDA 46,S
+        STA <14
+        ORA <12
+        ORA <10
+        ORA <8
         BNE _rt06
         LDA #$8001
         STA >~IOError
-        STZ _a
-        STZ _a+2
-        STZ _a+4
-        STZ _a+6             ; dividend := 0
-        LDA #1
-        STA _b
-        STZ _b+2
-        STZ _b+4
-        STZ _b+6             ; divisor  := 1
-_rt06   ANOP
-        STZ _sign
-        LDA _a+6
+        STZ <0
+        STZ <2
+        STZ <4
+        STZ <6
+        BRL _store
+_rt06   STZ <32             ; sign = 0
+        LDA <6
         BPL _apos
-        JSR _neg_a
-        INC _sign
-_apos   LDA _b+6
+        SEC
+        LDA #0
+        SBC <0
+        STA <0
+        LDA #0
+        SBC <2
+        STA <2
+        LDA #0
+        SBC <4
+        STA <4
+        LDA #0
+        SBC <6
+        STA <6
+        INC <32
+_apos   LDA <14
         BPL _bpos
-        JSR _neg_b
-        LDA _sign
+        SEC
+        LDA #0
+        SBC <8
+        STA <8
+        LDA #0
+        SBC <10
+        STA <10
+        LDA #0
+        SBC <12
+        STA <12
+        LDA #0
+        SBC <14
+        STA <14
+        LDA <32
         EOR #1
-        STA _sign
-_bpos   JSR _udiv64
-        LDA _sign
-        BEQ _done
-        JSR _neg_q
-_done   LDA _quot
-        STA 12,S
-        LDA _quot+2
-        STA 14,S
-        LDA _quot+4
-        STA 16,S
-        LDA _quot+6
-        STA 18,S
+        STA <32
+_bpos   STZ <16             ; rem = 0
+        STZ <18
+        STZ <20
+        STZ <22
+        LDX #64
+_dloop  ASL <0
+        ROL <2
+        ROL <4
+        ROL <6
+        ROL <16
+        ROL <18
+        ROL <20
+        ROL <22
+        BCS _fsub
+        LDA <16
+        SEC
+        SBC <8
+        STA <24
+        LDA <18
+        SBC <10
+        STA <26
+        LDA <20
+        SBC <12
+        STA <28
+        LDA <22
+        SBC <14
+        BCC _dskip
+        STA <22
+        LDA <24
+        STA <16
+        LDA <26
+        STA <18
+        LDA <28
+        STA <20
+        INC <0
+        BRA _dskip
+_fsub   LDA <16
+        SEC
+        SBC <8
+        STA <16
+        LDA <18
+        SBC <10
+        STA <18
+        LDA <20
+        SBC <12
+        STA <20
+        LDA <22
+        SBC <14
+        STA <22
+        INC <0
+_dskip  DEX
+        BNE _dloop
+        LDA <32
+        BEQ _store
+        SEC
+        LDA #0
+        SBC <0
+        STA <0
+        LDA #0
+        SBC <2
+        STA <2
+        LDA #0
+        SBC <4
+        STA <4
+        LDA #0
+        SBC <6
+        STA <6
+_store  LDA <0
+        STA 48,S
+        LDA <2
+        STA 50,S
+        LDA <4
+        STA 52,S
+        LDA <6
+        STA 54,S
+        TSC
+        CLC
+        ADC #34
+        TCS
+        PLD
         SEP #$20
         LDA 3,S
         STA 11,S
@@ -3837,111 +4016,7 @@ _done   LDA _quot
         PLA
         PLA
         RTL
-
-; Internal 64/64 unsigned divide
-_udiv64 STZ _quot
-        STZ _quot+2
-        STZ _quot+4
-        STZ _quot+6
-        STZ _rem
-        STZ _rem+2
-        STZ _rem+4
-        STZ _rem+6
-        LDX #64
-_dloop  ASL _a
-        ROL _a+2
-        ROL _a+4
-        ROL _a+6
-        ROL _rem
-        ROL _rem+2
-        ROL _rem+4
-        ROL _rem+6
-; Try subtract b from rem
-        SEC
-        LDA _rem
-        SBC _b
-        STA _tmp
-        LDA _rem+2
-        SBC _b+2
-        STA _tmp+2
-        LDA _rem+4
-        SBC _b+4
-        STA _tmp+4
-        LDA _rem+6
-        SBC _b+6
-        BCC _dskip
-; Commit subtraction
-        STA _rem+6
-        LDA _tmp+4
-        STA _rem+4
-        LDA _tmp+2
-        STA _rem+2
-        LDA _tmp
-        STA _rem
-        SEC
-        BRA _dset
-_dskip  CLC
-_dset   ROL _quot
-        ROL _quot+2
-        ROL _quot+4
-        ROL _quot+6
-        DEX
-        BNE _dloop
-        RTS
-
-_neg_a  SEC
-        LDA #0
-        SBC _a
-        STA _a
-        LDA #0
-        SBC _a+2
-        STA _a+2
-        LDA #0
-        SBC _a+4
-        STA _a+4
-        LDA #0
-        SBC _a+6
-        STA _a+6
-        RTS
-
-_neg_b  SEC
-        LDA #0
-        SBC _b
-        STA _b
-        LDA #0
-        SBC _b+2
-        STA _b+2
-        LDA #0
-        SBC _b+4
-        STA _b+4
-        LDA #0
-        SBC _b+6
-        STA _b+6
-        RTS
-
-_neg_q  SEC
-        LDA #0
-        SBC _quot
-        STA _quot
-        LDA #0
-        SBC _quot+2
-        STA _quot+2
-        LDA #0
-        SBC _quot+4
-        STA _quot+4
-        LDA #0
-        SBC _quot+6
-        STA _quot+6
-        RTS
-
-_a      DS  8
-_b      DS  8
-_quot   DS  8
-_rem    DS  8
-_tmp    DS  8
-_sign   DS  2
         ENDP
-
 ;=======================================================================
 ; ~UDIV64  - 64-bit unsigned divide
 ; ABI => S   args 16 · SP +8 · callee cleans; caller removes nothing
@@ -3949,102 +4024,105 @@ _sign   DS  2
 ; NOTE  divisor 0 leaves an all-ones quotient, silently (ledger RT-06).
 ;=======================================================================
 ~UDIV64 START
-        LDA 12,S
-        STA _a
-        LDA 14,S
-        STA _a+2
-        LDA 16,S
-        STA _a+4
-        LDA 18,S
-        STA _a+6
-        LDA 4,S
-        STA _b
-        LDA 6,S
-        STA _b+2
-        LDA 8,S
-        STA _b+4
-        LDA 10,S
-        STA _b+6
-; Ledger RT-06.  A zero divisor used to succeed every trial subtract, so the
-; quotient filled with ones: 100u/0u gave $FFFF and the 64-bit form gave
-; $FFFFFFFFFFFFFFFF, silently.  C leaves the result undefined so garbage is
-; legal there, but Pascal requires a detectable runtime error and pciigs has no
-; guard of its own -- an all-ones answer was the worst of both.
-; Now: ~IOError := $8001 (RT_ERR_DIVZERO -- outside the GS/OS code range, so it
-; cannot be confused with one), and the operands are replaced with 0/1 so the
-; existing loop yields a DEFINED quotient and remainder of 0.  Pascal sees it
-; through `ioresult`; C programs that ignore it get 0 instead of all-ones.
-        LDA _b
-        ORA _b+2
-        ORA _b+4
-        ORA _b+6             ; divisor == 0 ?
+        PHD
+        TSC
+        SEC
+        SBC #32
+        TCS
+        INC A
+        TCD
+        LDA 46,S            ; a_w0..w3
+        STA <0
+        LDA 48,S
+        STA <2
+        LDA 50,S
+        STA <4
+        LDA 52,S
+        STA <6
+        LDA 38,S            ; b_w0..w3
+        STA <8
+        LDA 40,S
+        STA <10
+        LDA 42,S
+        STA <12
+        LDA 44,S
+        STA <14
+        ORA <12
+        ORA <10
+        ORA <8
         BNE _rt06
         LDA #$8001
         STA >~IOError
-        STZ _a
-        STZ _a+2
-        STZ _a+4
-        STZ _a+6             ; dividend := 0
-        LDA #1
-        STA _b
-        STZ _b+2
-        STZ _b+4
-        STZ _b+6             ; divisor  := 1
-_rt06   ANOP
-        STZ _quot
-        STZ _quot+2
-        STZ _quot+4
-        STZ _quot+6
-        STZ _rem
-        STZ _rem+2
-        STZ _rem+4
-        STZ _rem+6
+        STZ <0
+        STZ <2
+        STZ <4
+        STZ <6
+        BRA _done
+_rt06   STZ <16             ; rem = 0
+        STZ <18
+        STZ <20
+        STZ <22
         LDX #64
-_dloop  ASL _a
-        ROL _a+2
-        ROL _a+4
-        ROL _a+6
-        ROL _rem
-        ROL _rem+2
-        ROL _rem+4
-        ROL _rem+6
+_dloop  ASL <0
+        ROL <2
+        ROL <4
+        ROL <6
+        ROL <16
+        ROL <18
+        ROL <20
+        ROL <22
+        BCS _fsub
+        LDA <16
         SEC
-        LDA _rem
-        SBC _b
-        STA _tmp
-        LDA _rem+2
-        SBC _b+2
-        STA _tmp+2
-        LDA _rem+4
-        SBC _b+4
-        STA _tmp+4
-        LDA _rem+6
-        SBC _b+6
+        SBC <8
+        STA <24
+        LDA <18
+        SBC <10
+        STA <26
+        LDA <20
+        SBC <12
+        STA <28
+        LDA <22
+        SBC <14
         BCC _dskip
-        STA _rem+6
-        LDA _tmp+4
-        STA _rem+4
-        LDA _tmp+2
-        STA _rem+2
-        LDA _tmp
-        STA _rem
+        STA <22
+        LDA <24
+        STA <16
+        LDA <26
+        STA <18
+        LDA <28
+        STA <20
+        INC <0
+        BRA _dskip
+_fsub   LDA <16
         SEC
-        BRA _dset
-_dskip  CLC
-_dset   ROL _quot
-        ROL _quot+2
-        ROL _quot+4
-        ROL _quot+6
-        DEX
+        SBC <8
+        STA <16
+        LDA <18
+        SBC <10
+        STA <18
+        LDA <20
+        SBC <12
+        STA <20
+        LDA <22
+        SBC <14
+        STA <22
+        INC <0
+_dskip  DEX
         BNE _dloop
-        LDA _quot
-        STA 12,S
-        LDA _quot+2
-        STA 14,S
-        LDA _quot+4
-        STA 16,S
-        LDA _quot+6
-        STA 18,S
+_done   LDA <0
+        STA 46,S
+        LDA <2
+        STA 48,S
+        LDA <4
+        STA 50,S
+        LDA <6
+        STA 52,S
+        TSC
+        CLC
+        ADC #32
+        TCS
+        PLD
         SEP #$20
         LDA 3,S
         STA 11,S
@@ -4056,13 +4134,7 @@ _dset   ROL _quot
         PLA
         PLA
         RTL
-_a      DS  8
-_b      DS  8
-_quot   DS  8
-_rem    DS  8
-_tmp    DS  8
         ENDP
-
 ;=======================================================================
 ; ~MOD64  - 64-bit signed modulus (a % b -> remainder)
 ; ABI => S   args 16 · SP +8 · callee cleans; caller removes nothing
@@ -4070,141 +4142,150 @@ _tmp    DS  8
 ; NOTE  divisor 0 leaves an all-ones quotient, silently (ledger RT-06).
 ;=======================================================================
 ~MOD64  START
-        LDA 12,S
-        STA _a
-        LDA 14,S
-        STA _a+2
-        LDA 16,S
-        STA _a+4
-        LDA 18,S
-        STA _a+6
-        LDA 4,S
-        STA _b
-        LDA 6,S
-        STA _b+2
-        LDA 8,S
-        STA _b+4
-        LDA 10,S
-        STA _b+6
-; Ledger RT-06.  A zero divisor used to succeed every trial subtract, so the
-; quotient filled with ones: 100u/0u gave $FFFF and the 64-bit form gave
-; $FFFFFFFFFFFFFFFF, silently.  C leaves the result undefined so garbage is
-; legal there, but Pascal requires a detectable runtime error and pciigs has no
-; guard of its own -- an all-ones answer was the worst of both.
-; Now: ~IOError := $8001 (RT_ERR_DIVZERO -- outside the GS/OS code range, so it
-; cannot be confused with one), and the operands are replaced with 0/1 so the
-; existing loop yields a DEFINED quotient and remainder of 0.  Pascal sees it
-; through `ioresult`; C programs that ignore it get 0 instead of all-ones.
-        LDA _b
-        ORA _b+2
-        ORA _b+4
-        ORA _b+6             ; divisor == 0 ?
+        PHD
+        TSC
+        SEC
+        SBC #34
+        TCS
+        INC A
+        TCD
+        LDA 48,S            ; a_w0..w3
+        STA <0
+        LDA 50,S
+        STA <2
+        LDA 52,S
+        STA <4
+        LDA 54,S
+        STA <6
+        LDA 40,S            ; b_w0..w3
+        STA <8
+        LDA 42,S
+        STA <10
+        LDA 44,S
+        STA <12
+        LDA 46,S
+        STA <14
+        ORA <12
+        ORA <10
+        ORA <8
         BNE _rt06
         LDA #$8001
         STA >~IOError
-        STZ _a
-        STZ _a+2
-        STZ _a+4
-        STZ _a+6             ; dividend := 0
-        LDA #1
-        STA _b
-        STZ _b+2
-        STZ _b+4
-        STZ _b+6             ; divisor  := 1
-_rt06   ANOP
-        STZ _sign
-        LDA _a+6
+        STZ <16
+        STZ <18
+        STZ <20
+        STZ <22
+        BRL _store
+_rt06   STZ <32             ; sign of remainder = sign of dividend
+        LDA <6
         BPL _apos
         SEC
         LDA #0
-        SBC _a
-        STA _a
+        SBC <0
+        STA <0
         LDA #0
-        SBC _a+2
-        STA _a+2
+        SBC <2
+        STA <2
         LDA #0
-        SBC _a+4
-        STA _a+4
+        SBC <4
+        STA <4
         LDA #0
-        SBC _a+6
-        STA _a+6
-        INC _sign
-_apos   LDA _b+6
+        SBC <6
+        STA <6
+        INC <32
+_apos   LDA <14
         BPL _bpos
         SEC
         LDA #0
-        SBC _b
-        STA _b
+        SBC <8
+        STA <8
         LDA #0
-        SBC _b+2
-        STA _b+2
+        SBC <10
+        STA <10
         LDA #0
-        SBC _b+4
-        STA _b+4
+        SBC <12
+        STA <12
         LDA #0
-        SBC _b+6
-        STA _b+6
-_bpos
-; Unsigned divide
-        STZ _rem
-        STZ _rem+2
-        STZ _rem+4
-        STZ _rem+6
+        SBC <14
+        STA <14
+_bpos   STZ <16             ; rem = 0
+        STZ <18
+        STZ <20
+        STZ <22
         LDX #64
-_dloop  ASL _a
-        ROL _a+2
-        ROL _a+4
-        ROL _a+6
-        ROL _rem
-        ROL _rem+2
-        ROL _rem+4
-        ROL _rem+6
+_dloop  ASL <0
+        ROL <2
+        ROL <4
+        ROL <6
+        ROL <16
+        ROL <18
+        ROL <20
+        ROL <22
+        BCS _fsub
+        LDA <16
         SEC
-        LDA _rem
-        SBC _b
-        STA _tmp
-        LDA _rem+2
-        SBC _b+2
-        STA _tmp+2
-        LDA _rem+4
-        SBC _b+4
-        STA _tmp+4
-        LDA _rem+6
-        SBC _b+6
+        SBC <8
+        STA <24
+        LDA <18
+        SBC <10
+        STA <26
+        LDA <20
+        SBC <12
+        STA <28
+        LDA <22
+        SBC <14
         BCC _dskip
-        STA _rem+6
-        LDA _tmp+4
-        STA _rem+4
-        LDA _tmp+2
-        STA _rem+2
-        LDA _tmp
-        STA _rem
+        STA <22
+        LDA <24
+        STA <16
+        LDA <26
+        STA <18
+        LDA <28
+        STA <20
+        BRA _dskip
+_fsub   LDA <16
+        SEC
+        SBC <8
+        STA <16
+        LDA <18
+        SBC <10
+        STA <18
+        LDA <20
+        SBC <12
+        STA <20
+        LDA <22
+        SBC <14
+        STA <22
 _dskip  DEX
         BNE _dloop
-; Apply sign of dividend to remainder
-        LDA _sign
-        BEQ _done
+        LDA <32
+        BEQ _store
         SEC
         LDA #0
-        SBC _rem
-        STA _rem
+        SBC <16
+        STA <16
         LDA #0
-        SBC _rem+2
-        STA _rem+2
+        SBC <18
+        STA <18
         LDA #0
-        SBC _rem+4
-        STA _rem+4
+        SBC <20
+        STA <20
         LDA #0
-        SBC _rem+6
-        STA _rem+6
-_done   LDA _rem
-        STA 12,S
-        LDA _rem+2
-        STA 14,S
-        LDA _rem+4
-        STA 16,S
-        LDA _rem+6
-        STA 18,S
+        SBC <22
+        STA <22
+_store  LDA <16
+        STA 48,S
+        LDA <18
+        STA 50,S
+        LDA <20
+        STA 52,S
+        LDA <22
+        STA 54,S
+        TSC
+        CLC
+        ADC #34
+        TCS
+        PLD
         SEP #$20
         LDA 3,S
         STA 11,S
@@ -4216,13 +4297,7 @@ _done   LDA _rem
         PLA
         PLA
         RTL
-_a      DS  8
-_b      DS  8
-_rem    DS  8
-_tmp    DS  8
-_sign   DS  2
         ENDP
-
 ;=======================================================================
 ; ~UMOD64  - 64-bit unsigned modulus
 ; ABI => S   args 16 · SP +8 · callee cleans; caller removes nothing
@@ -4230,91 +4305,103 @@ _sign   DS  2
 ; NOTE  divisor 0 leaves an all-ones quotient, silently (ledger RT-06).
 ;=======================================================================
 ~UMOD64 START
-        LDA 12,S
-        STA _a
-        LDA 14,S
-        STA _a+2
-        LDA 16,S
-        STA _a+4
-        LDA 18,S
-        STA _a+6
-        LDA 4,S
-        STA _b
-        LDA 6,S
-        STA _b+2
-        LDA 8,S
-        STA _b+4
-        LDA 10,S
-        STA _b+6
-; Ledger RT-06.  A zero divisor used to succeed every trial subtract, so the
-; quotient filled with ones: 100u/0u gave $FFFF and the 64-bit form gave
-; $FFFFFFFFFFFFFFFF, silently.  C leaves the result undefined so garbage is
-; legal there, but Pascal requires a detectable runtime error and pciigs has no
-; guard of its own -- an all-ones answer was the worst of both.
-; Now: ~IOError := $8001 (RT_ERR_DIVZERO -- outside the GS/OS code range, so it
-; cannot be confused with one), and the operands are replaced with 0/1 so the
-; existing loop yields a DEFINED quotient and remainder of 0.  Pascal sees it
-; through `ioresult`; C programs that ignore it get 0 instead of all-ones.
-        LDA _b
-        ORA _b+2
-        ORA _b+4
-        ORA _b+6             ; divisor == 0 ?
+        PHD
+        TSC
+        SEC
+        SBC #32
+        TCS
+        INC A
+        TCD
+        LDA 46,S            ; a_w0..w3
+        STA <0
+        LDA 48,S
+        STA <2
+        LDA 50,S
+        STA <4
+        LDA 52,S
+        STA <6
+        LDA 38,S            ; b_w0..w3
+        STA <8
+        LDA 40,S
+        STA <10
+        LDA 42,S
+        STA <12
+        LDA 44,S
+        STA <14
+        ORA <12
+        ORA <10
+        ORA <8
         BNE _rt06
         LDA #$8001
         STA >~IOError
-        STZ _a
-        STZ _a+2
-        STZ _a+4
-        STZ _a+6             ; dividend := 0
-        LDA #1
-        STA _b
-        STZ _b+2
-        STZ _b+4
-        STZ _b+6             ; divisor  := 1
-_rt06   ANOP
-        STZ _rem
-        STZ _rem+2
-        STZ _rem+4
-        STZ _rem+6
+        STZ <16
+        STZ <18
+        STZ <20
+        STZ <22
+        BRA _done
+_rt06   STZ <16             ; rem = 0
+        STZ <18
+        STZ <20
+        STZ <22
         LDX #64
-_dloop  ASL _a
-        ROL _a+2
-        ROL _a+4
-        ROL _a+6
-        ROL _rem
-        ROL _rem+2
-        ROL _rem+4
-        ROL _rem+6
+_dloop  ASL <0
+        ROL <2
+        ROL <4
+        ROL <6
+        ROL <16
+        ROL <18
+        ROL <20
+        ROL <22
+        BCS _fsub
+        LDA <16
         SEC
-        LDA _rem
-        SBC _b
-        STA _tmp
-        LDA _rem+2
-        SBC _b+2
-        STA _tmp+2
-        LDA _rem+4
-        SBC _b+4
-        STA _tmp+4
-        LDA _rem+6
-        SBC _b+6
+        SBC <8
+        STA <24
+        LDA <18
+        SBC <10
+        STA <26
+        LDA <20
+        SBC <12
+        STA <28
+        LDA <22
+        SBC <14
         BCC _dskip
-        STA _rem+6
-        LDA _tmp+4
-        STA _rem+4
-        LDA _tmp+2
-        STA _rem+2
-        LDA _tmp
-        STA _rem
+        STA <22
+        LDA <24
+        STA <16
+        LDA <26
+        STA <18
+        LDA <28
+        STA <20
+        BRA _dskip
+_fsub   LDA <16
+        SEC
+        SBC <8
+        STA <16
+        LDA <18
+        SBC <10
+        STA <18
+        LDA <20
+        SBC <12
+        STA <20
+        LDA <22
+        SBC <14
+        STA <22
 _dskip  DEX
         BNE _dloop
-        LDA _rem
-        STA 12,S
-        LDA _rem+2
-        STA 14,S
-        LDA _rem+4
-        STA 16,S
-        LDA _rem+6
-        STA 18,S
+_done   LDA <16
+        STA 46,S
+        LDA <18
+        STA 48,S
+        LDA <20
+        STA 50,S
+        LDA <22
+        STA 52,S
+        TSC
+        CLC
+        ADC #32
+        TCS
+        PLD
         SEP #$20
         LDA 3,S
         STA 11,S
@@ -4326,12 +4413,7 @@ _dskip  DEX
         PLA
         PLA
         RTL
-_a      DS  8
-_b      DS  8
-_rem    DS  8
-_tmp    DS  8
         ENDP
-
 ;=======================================================================
 ; ~SHL64  - 64-bit shift left
 ; Stack on entry: ret(3) count(8) a[8]
@@ -4348,39 +4430,20 @@ _tmp    DS  8
 ;       x<<0.
 ;=======================================================================
 ~SHL64  START
-; ABI BUGFIX 2026-07-22: the count is passed as a full 64-bit long long (8
-; bytes), consistent with ~ADD64. Operand a is at 12,S..18,S (not 6,S..12,S),
-; and 8 bytes must be removed (not 2). Previously read a from the count's upper
-; words + a's low words -> garbage, and imbalanced the stack.
-;   4,S count_w0  6,S/8,S/10,S count upper (ignored, clamped 0-63)
-;   12,S a_w0  14,S a_w1  16,S a_w2  18,S a_w3
-        LDA 4,S             ; count (low word)
-        AND #$003F           ; clamp to 0-63
+        PHD
+        TSC
+        TCD
+        LDA <6              ; count_w0 (4,S before PHD)
+        AND #$003F
         TAX
-        LDA 12,S
-        STA _w0
-        LDA 14,S
-        STA _w1
-        LDA 16,S
-        STA _w2
-        LDA 18,S
-        STA _w3
         BRA _test
-_loop   ASL _w0
-        ROL _w1
-        ROL _w2
-        ROL _w3
+_loop   ASL <14             ; a_w0 (12,S before PHD)
+        ROL <16             ; a_w1
+        ROL <18             ; a_w2
+        ROL <20             ; a_w3
 _test   DEX
         BPL _loop
-        LDA _w0
-        STA 12,S
-        LDA _w1
-        STA 14,S
-        LDA _w2
-        STA 16,S
-        LDA _w3
-        STA 18,S
-; Remove count (8 bytes), same cleanup as ~ADD64
+        PLD
         SEP #$20
         LDA 3,S
         STA 11,S
@@ -4392,12 +4455,7 @@ _test   DEX
         PLA
         PLA
         RTL
-_w0     DS  2
-_w1     DS  2
-_w2     DS  2
-_w3     DS  2
         ENDP
-
 ;=======================================================================
 ; ~LSHR64  - 64-bit logical shift right
 ; ABI => S   args 16 · SP +8 · callee cleans; caller removes nothing
@@ -4406,34 +4464,20 @@ _w3     DS  2
 ;       x<<0.
 ;=======================================================================
 ~LSHR64 START
-; ABI BUGFIX 2026-07-22: see ~SHL64. Count is a full long long; operand at
-; 12,S..18,S; remove 8 bytes.
-        LDA 4,S
+        PHD
+        TSC
+        TCD
+        LDA <6              ; count_w0
         AND #$003F
         TAX
-        LDA 12,S
-        STA _w0
-        LDA 14,S
-        STA _w1
-        LDA 16,S
-        STA _w2
-        LDA 18,S
-        STA _w3
         BRA _test
-_loop   LSR _w3
-        ROR _w2
-        ROR _w1
-        ROR _w0
+_loop   LSR <20             ; a_w3
+        ROR <18             ; a_w2
+        ROR <16             ; a_w1
+        ROR <14             ; a_w0
 _test   DEX
         BPL _loop
-        LDA _w0
-        STA 12,S
-        LDA _w1
-        STA 14,S
-        LDA _w2
-        STA 16,S
-        LDA _w3
-        STA 18,S
+        PLD
         SEP #$20
         LDA 3,S
         STA 11,S
@@ -4445,12 +4489,7 @@ _test   DEX
         PLA
         PLA
         RTL
-_w0     DS  2
-_w1     DS  2
-_w2     DS  2
-_w3     DS  2
         ENDP
-
 ;=======================================================================
 ; ~ASHR64  - 64-bit arithmetic shift right (signed)
 ; ABI => S   args 16 · SP +8 · callee cleans; caller removes nothing
@@ -4459,36 +4498,23 @@ _w3     DS  2
 ;       x<<0.
 ;=======================================================================
 ~ASHR64 START
-; ABI BUGFIX 2026-07-22: see ~SHL64. Count is a full long long; operand at
-; 12,S..18,S; remove 8 bytes.
-        LDA 4,S
+        PHD
+        TSC
+        TCD
+        LDA <6              ; count_w0
         AND #$003F
         TAX
-        LDA 12,S
-        STA _w0
-        LDA 14,S
-        STA _w1
-        LDA 16,S
-        STA _w2
-        LDA 18,S
-        STA _w3
+        LDA <20             ; a_w3
         BRA _test
-_loop   LDA _w3
-        CMP #$8000           ; carry = sign bit
-        ROR _w3
-        ROR _w2
-        ROR _w1
-        ROR _w0
+_loop   CMP #$8000
+        ROR A
+        ROR <18             ; a_w2
+        ROR <16             ; a_w1
+        ROR <14             ; a_w0
 _test   DEX
         BPL _loop
-        LDA _w0
-        STA 12,S
-        LDA _w1
-        STA 14,S
-        LDA _w2
-        STA 16,S
-        LDA _w3
-        STA 18,S
+        STA <20
+        PLD
         SEP #$20
         LDA 3,S
         STA 11,S
@@ -4500,9 +4526,4 @@ _test   DEX
         PLA
         PLA
         RTL
-_w0     DS  2
-_w1     DS  2
-_w2     DS  2
-_w3     DS  2
         ENDP
-
