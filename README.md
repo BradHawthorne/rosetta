@@ -1,7 +1,7 @@
 # Rosetta Toolchain
 
 [![CI](https://github.com/BradHawthorne/rosetta/actions/workflows/ci.yml/badge.svg)](https://github.com/BradHawthorne/rosetta/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-3.0.2-blue.svg)](https://github.com/BradHawthorne/rosetta/releases)
+[![Version](https://img.shields.io/badge/version-3.1.0-blue.svg)](https://github.com/BradHawthorne/rosetta/releases)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)]()
 
@@ -56,11 +56,11 @@ All recovered source round-trips to byte-identical binaries via asmiigs.
 
 Release archives for Windows, macOS and Linux are published on the [Releases](https://github.com/BradHawthorne/rosetta/releases) page together with `SHA256SUMS.txt`. Until a release is published there, build from source as shown in the quick start.
 
-## Tool status in 3.0.2
+## Tool status in 3.1.0
 
 The full triage, with the evidence for each call, is in [docs/RELEASE_3.0.md](docs/RELEASE_3.0.md).
 
-| Component | Status in 3.0.2 |
+| Component | Status in 3.1.0 |
 |---|---|
 | asmiigs (assembler), linkiigs (linker), reziigs (Rez compiler), dumpiigs (OMF dumper) | Production |
 | diskiigs (disk images) | Production for ProDOS, 2IMG and DOS 3.x images |
@@ -76,7 +76,7 @@ Hosts: Windows, macOS and Linux. A C11 compiler and CMake 3.16 or newer build th
 
 ## Current Status
 
-Dated measurement log, newest first. The table above is the 3.0.2 summary; older bullets are kept as they were measured.
+Dated measurement log, newest first. The table above is the 3.1.0 summary; older bullets are kept as they were measured.
 
 - **Release 3.0.0 (planned 2026-12-25), measured 2026-12-17.** Which tools are production
   and which are experimental, the known issues and the local oracle release gate are in
@@ -149,7 +149,7 @@ Dated measurement log, newest first. The table above is the 3.0.2 summary; older
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
-│                       ROSETTA TOOLCHAIN v3.0.2                              │
+│                       ROSETTA TOOLCHAIN v3.1.0                              │
 │             Apple II Family Cross-Development & Source Recovery             │
 └─────────────────────────────────────────────────────────────────────────────┘
 
@@ -304,7 +304,7 @@ CIDAR runs the following analysis and transformation passes:
 
 ### Round-Trip Validation
 
-Byte-identical round-trip is CIDAR's design invariant. For 3.0.2 the 65816 OMF
+Byte-identical round-trip is CIDAR's design invariant. For 3.1.0 the 65816 OMF
 round trip holds: deasmiigs_roundtrip_65816, deasmiigs_linked_roundtrip and the
 related OMF round-trip tests reassemble to the original bytes. Raw (non-OMF) binaries
 previously rewrote low absolute addresses as if the image were an OMF segment: a

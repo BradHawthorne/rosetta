@@ -2,7 +2,7 @@
 
 Guidance for contributors and coding agents working in this repository.
 
-Rosetta Toolchain is a cross-platform development toolchain and source-recovery system for the Apple IIgs (65816), Apple IIe/IIc (65C02) and Apple II/II+ (6502). It is MIT licensed. The current version is **3.0.2**.
+Rosetta Toolchain is a cross-platform development toolchain and source-recovery system for the Apple IIgs (65816), Apple IIe/IIc (65C02) and Apple II/II+ (6502). It is MIT licensed. The current version is **3.1.0**.
 
 The toolchain has **13 command-line tools** and **4 shared libraries**. The documented test inventory is **977 CTest registrations**, including the two optional Python suites.
 
