@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **asmiigs INCBIN ranges:** an explicit length that runs past the end of the
+  file is now a hard error naming the file, file size, offset and length,
+  instead of silently including fewer bytes. Negative, out-of-range and
+  overflowing offsets and lengths, empty arguments and extra arguments are
+  also errors. An omitted length still reads to the end of the file.
+- **stdlib sprite blits (stdlib/graphics/sprites.macros.asm):** _BlitMasked
+  now keeps its scratch in a bank-$00 stack frame used as a direct page,
+  making it reentrant and ROM-safe, and reads and writes through direct-page
+  long pointers, so it assembles and works with any DBR. Partial masks now
+  compute destination = (destination AND NOT mask) OR (source AND mask)
+  (mask bit 1 = opaque), preserving transparent destination bits. _BlitRect,
+  _ClearRect and _CalcSHRAddr use the same stack-based approach, all three
+  drawing macros support odd widths, and they and _SpriteInit now store the
+  actual bank byte of 24-bit pointers instead of the high word.
+
 ## [3.1.0] - 2026-12-28
 
 ### Changed

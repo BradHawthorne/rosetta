@@ -798,6 +798,15 @@ set_tests_properties(asmiigs_codegen_error_exit PROPERTIES
     SKIP_RETURN_CODE 77
     LABELS "asmiigs;regression")
 
+add_test(NAME asmiigs_incbin_bounds
+    COMMAND ${ROSETTA_TEST_WRAP} ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_incbin_bounds.py
+)
+set_tests_properties(asmiigs_incbin_bounds PROPERTIES
+    ENVIRONMENT "ASMIIGS_BIN=$<TARGET_FILE:asmiigs>"
+    LABELS "asmiigs;regression"
+    TIMEOUT 120)
+
 add_test(NAME asmiigs_dp_narrowing_warning
     COMMAND ${ROSETTA_TEST_WRAP} ${Python3_EXECUTABLE}
             ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_dp_narrowing_warning.py

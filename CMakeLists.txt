@@ -9987,6 +9987,17 @@ if(Python3_Interpreter_FOUND)
     set_tests_properties(cciigs_acc_cmp32 PROPERTIES
         SKIP_RETURN_CODE 77
         LABELS "cciigs;codegen;behavioral;value-harness" TIMEOUT 180)
+    # stdlib sprite blits: reentrant stack frames, long pointers, exact masking.
+    add_test(NAME stdlib_blit_masked
+        COMMAND ${ROSETTA_TEST_WRAP} ${Python3_EXECUTABLE}
+                ${CMAKE_SOURCE_DIR}/apps/asmiigs/tests/test_blitmasked.py
+                --as $<TARGET_FILE:asmiigs>
+                --ln $<TARGET_FILE:linkiigs>
+                --sim $<TARGET_FILE:sim_runner>)
+    set_tests_properties(stdlib_blit_masked PROPERTIES
+        LABELS "asmiigs;stdlib;graphics;regression;value-harness"
+        TIMEOUT 120)
+
     # Wave 2 runtime reentrancy, bank-independence (DBR != 0), and 16-bit fast paths.
     add_test(NAME cciigs_rt_reentrant
         COMMAND ${ROSETTA_TEST_WRAP} ${Python3_EXECUTABLE}

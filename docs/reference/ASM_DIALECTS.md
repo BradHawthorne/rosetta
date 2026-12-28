@@ -476,3 +476,13 @@ Rosetta extensions must not change what a cited original-dialect file means.
 New capability is additive only. The native Rosetta syntax is proposed
 separately (docs/design/ROSETTA_NATIVE_SYNTAX.md). Its open choices are
 reserved for the owner.
+
+### INCBIN
+
+INCBIN is a Rosetta extension (added in 2.3.0) and has the same meaning under
+the default, ORCA and MPW settings. Its form is INCBIN 'file'[,offset[,length]].
+With no length it includes everything from the offset (default 0) to the end of
+the file. An explicit length must fit entirely within the file. An offset equal
+to the file size is valid and includes nothing. A negative offset or length, an
+offset or length expression that overflows 32 bits, an offset beyond the file,
+or a length that extends past the end is an error and no object is written.

@@ -2990,6 +2990,9 @@ int dir_process_data(codegen_t *gen, const parsed_line_t *line,
             /* INCBIN 'filename'[,offset[,length]]
              * Include binary file contents as raw data.
              * Searches relative to current source file directory.
+             * Rosetta extension, the same in every dialect. Offset equal to
+             * the file size is valid and yields no bytes; an omitted length
+             * means everything from the offset to the end of the file.
              */
             if (!operand || !*operand) {
                 codegen_error(gen, line->line_number, "INCBIN requires a filename");
@@ -3019,40 +3022,98 @@ int dir_process_data(codegen_t *gen, const parsed_line_t *line,
             while (*p == ' ' || *p == '\t') p++;
             if (*p == ',') {
                 p++;
-                expr_evaluate(p, expr_ctx, &expr_result);
+                /* Find the next TOP-LEVEL comma that separates offset from
+                 * length. A naive scan mis-splits when the offset expression
+                 * itself contains a comma (e.g. &MIN(a,b)); track paren/bracket
+                 * depth so nested commas are skipped. */
+                const char *off_start = p;
+                int paren_depth = 0;
+                while (*p && *p != ';' && !(*p == ',' && paren_depth == 0)) {
+                    if (*p == '(' || *p == '[') paren_depth++;
+                    else if ((*p == ')' || *p == ']') && paren_depth > 0) paren_depth--;
+                    p++;
+                }
+                const char *off_end = p;
+                while (off_start < off_end && (*off_start == ' ' || *off_start == '\t')) off_start++;
+                while (off_end > off_start && (off_end[-1] == ' ' || off_end[-1] == '\t' ||
+                                               off_end[-1] == '\r' || off_end[-1] == '\n')) off_end--;
+                if (off_start == off_end) {
+                    codegen_error(gen, line->line_number,
+                                  "INCBIN: '%s': missing offset after comma", filename);
+                    break;
+                }
+                size_t off_len = (size_t)(p - off_start);
+                char *off_expr = (char *)malloc(off_len + 1);
+                if (!off_expr) {
+                    codegen_error(gen, line->line_number, "INCBIN: out of memory");
+                    break;
+                }
+                memcpy(off_expr, off_start, off_len);
+                off_expr[off_len] = '\0';
+                expr_evaluate(off_expr, expr_ctx, &expr_result);
+                free(off_expr);
                 if (!expr_result.is_resolved) {
                     codegen_error(gen, line->line_number,
-                        "INCBIN: offset must be a resolved constant");
+                                  "INCBIN: offset must be a resolved constant");
+                    break;
+                }
+                if (expr_result.arith_overflow) {
+                    codegen_error(gen, line->line_number,
+                                  "INCBIN: '%s': offset expression overflows 32 bits", filename);
                     break;
                 }
                 file_offset = (long)expr_result.value;
                 if (file_offset < 0) {
                     codegen_error(gen, line->line_number,
-                        "INCBIN: negative offset %ld", file_offset);
+                                  "INCBIN: '%s': negative offset %ld", filename, file_offset);
                     break;
-                }
-                /* Find the next TOP-LEVEL comma that separates offset from
-                 * length.  A naive scan mis-splits when the offset expression
-                 * itself contains a comma (e.g. &MIN(a,b)); track paren/bracket
-                 * depth so nested commas are skipped. */
-                int paren_depth = 0;
-                while (*p && !(*p == ',' && paren_depth == 0)) {
-                    if (*p == '(' || *p == '[') paren_depth++;
-                    else if ((*p == ')' || *p == ']') && paren_depth > 0) paren_depth--;
-                    p++;
                 }
                 if (*p == ',') {
                     p++;
+                    const char *len_start = p;
+                    while (*len_start == ' ' || *len_start == '\t') len_start++;
+                    if (!*len_start || *len_start == ';' || *len_start == ',' ||
+                        *len_start == '\r' || *len_start == '\n') {
+                        codegen_error(gen, line->line_number,
+                                      "INCBIN: '%s': missing length after comma "
+                                      "(omit the comma to include to end of file)", filename);
+                        break;
+                    }
+                    paren_depth = 0;
+                    bool extra_arg = false;
+                    char arg_quote = 0;
+                    for (const char *q = len_start; *q; q++) {
+                        if (arg_quote) {
+                            if (*q == arg_quote) arg_quote = 0;
+                            continue;
+                        }
+                        if (*q == '\'' || *q == '"') arg_quote = *q;
+                        else if (*q == ';') break;
+                        else if (*q == '(' || *q == '[') paren_depth++;
+                        else if ((*q == ')' || *q == ']') && paren_depth > 0) paren_depth--;
+                        else if (*q == ',' && paren_depth == 0) { extra_arg = true; break; }
+                    }
+                    if (extra_arg) {
+                        codegen_error(gen, line->line_number,
+                                      "INCBIN: '%s': too many arguments; expected "
+                                      "INCBIN 'file'[,offset[,length]]", filename);
+                        break;
+                    }
                     expr_evaluate(p, expr_ctx, &expr_result);
                     if (!expr_result.is_resolved) {
                         codegen_error(gen, line->line_number,
-                            "INCBIN: length must be a resolved constant");
+                                      "INCBIN: length must be a resolved constant");
+                        break;
+                    }
+                    if (expr_result.arith_overflow) {
+                        codegen_error(gen, line->line_number,
+                                      "INCBIN: '%s': length expression overflows 32 bits", filename);
                         break;
                     }
                     file_length = (long)expr_result.value;
                     if (file_length < 0) {
                         codegen_error(gen, line->line_number,
-                            "INCBIN: negative length %ld", file_length);
+                                      "INCBIN: '%s': negative length %ld", filename, file_length);
                         break;
                     }
                 }
@@ -3091,27 +3152,61 @@ int dir_process_data(codegen_t *gen, const parsed_line_t *line,
                 break;
             }
 
-            fseek(fp, 0, SEEK_END);
-            long total_size = ftell(fp);
-
-            if (file_offset > total_size) {
+            long total_size = -1;
+            if (fseek(fp, 0, SEEK_END) == 0)
+                total_size = ftell(fp);
+            if (total_size < 0) {
                 fclose(fp);
-                codegen_error(gen, line->line_number, "INCBIN: offset %ld beyond file size %ld", file_offset, total_size);
+                codegen_error(gen, line->line_number,
+                              "INCBIN: '%s': cannot determine file size", full_path);
                 break;
             }
 
+            if (file_offset > total_size) {
+                fclose(fp);
+                if (file_length >= 0)
+                    codegen_error(gen, line->line_number,
+                                  "INCBIN: '%s': offset %ld beyond file size %ld (length %ld)",
+                                  full_path, file_offset, total_size, file_length);
+                else
+                    codegen_error(gen, line->line_number,
+                                  "INCBIN: '%s': offset %ld beyond file size %ld (length to end of file)",
+                                  full_path, file_offset, total_size);
+                break;
+            }
+
+            /* An omitted length reads to end of file. An explicit length must
+             * fit exactly; never emit a silently shortened range. Compare by
+             * subtraction so offset + length cannot overflow. */
             long bytes_to_read = (file_length >= 0) ? file_length : (total_size - file_offset);
-            if (file_offset + bytes_to_read > total_size)
-                bytes_to_read = total_size - file_offset;
+            if (bytes_to_read > total_size - file_offset) {
+                fclose(fp);
+                codegen_error(gen, line->line_number,
+                              "INCBIN: '%s': requested range exceeds file size %ld "
+                              "(offset %ld, length %ld)",
+                              full_path, total_size, file_offset, file_length);
+                break;
+            }
 
             if (gen->pass == 2 && bytes_to_read > 0) {
-                fseek(fp, file_offset, SEEK_SET);
+                if (fseek(fp, file_offset, SEEK_SET) != 0) {
+                    fclose(fp);
+                    codegen_error(gen, line->line_number,
+                                  "INCBIN: '%s': cannot seek to offset %ld (file size %ld, length %ld)",
+                                  full_path, file_offset, total_size, bytes_to_read);
+                    break;
+                }
                 uint8_t buf[4096];
                 long remaining = bytes_to_read;
                 while (remaining > 0) {
                     size_t chunk = (remaining > (long)sizeof(buf)) ? sizeof(buf) : (size_t)remaining;
                     size_t got = fread(buf, 1, chunk, fp);
-                    if (got == 0) break;
+                    if (got == 0) {
+                        codegen_error(gen, line->line_number,
+                                      "INCBIN: '%s': short read (file size %ld, offset %ld, length %ld)",
+                                      full_path, total_size, file_offset, bytes_to_read);
+                        break;
+                    }
                     codegen_emit(gen, buf, got);
                     remaining -= (long)got;
                 }

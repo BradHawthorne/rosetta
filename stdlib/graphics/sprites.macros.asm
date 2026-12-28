@@ -72,11 +72,11 @@ SPRF_FLIPH      equ $0004       ; Flip horizontal
         stz &spr+SPR_Y
         lda #<&data
         sta &spr+SPR_DATA
-        lda #>&data
+        lda #^&data
         sta &spr+SPR_DATA+2
         lda #<&mask
         sta &spr+SPR_MASK
-        lda #>&mask
+        lda #^&mask
         sta &spr+SPR_MASK+2
         stz &spr+SPR_FRAME
         lda #1
@@ -151,37 +151,34 @@ SPRF_FLIPH      equ $0004       ; Flip horizontal
 ;   X = X coordinate in bytes (0-159)
 ;
 ; OUTPUT:
-;   A = 24-bit address (bank in high byte)
+;   A = screen bank ($00E1)
 ;   X = low 16 bits of address
 ;
 ; Note: Address = $E12000 + Y*160 + X
+;       Requires native 16-bit A, X and Y. Uses 2 bytes of stack.
 ;-----------------------------------------------------------
         MACRO
 &lab    _CalcSHRAddr
-&lab    ; Y * 160 = Y * 128 + Y * 32
-        pha
+&lab    pha                     ; Reserve a scratch word on the stack
         asl a                   ; *2
         asl a                   ; *4
         asl a                   ; *8
         asl a                   ; *16
         asl a                   ; *32
-        sta @cshr_t1
+        sta 1,s
         asl a                   ; *64
         asl a                   ; *128
         clc
-        adc @cshr_t1            ; *160
-        sta @cshr_t1
+        adc 1,s                 ; *160
+        sta 1,s
         txa                     ; X offset
         clc
-        adc @cshr_t1
+        adc 1,s
         clc
         adc #<SHRMEM
         tax
         pla
-        lda #>SHRMEM
-        bra @cshr_done
-@cshr_t1 ds 2
-@cshr_done
+        lda #^SHRMEM
         MEND
 
 ;-----------------------------------------------------------
@@ -198,49 +195,80 @@ SPRF_FLIPH      equ $0004       ; Flip horizontal
 ;   &w = width in bytes
 ;   &h = height in lines
 ;
-; Note: This is a simple unrolled blit for small sprites.
+; Note: This is a simple blit for small sprites.
 ; For larger areas, use the QuickDraw CopyPixels.
+; Reentrant and ROM-safe: scratch is a 10-byte stack frame.
+; Requires native 16-bit A, X and Y; clobbers A, X, Y and flags,
+; preserves D, DBR and S.
 ;-----------------------------------------------------------
         MACRO
 &lab    _BlitRect &src,&dstx,&dsty,&w,&h
-&lab    ; Set up source pointer
+&lab    phd                     ; Save caller's direct page
+        tsc
+        sec
+        sbc #10
+        tcs                     ; Allocate bank-$00 stack frame
+        inc a
+        tcd                     ; D -> frame; independent of DBR
         lda #<&src
-        sta @br_src
-        lda #>&src
-        sta @br_src+2
-        ; Set up destination
+        sta <0
+        lda #^&src
+        sta <2
         lda #&dsty
         ldx #&dstx
         _CalcSHRAddr
-        stx @br_dst
-        sta @br_dst+2
-        ; Line counter
+        stx <4
+        sta <6
         lda #&h
-        sta @br_lines
-@br_lp  ; Copy one line
-        ldy #&w-2
+        sta <8
+        beq @br_empty
+        ldx #&w
+        bne @br_lp
+@br_empty
+        brl @br_done
+@br_lp  ldy #0
+        ldx #&w
 @br_cpylp
-        lda (@br_src),y
-        sta [@br_dst],y
-        dey
-        dey
-        bpl @br_cpylp
-        ; Next line
-        lda @br_src
+        cpx #1
+        beq @br_byte
+        lda [0],y
+        sta [4],y
+        iny
+        iny
+        dex
+        dex
+        bne @br_cpylp
+        bra @br_next
+@br_byte
+        sep #$20
+        longa off
+        lda [0],y
+        sta [4],y
+        rep #$20
+        longa on
+@br_next
+        lda <0
         clc
         adc #&w
-        sta @br_src
-        lda @br_dst
+        sta <0
+        bcc @br_srcok
+        inc <2                 ; Carry into the bank byte
+@br_srcok
+        lda <4
         clc
         adc #SHR_WIDTH
-        sta @br_dst
-        dec @br_lines
+        sta <4
+        bcc @br_dstok
+        inc <6                 ; Carry into the bank byte
+@br_dstok
+        dec <8
         bne @br_lp
-        bra @br_done
-@br_src ds 4
-@br_dst ds 4
-@br_lines ds 2
 @br_done
+        tsc
+        clc
+        adc #10
+        tcs
+        pld                     ; Restore caller's direct page
         MEND
 
 ;-----------------------------------------------------------
@@ -253,73 +281,129 @@ SPRF_FLIPH      equ $0004       ; Flip horizontal
 ;   &dsty = destination Y
 ;   &w = width in bytes
 ;   &h = height in lines
+;
+; Each bit is combined as:
+;   dst = (dst AND NOT mask) OR (src AND mask)
+; so transparent bits keep the destination.
+;
+; Reentrant and ROM-safe: scratch is an 18-byte stack frame.
+;   <0  source pointer (4)    <8  destination pointer (4)
+;   <4  mask pointer (4)      <12 line counter (2)
+;   <14 current mask (2)      <16 blend temporary (2)
+; Requires native 16-bit A, X and Y; clobbers A, X, Y and flags,
+; preserves D, DBR and S. Width may be odd or even.
 ;-----------------------------------------------------------
         MACRO
 &lab    _BlitMasked &src,&mask,&dstx,&dsty,&w,&h
-&lab    ; Set up pointers
+&lab    phd                     ; Save caller's direct page
+        tsc
+        sec
+        sbc #18
+        tcs                     ; Allocate bank-$00 stack frame
+        inc a
+        tcd                     ; D -> frame; independent of DBR
         lda #<&src
-        sta @bm_src
-        lda #>&src
-        sta @bm_src+2
+        sta <0
+        lda #^&src
+        sta <2
         lda #<&mask
-        sta @bm_mask
-        lda #>&mask
-        sta @bm_mask+2
+        sta <4
+        lda #^&mask
+        sta <6
         lda #&dsty
         ldx #&dstx
         _CalcSHRAddr
-        stx @bm_dst
-        sta @bm_dst+2
+        stx <8
+        sta <10
         lda #&h
-        sta @bm_lines
-@bm_lp  ldy #&w-2
+        sta <12
+        beq @bm_empty
+        ldx #&w
+        bne @bm_lp
+@bm_empty
+        brl @bm_done
+@bm_lp  ldy #0
+        ldx #&w
 @bm_cpylp
-        lda (@bm_mask),y        ; Get mask
+        cpx #1
+        beq @bm_byte
+        lda [4],y               ; Get mask
         beq @bm_skip            ; Skip if transparent
         cmp #$FFFF
         beq @bm_opaque          ; Full copy if opaque
         ; Partial mask - blend
-        sta @bm_mval
-        lda [@bm_dst],y         ; Get screen
-        and @bm_mval
-        eor #$FFFF
-        and @bm_mval
-        sta @bm_temp
-        lda (@bm_src),y
-        and @bm_mval
-        ora @bm_temp
-        sta [@bm_dst],y
+        sta <14
+        eor #$FFFF              ; Invert: 1 = keep destination
+        and [8],y               ; Destination bits to keep
+        sta <16
+        lda [0],y
+        and <14                 ; Source bits to draw
+        ora <16
+        sta [8],y
         bra @bm_skip
 @bm_opaque
-        lda (@bm_src),y
-        sta [@bm_dst],y
+        lda [0],y
+        sta [8],y
 @bm_skip
-        dey
-        dey
-        bpl @bm_cpylp
-        ; Next line
-        lda @bm_src
+        iny
+        iny
+        dex
+        dex
+        bne @bm_cpylp
+        bra @bm_next
+@bm_byte
+        ; Final byte of an odd-width line
+        sep #$20
+        longa off
+        lda [4],y
+        beq @bm_bdone
+        cmp #$FF
+        beq @bm_bopaque
+        sta <14
+        eor #$FF
+        and [8],y
+        sta <16
+        lda [0],y
+        and <14
+        ora <16
+        sta [8],y
+        bra @bm_bdone
+@bm_bopaque
+        lda [0],y
+        sta [8],y
+@bm_bdone
+        rep #$20
+        longa on
+@bm_next
+        lda <0
         clc
         adc #&w
-        sta @bm_src
-        lda @bm_mask
+        sta <0
+        bcc @bm_srcok
+        inc <2                 ; Carry into the bank byte
+@bm_srcok
+        lda <4
         clc
         adc #&w
-        sta @bm_mask
-        lda @bm_dst
+        sta <4
+        bcc @bm_maskok
+        inc <6                 ; Carry into the bank byte
+@bm_maskok
+        lda <8
         clc
         adc #SHR_WIDTH
-        sta @bm_dst
-        dec @bm_lines
+        sta <8
+        bcc @bm_dstok
+        inc <10                 ; Carry into the bank byte
+@bm_dstok
+        dec <12
         bne @bm_lp
-        bra @bm_done
-@bm_src ds 4
-@bm_mask ds 4
-@bm_dst ds 4
-@bm_lines ds 2
-@bm_mval ds 2
-@bm_temp ds 2
 @bm_done
+        tsc
+        clc
+        adc #18
+        tcs
+        pld                     ; Restore caller's direct page
         MEND
 
 ;-----------------------------------------------------------
@@ -331,33 +415,72 @@ SPRF_FLIPH      equ $0004       ; Flip horizontal
 ;   &w = width (bytes)
 ;   &h = height (lines)
 ;   &color = fill color (byte value, replicated)
+;
+; Reentrant and ROM-safe: scratch is an 8-byte stack frame.
+; Requires native 16-bit A, X and Y; clobbers A, X, Y and flags,
+; preserves D, DBR and S.
 ;-----------------------------------------------------------
         MACRO
 &lab    _ClearRect &x,&y,&w,&h,&color
-&lab    lda #&y
+&lab    phd                     ; Save caller's direct page
+        tsc
+        sec
+        sbc #8
+        tcs                     ; Allocate bank-$00 stack frame
+        inc a
+        tcd                     ; D -> frame; independent of DBR
+        lda #&y
         ldx #&x
         _CalcSHRAddr
-        stx @cr_dst
-        sta @cr_dst+2
+        stx <0
+        sta <2
         lda #&h
-        sta @cr_lines
+        sta <4
+        beq @cr_empty
+        ldx #&w
+        bne @cr_color
+@cr_empty
+        brl @cr_done
+@cr_color
         lda #&color
         ora #&color<<8          ; Replicate to word
-@cr_lp  ldy #&w-2
-@cr_fill sta [@cr_dst],y
-        dey
-        dey
-        bpl @cr_fill
-        lda @cr_dst
+        sta <6
+@cr_lp  ldy #0
+        ldx #&w
+@cr_fill
+        cpx #1
+        beq @cr_byte
+        lda <6
+        sta [0],y
+        iny
+        iny
+        dex
+        dex
+        bne @cr_fill
+        bra @cr_next
+@cr_byte
+        sep #$20
+        longa off
+        lda <6
+        sta [0],y
+        rep #$20
+        longa on
+@cr_next
+        lda <0
         clc
         adc #SHR_WIDTH
-        sta @cr_dst
-        dec @cr_lines
+        sta <0
+        bcc @cr_dstok
+        inc <2                 ; Carry into the bank byte
+@cr_dstok
+        dec <4
         bne @cr_lp
-        bra @cr_done
-@cr_dst ds 4
-@cr_lines ds 2
 @cr_done
+        tsc
+        clc
+        adc #8
+        tcs
+        pld                     ; Restore caller's direct page
         MEND
 
 ;-----------------------------------------------------------
