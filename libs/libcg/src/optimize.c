@@ -33,12 +33,18 @@ static bool is_word_ldc(const cg_ir_node_t *n) {
     return is_ldc(n) && cg_type_is_word_sized(n->optype);
 }
 
+static bool is_long_ldc(const cg_ir_node_t *n) {
+    return is_ldc(n) && (n->optype == CG_TYPE_LONG || n->optype == CG_TYPE_ULONG);
+}
+
 static bool is_binop(pcode_t op) {
     switch (op) {
         case PC_ADI: case PC_SBI: case PC_MPI: case PC_DVI: case PC_MOD:
+        case PC_UMI: case PC_UDI: case PC_UIM:
         case PC_BAD: case PC_BIO: case PC_BXR: case PC_SHL: case PC_SHR:
         case PC_ASR:
         case PC_ADL: case PC_SBL: case PC_MPL: case PC_DVL: case PC_MDL:
+        case PC_UML: case PC_UDL: case PC_ULM:
         case PC_BNL: case PC_BOL: case PC_BXL: case PC_SLL: case PC_SLR:
         case PC_SAR:
         case PC_ADQ: case PC_SBQ: case PC_MPQ: case PC_DVQ: case PC_MDQ:
@@ -62,6 +68,16 @@ static bool is_power_of_2(int16_t val) {
 static int log2_int(int16_t val) {
     int r = 0;
     while (val > 1) { val >>= 1; r++; }
+    return r;
+}
+
+static bool is_power_of_2_u32(uint32_t val) {
+    return val != 0 && (val & (val - 1u)) == 0;
+}
+
+static int log2_u32(uint32_t val) {
+    int r = 0;
+    while (val > 1u) { val >>= 1; r++; }
     return r;
 }
 
@@ -265,6 +281,27 @@ static int reduce_strength(cg_ir_node_t **head, cg_ir_node_t **tail) {
                 changes++;
             }
         }
+
+        /* 32-bit LDC <pow2>, MPL/UML → SLL */
+        if (is_long_ldc(val_node) &&
+            (op_node->opcode == PC_MPL || op_node->opcode == PC_UML)) {
+            uint32_t val = (uint32_t)val_node->operand.long_val;
+            if (is_power_of_2_u32(val) && val > 1u) {
+                val_node->operand.long_val = (int32_t)log2_u32(val);
+                op_node->opcode = PC_SLL;
+                changes++;
+            }
+        }
+
+        /* 32-bit LDC <pow2>, UDL → SLR (unsigned divide by 2^k) */
+        if (is_long_ldc(val_node) && op_node->opcode == PC_UDL) {
+            uint32_t val = (uint32_t)val_node->operand.long_val;
+            if (is_power_of_2_u32(val) && val > 1u) {
+                val_node->operand.long_val = (int32_t)log2_u32(val);
+                op_node->opcode = PC_SLR;
+                changes++;
+            }
+        }
     }
 
     return changes;
@@ -322,6 +359,36 @@ static int eliminate_identity(cg_ir_node_t **head, cg_ir_node_t **tail) {
                 nop_node(n);
                 nop_node(n->next);
                 /* Will be cleaned up by NOP removal on next pass */
+                changes++;
+                prev = n->next;
+                n = op_next;
+                continue;
+            }
+        }
+
+        /* Check for 32-bit LDC + binop identity pairs */
+        if (is_long_ldc(n) && n->next && is_binop(n->next->opcode)) {
+            uint32_t val = (uint32_t)n->operand.long_val;
+            pcode_t op = n->next->opcode;
+            bool remove_both = false;
+
+            if (val == 0u && (op == PC_ADL || op == PC_SBL || op == PC_BOL ||
+                              op == PC_BXL || op == PC_SLL || op == PC_SLR ||
+                              op == PC_SAR)) {
+                remove_both = true;
+            }
+            if (val == 1u && (op == PC_MPL || op == PC_UML || op == PC_DVL ||
+                              op == PC_UDL)) {
+                remove_both = true;
+            }
+            if (val == 0xFFFFFFFFu && op == PC_BNL) {
+                remove_both = true;
+            }
+
+            if (remove_both) {
+                cg_ir_node_t *op_next = n->next->next;
+                nop_node(n);
+                nop_node(n->next);
                 changes++;
                 prev = n->next;
                 n = op_next;
@@ -589,6 +656,7 @@ static bool stack_effect(const cg_ir_node_t *n, int *pop, int *push) {
         return stack_slot(n->optype) == 2;
     case PC_ADL: case PC_SBL: case PC_MPL: case PC_DVL: case PC_MDL:
     case PC_UML: case PC_UDL: case PC_ULM: case PC_BNL: case PC_BOL: case PC_BXL:
+    case PC_SLL: case PC_SLR: case PC_SAR:
         *pop = 8; *push = 4;
         return stack_slot(n->optype) == 4;
     case PC_INC: case PC_DEC:           /* lowered at the operand's width */

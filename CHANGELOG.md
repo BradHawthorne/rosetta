@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **32-bit codegen optimizations (`libcg`):**
+  - Constant-count 32-bit shifts (`<<`, unsigned `>>`, signed `>>`) are
+    generated inline by both the accumulator generator (`gen_acc.c`) and the
+    stack generator (`gen.c`), keeping the runtime's `count & 31` semantics:
+    word and byte moves for 16 and above, an `XBA` byte shift for 8, unrolled
+    shifts for small counts and a short counted loop for the rest.
+  - 32-bit unsigned division and remainder by a power of two become a logical
+    right shift and a mask. Signed division and remainder are unchanged.
+  - 32-bit signed and unsigned multiply by 0, 1 or a power of two is reduced
+    to zero, the operand or a shift. The accumulator generator also inlines
+    `* 3` and `* 5` of an addressable operand and `* 65535` and `* 65537`;
+    other constants stay on `~MUL32`/`~UMUL32` to keep code small.
+  - 32-bit identity operations (`+ 0`, `- 0`, `| 0`, `^ 0`, shifts by 0,
+    `* 1`, `/ 1`, `& 0xFFFFFFFF`) are removed by the IR optimizer, and direct
+    local access now follows 32-bit shifts.
+
 ### Fixed
 
 - The accumulator code generator now reloads a stored 32-bit value before

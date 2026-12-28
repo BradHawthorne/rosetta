@@ -1445,6 +1445,7 @@ static void acc_logic_sides(const ax_t *x, const ax_t **l, const ax_t **r) {
     }
 }
 
+static int acc_wide_inline_temps(const ax_t *x, const ax_t **out_l);
 static int acc_temps_of(const ax_t *x, int depth);
 
 /* Temporaries an expression needs, evaluated from temporary `depth` up.  A
@@ -1526,6 +1527,13 @@ static int acc_temps_of(const ax_t *x, int depth) {
         return right > left ? right : left;
     }
     if (acc_rt_name(x->n->opcode)) {            /* each operand is pushed in turn */
+        const ax_t *il = NULL;
+        int need = acc_wide_inline_temps(x, &il);
+        if (need >= 0) {
+            int tl = acc_temps(il, depth);
+            int tn = depth + need;
+            return tl > tn ? tl : tn;
+        }
         int tl = acc_temps(x->l, depth), tr = acc_temps(x->r, depth);
         return tl > tr ? tl : tr;
     }
@@ -2036,6 +2044,420 @@ static bool acc_word_inline(cg_emitter_t *e, const acc_t *a, const ax_t *x, int 
     return true;
 }
 
+static int acc_pow2_u32(uint32_t v) {
+    if (v == 0u || (v & (v - 1u)) != 0u) return -1;
+    int k = 0;
+    while (v > 1u) { v >>= 1; k++; }
+    return k;
+}
+
+/* A compact two-term 32-bit constant multiply: v = (1 << d) +/- 1.
+ * Only * 3, * 5, * 65535 and * 65537, whose bytes stay at or under a
+ * runtime call; every other constant stays on ~MUL32 / ~UMUL32. */
+static bool acc_wide_mul_plan(uint32_t v, int *out_d, int *out_sub) {
+    switch (v) {
+    case 3u: *out_d = 1; *out_sub = 0; return true;
+    case 5u: *out_d = 2; *out_sub = 0; return true;
+    case 65537u: *out_d = 16; *out_sub = 0; return true;
+    case 65535u: *out_d = 16; *out_sub = 1; return true;
+    default: return false;
+    }
+}
+
+/* A long widened from a word in the direct page. */
+static bool acc_wide_word_dp(const ax_t *l) {
+    return l->n->opcode == PC_CNV && l->l && is_word((cg_type_t)l->n->q) &&
+           is_word(l->l->n->optype) &&
+           (l->l->n->opcode == PC_LOD || l->l->n->opcode == PC_LOP);
+}
+
+/* DP temp words needed by acc_wide_inline(x), or -1 if x is not inlined. */
+static int acc_wide_inline_temps(const ax_t *x, const ax_t **out_l) {
+    int op = x->n->opcode;
+    const ax_t *l = x->l;
+    uint32_t v;
+    if ((op == PC_MPL || op == PC_UML) && acc_const(x->l, &v) && !acc_const(x->r, &v))
+        l = x->r;
+    if (!acc_const(l == x->l ? x->r : x->l, &v)) return -1;
+    switch (op) {
+    case PC_SLL: case PC_SLR: case PC_SAR: {
+        int k = (int)(v & 31u);
+        if (out_l) *out_l = l;
+        return (k >= 1 && k <= 15) ? 1 : 0;
+    }
+    case PC_UDL: {
+        int k = acc_pow2_u32(v);
+        if (k < 0) return -1;
+        if (out_l) *out_l = l;
+        return (k >= 1 && k <= 15) ? 1 : 0;
+    }
+    case PC_ULM:
+        if (acc_pow2_u32(v) < 0) return -1;
+        if (out_l) *out_l = l;
+        return 0;
+    case PC_MPL: case PC_UML: {
+        if (v == 0u || v == 1u) {
+            if (out_l) *out_l = l;
+            return 0;
+        }
+        int k = acc_pow2_u32(v);
+        if (k >= 1) {
+            if (out_l) *out_l = l;
+            return (k <= 15) ? 1 : 0;
+        }
+        int d, sub;
+        if (acc_wide_mul_plan(v, &d, &sub)) {
+            place_t gp;
+            int need;
+            if (is_wide_dp(l) || acc_wide_global(l, &gp)) need = d == 16 ? 0 : 1;
+            else if (d == 16) need = 1;
+            else if (acc_wide_word_dp(l))
+                need = cg_type_is_unsigned((cg_type_t)l->n->q) ? 1 : 2;
+            else return -1;
+            if (out_l) *out_l = l;
+            return need;
+        }
+        return -1;
+    }
+    default:
+        return -1;
+    }
+}
+
+static void acc_wlabel(cg_emitter_t *e, const char *branch, int id) {
+    char buf[48];
+    if (branch) snprintf(buf, sizeof(buf), "        %s _ACV%d", branch, id);
+    else snprintf(buf, sizeof(buf), "_ACV%d", id);
+    cg_emit_raw(e, buf);
+}
+
+/* Arithmetic right shift of A by r bits. */
+static void acc_sar_a(cg_emitter_t *e, int r) {
+    if (r <= 0) return;
+    if (r <= 2) {
+        for (int i = 0; i < r; i++) {
+            cg_emit_immediate(e, "CMP", 0x8000);
+            cg_emit_raw(e, "        ROR A");
+        }
+        return;
+    }
+    int id = acc_label_seq++;
+    cg_emit_immediate(e, "LDY", r);
+    acc_wlabel(e, NULL, id);
+    cg_emit_immediate(e, "CMP", 0x8000);
+    cg_emit_raw(e, "        ROR A");
+    cg_emit_implied(e, "DEY");
+    acc_wlabel(e, "BNE", id);
+}
+
+/* X = the sign of A (0 or $FFFF); A is kept. */
+static void acc_sign_x(cg_emitter_t *e) {
+    cg_emit_immediate(e, "LDX", 0);
+    cg_emit_implied(e, "TAY");
+    acc_skip(e, "BPL", "DEX");
+}
+
+/* Shift 32-bit value in A (low) and X (high) by constant k (0..31).
+ * Uses direct-page scratch word tmp_dp when k is in 1..15. */
+static void acc_emit_wide_shift(cg_emitter_t *e, int op, int k, int tmp_dp) {
+    k &= 31;
+    if (k == 0) return;
+
+    if (op == PC_SLL) {
+        if (k >= 16) {
+            if (k == 31) {
+                cg_emit_raw(e, "        LSR A");
+                cg_emit_immediate(e, "LDA", 0);
+                cg_emit_raw(e, "        ROR A");
+            } else if (k >= 24) {
+                cg_emit_implied(e, "XBA");
+                cg_emit_immediate(e, "AND", 0xFF00);
+                for (int i = 0; i < k - 24; i++) cg_emit_raw(e, "        ASL A");
+            } else {
+                for (int i = 0; i < k - 16; i++) cg_emit_raw(e, "        ASL A");
+            }
+            cg_emit_implied(e, "TAX");
+            cg_emit_immediate(e, "LDA", 0);
+            return;
+        }
+        if (k == 8) {
+            cg_emit_implied(e, "XBA");
+            cg_emit_implied(e, "TAY");
+            cg_emit_immediate(e, "AND", 0x00FF);
+            acc_direct(e, "STA", tmp_dp);
+            cg_emit_implied(e, "TXA");
+            cg_emit_implied(e, "XBA");
+            cg_emit_immediate(e, "AND", 0xFF00);
+            acc_direct(e, "ORA", tmp_dp);
+            cg_emit_implied(e, "TAX");
+            cg_emit_implied(e, "TYA");
+            cg_emit_immediate(e, "AND", 0xFF00);
+            return;
+        }
+        acc_direct(e, "STX", tmp_dp);
+        if (k <= 3) {
+            for (int i = 0; i < k; i++) {
+                cg_emit_raw(e, "        ASL A");
+                acc_direct(e, "ROL", tmp_dp);
+            }
+        } else {
+            int id = acc_label_seq++;
+            cg_emit_immediate(e, "LDY", k);
+            acc_wlabel(e, NULL, id);
+            cg_emit_raw(e, "        ASL A");
+            acc_direct(e, "ROL", tmp_dp);
+            cg_emit_implied(e, "DEY");
+            acc_wlabel(e, "BNE", id);
+        }
+        acc_direct(e, "LDX", tmp_dp);
+        return;
+    }
+
+    if (op == PC_SLR) {
+        if (k >= 16) {
+            cg_emit_implied(e, "TXA");
+            if (k == 31) {
+                cg_emit_raw(e, "        ASL A");
+                cg_emit_immediate(e, "LDA", 0);
+                cg_emit_raw(e, "        ROL A");
+            } else if (k >= 24) {
+                cg_emit_implied(e, "XBA");
+                cg_emit_immediate(e, "AND", 0x00FF);
+                for (int i = 0; i < k - 24; i++) cg_emit_raw(e, "        LSR A");
+            } else {
+                for (int i = 0; i < k - 16; i++) cg_emit_raw(e, "        LSR A");
+            }
+            cg_emit_immediate(e, "LDX", 0);
+            return;
+        }
+        if (k == 8) {
+            cg_emit_implied(e, "XBA");
+            cg_emit_immediate(e, "AND", 0x00FF);
+            acc_direct(e, "STA", tmp_dp);
+            cg_emit_implied(e, "TXA");
+            cg_emit_implied(e, "XBA");
+            cg_emit_implied(e, "TAY");
+            cg_emit_immediate(e, "AND", 0x00FF);
+            cg_emit_implied(e, "TAX");
+            cg_emit_implied(e, "TYA");
+            cg_emit_immediate(e, "AND", 0xFF00);
+            acc_direct(e, "ORA", tmp_dp);
+            return;
+        }
+        acc_direct(e, "STX", tmp_dp);
+        if (k <= 3) {
+            for (int i = 0; i < k; i++) {
+                acc_direct(e, "LSR", tmp_dp);
+                cg_emit_raw(e, "        ROR A");
+            }
+        } else {
+            int id = acc_label_seq++;
+            cg_emit_immediate(e, "LDY", k);
+            acc_wlabel(e, NULL, id);
+            acc_direct(e, "LSR", tmp_dp);
+            cg_emit_raw(e, "        ROR A");
+            cg_emit_implied(e, "DEY");
+            acc_wlabel(e, "BNE", id);
+        }
+        acc_direct(e, "LDX", tmp_dp);
+        return;
+    }
+
+    /* PC_SAR: arithmetic right shift */
+    if (k == 31) {
+        cg_emit_implied(e, "TXA");
+        acc_sign_x(e);
+        cg_emit_implied(e, "TXA");
+        return;
+    }
+    if (k >= 24) {
+        int id = acc_label_seq++;
+        cg_emit_implied(e, "TXA");
+        cg_emit_implied(e, "XBA");
+        cg_emit_immediate(e, "AND", 0x00FF);
+        cg_emit_immediate(e, "LDX", 0);
+        cg_emit_immediate(e, "BIT", 0x0080);
+        acc_wlabel(e, "BEQ", id);
+        cg_emit_immediate(e, "ORA", 0xFF00);
+        cg_emit_implied(e, "DEX");
+        acc_wlabel(e, NULL, id);
+        acc_sar_a(e, k - 24);
+        return;
+    }
+    if (k >= 16) {
+        cg_emit_implied(e, "TXA");
+        acc_sar_a(e, k - 16);
+        acc_sign_x(e);
+        return;
+    }
+    if (k == 8) {
+        int id = acc_label_seq++;
+        cg_emit_implied(e, "XBA");
+        cg_emit_immediate(e, "AND", 0x00FF);
+        acc_direct(e, "STA", tmp_dp);
+        cg_emit_implied(e, "TXA");
+        cg_emit_implied(e, "XBA");
+        cg_emit_implied(e, "TAY");
+        cg_emit_immediate(e, "AND", 0x00FF);
+        cg_emit_immediate(e, "BIT", 0x0080);
+        acc_wlabel(e, "BEQ", id);
+        cg_emit_immediate(e, "ORA", 0xFF00);
+        acc_wlabel(e, NULL, id);
+        cg_emit_implied(e, "TAX");
+        cg_emit_implied(e, "TYA");
+        cg_emit_immediate(e, "AND", 0xFF00);
+        acc_direct(e, "ORA", tmp_dp);
+        return;
+    }
+    acc_direct(e, "STA", tmp_dp);
+    cg_emit_implied(e, "TXA");
+    if (k <= 2) {
+        for (int i = 0; i < k; i++) {
+            cg_emit_immediate(e, "CMP", 0x8000);
+            cg_emit_raw(e, "        ROR A");
+            acc_direct(e, "ROR", tmp_dp);
+        }
+    } else {
+        int id = acc_label_seq++;
+        cg_emit_immediate(e, "LDY", k);
+        acc_wlabel(e, NULL, id);
+        cg_emit_immediate(e, "CMP", 0x8000);
+        cg_emit_raw(e, "        ROR A");
+        acc_direct(e, "ROR", tmp_dp);
+        cg_emit_implied(e, "DEY");
+        acc_wlabel(e, "BNE", id);
+    }
+    cg_emit_implied(e, "TAX");
+    acc_direct(e, "LDA", tmp_dp);
+}
+
+/* A long in A and X masked by a constant. */
+static void acc_wide_mask(cg_emitter_t *e, uint32_t mask) {
+    uint16_t lo = (uint16_t)(mask & 0xFFFFu);
+    uint16_t hi = (uint16_t)(mask >> 16);
+    if (lo == 0u) cg_emit_immediate(e, "LDA", 0);
+    else if (lo != 0xFFFFu) cg_emit_immediate(e, "AND", (int32_t)lo);
+    if (hi == 0u) {
+        cg_emit_immediate(e, "LDX", 0);
+    } else if (hi != 0xFFFFu) {
+        cg_emit_implied(e, "TAY");
+        cg_emit_implied(e, "TXA");
+        cg_emit_immediate(e, "AND", (int32_t)hi);
+        cg_emit_implied(e, "TAX");
+        cg_emit_implied(e, "TYA");
+    }
+}
+
+/* Inline constant 32-bit shifts, unsigned power-of-2 div/mod, and compact
+ * constant multiplies into A (low) and X (high). */
+static bool acc_wide_inline(cg_emitter_t *e, const acc_t *a, const ax_t *x, int depth) {
+    int op = x->n->opcode;
+    const ax_t *l = NULL;
+    uint32_t v = 0;
+    if (acc_wide_inline_temps(x, &l) < 0) return false;
+    acc_const(l == x->l ? x->r : x->l, &v);
+
+    switch (op) {
+    case PC_SLL: case PC_SLR: case PC_SAR:
+        acc_eval_wide(e, a, l, depth);
+        acc_emit_wide_shift(e, op, (int)(v & 31u), dp_temp(a, depth));
+        return true;
+
+    case PC_UDL:
+        acc_eval_wide(e, a, l, depth);
+        acc_emit_wide_shift(e, PC_SLR, acc_pow2_u32(v), dp_temp(a, depth));
+        return true;
+
+    case PC_ULM:
+        acc_eval_wide(e, a, l, depth);
+        acc_wide_mask(e, v - 1u);
+        return true;
+
+    case PC_MPL: case PC_UML: {
+        acc_eval_wide(e, a, l, depth);
+        if (v == 0u) {
+            cg_emit_immediate(e, "LDA", 0);
+            cg_emit_immediate(e, "LDX", 0);
+            return true;
+        }
+        if (v == 1u) return true;
+        int k = acc_pow2_u32(v);
+        if (k >= 1) {
+            acc_emit_wide_shift(e, PC_SLL, k, dp_temp(a, depth));
+            return true;
+        }
+        int d = 0, sub = 0;
+        place_t gp;
+        memset(&gp, 0, sizeof(gp));
+        acc_wide_mul_plan(v, &d, &sub);
+        bool dp = is_wide_dp(l);
+        bool gl = !dp && acc_wide_global(l, &gp);
+        const char *mn = sub ? "SBC" : "ADC";
+        if (d == 16) {
+            int t_lo = dp ? dp_of(a, l->n) : dp_temp(a, depth);
+            if (!dp && !gl) acc_direct(e, "STA", t_lo);
+            if (!sub) {
+                /* x * 65537: the low word is x's, the high word hi + lo. */
+                cg_emit_implied(e, "TAY");
+                cg_emit_implied(e, "TXA");
+                cg_emit_implied(e, "CLC");
+            } else {
+                /* x * 65535: (x << 16) - x. */
+                cg_emit_immediate(e, "LDA", 0);
+                cg_emit_implied(e, "SEC");
+                if (gl) acc_global(e, "SBC", gp.name, gp.off, gp.far);
+                else acc_direct(e, "SBC", t_lo);
+                cg_emit_implied(e, "TAY");
+                cg_emit_implied(e, "TXA");
+                cg_emit_immediate(e, "EOR", 0xFFFF);
+            }
+            if (gl) acc_global(e, "ADC", gp.name, gp.off, gp.far);
+            else acc_direct(e, "ADC", t_lo);
+            cg_emit_implied(e, "TAX");
+            cg_emit_implied(e, "TYA");
+            return true;
+        }
+        int t_lo = 0, t_hi = 0, t_sh;
+        bool zero_hi = false;
+        if (dp) {
+            t_lo = dp_of(a, l->n);
+            t_hi = t_lo + 2;
+            t_sh = dp_temp(a, depth);
+        } else if (gl) {
+            t_sh = dp_temp(a, depth);
+        } else {                    /* a word in the direct page, widened */
+            t_lo = dp_of(a, l->l->n);
+            t_sh = dp_temp(a, depth);
+            if (cg_type_is_unsigned((cg_type_t)l->n->q)) {
+                zero_hi = true;
+            } else {
+                t_hi = t_sh + 2;
+                acc_direct(e, "STX", t_hi);
+            }
+        }
+        acc_direct(e, zero_hi ? "STZ" : "STX", t_sh);
+        for (int i = 0; i < d; i++) {
+            cg_emit_raw(e, "        ASL A");
+            acc_direct(e, "ROL", t_sh);
+        }
+        cg_emit_implied(e, sub ? "SEC" : "CLC");
+        if (gl) acc_global(e, mn, gp.name, gp.off, gp.far);
+        else acc_direct(e, mn, t_lo);
+        cg_emit_implied(e, "TAY");
+        acc_direct(e, "LDA", t_sh);
+        if (gl) acc_global(e, mn, gp.name, gp.off + 2, gp.far);
+        else if (zero_hi) cg_emit_immediate(e, mn, 0);
+        else acc_direct(e, mn, t_hi);
+        cg_emit_implied(e, "TAX");
+        cg_emit_implied(e, "TYA");
+        return true;
+    }
+
+    default:
+        return false;
+    }
+}
+
 /* One operand of a long + or - of two longs.  The index of an array of
  * larger elements (PC_PXA) is scaled as a long.
  *
@@ -2130,9 +2552,11 @@ static void acc_eval_wide(cg_emitter_t *e, const acc_t *a, const ax_t *x, int de
         break;
     case PC_MPL: case PC_UML: case PC_DVL: case PC_UDL: case PC_MDL: case PC_ULM:
     case PC_SLL: case PC_SLR: case PC_SAR:
-        acc_runtime(e, a, x, depth);
-        cg_emit_implied(e, "PLA");
-        cg_emit_implied(e, "PLX");
+        if (!acc_wide_inline(e, a, x, depth)) {
+            acc_runtime(e, a, x, depth);
+            cg_emit_implied(e, "PLA");
+            cg_emit_implied(e, "PLX");
+        }
         break;
     case PC_BNL: case PC_BOL: case PC_BXL: {
         const char *op = n->opcode == PC_BNL ? "AND" : n->opcode == PC_BOL ? "ORA" : "EOR";

@@ -9963,6 +9963,18 @@ if(Python3_Interpreter_FOUND)
     set_tests_properties(cciigs_acc_sumstore PROPERTIES
         SKIP_RETURN_CODE 77
         LABELS "cciigs;codegen;behavioral;value-harness" TIMEOUT 180)
+    # Wave 1 32-bit codegen optimizations: inline constant shifts, pow2 udiv/umod, compact const mul.
+    add_test(NAME cciigs_acc_wide_opt
+        COMMAND ${ROSETTA_TEST_WRAP} ${Python3_EXECUTABLE}
+                ${CMAKE_SOURCE_DIR}/apps/cciigs/tests/test_acc_wide_opt.py
+                --cc $<TARGET_FILE:cciigs>
+                --as $<TARGET_FILE:asmiigs>
+                --ln $<TARGET_FILE:linkiigs>
+                --sim $<TARGET_FILE:sim_runner>
+                --rt ${CMAKE_BINARY_DIR}/stdlib/rt.omf)
+    set_tests_properties(cciigs_acc_wide_opt PROPERTIES
+        SKIP_RETURN_CODE 77
+        LABELS "cciigs;codegen;behavioral;value-harness" TIMEOUT 180)
     # Ledger CG-acc-sumspill: a long sum spilled to a scratch temp stores its low word first.
     add_test(NAME cciigs_acc_sumspill
         COMMAND ${ROSETTA_TEST_WRAP} ${Python3_EXECUTABLE}

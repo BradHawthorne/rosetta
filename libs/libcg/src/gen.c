@@ -362,6 +362,353 @@ static void emit_const_word_sdiv(cg_emitter_t *e, int count) {
     cg_emit_stack_rel(e, "STA", 1);
 }
 
+/* 32-bit power-of-two shift count, or -1 when imm is not a single bit. */
+static int long_one_bit_shift(uint32_t imm) {
+    if (imm == 0u || (imm & (imm - 1u)) != 0u)
+        return -1;
+    int n = 0;
+    while (imm > 1u) {
+        imm >>= 1;
+        n++;
+    }
+    return n;
+}
+
+/* Arithmetic right shift of A by r bits. */
+static void emit_sar_a(cg_emitter_t *e, int r) {
+    if (r <= 2) {
+        for (int i = 0; i < r; i++) {
+            cg_emit_immediate(e, "CMP", 0x8000);
+            cg_emit_implied(e, "ROR A");
+        }
+        return;
+    }
+    int id = cg_lbl_id++;
+    cg_emit_immediate(e, "LDY", r);
+    cg_emit_lbl(e, "LSAR", id);
+    cg_emit_immediate(e, "CMP", 0x8000);
+    cg_emit_implied(e, "ROR A");
+    cg_emit_implied(e, "DEY");
+    cg_emit_branch_lbl(e, "BNE", "LSAR", id);
+}
+
+/* Shift the 32-bit value at 1,S (low) and 3,S (high) by constant count & 31. */
+static void emit_const_long_shift(cg_emitter_t *e, int count, pcode_t op) {
+    int k = count & 31;
+    if (k == 0)
+        return;
+
+    if (op == PC_SLL) {
+        if (k == 16) {
+            cg_emit_stack_rel(e, "LDA", 1);
+            cg_emit_stack_rel(e, "STA", 3);
+            cg_emit_immediate(e, "LDA", 0);
+            cg_emit_stack_rel(e, "STA", 1);
+            return;
+        }
+        if (k == 24) {
+            cg_emit_stack_rel(e, "LDA", 1);
+            cg_emit_implied(e, "XBA");
+            cg_emit_immediate(e, "AND", 0xFF00);
+            cg_emit_stack_rel(e, "STA", 3);
+            cg_emit_immediate(e, "LDA", 0);
+            cg_emit_stack_rel(e, "STA", 1);
+            return;
+        }
+        if (k > 24) {
+            cg_emit_stack_rel(e, "LDA", 1);
+            cg_emit_implied(e, "XBA");
+            cg_emit_immediate(e, "AND", 0xFF00);
+            for (int i = 0; i < k - 24; i++) cg_emit_implied(e, "ASL A");
+            cg_emit_stack_rel(e, "STA", 3);
+            cg_emit_immediate(e, "LDA", 0);
+            cg_emit_stack_rel(e, "STA", 1);
+            return;
+        }
+        if (k > 16) {
+            cg_emit_stack_rel(e, "LDA", 1);
+            for (int i = 0; i < k - 16; i++) cg_emit_implied(e, "ASL A");
+            cg_emit_stack_rel(e, "STA", 3);
+            cg_emit_immediate(e, "LDA", 0);
+            cg_emit_stack_rel(e, "STA", 1);
+            return;
+        }
+        if (k == 8) {
+            cg_emit_stack_rel(e, "LDA", 1);
+            cg_emit_implied(e, "XBA");
+            cg_emit_implied(e, "TAY");
+            cg_emit_immediate(e, "AND", 0x00FF);
+            cg_emit_stack_rel(e, "STA", 1);
+            cg_emit_stack_rel(e, "LDA", 3);
+            cg_emit_implied(e, "XBA");
+            cg_emit_immediate(e, "AND", 0xFF00);
+            cg_emit_stack_rel(e, "ORA", 1);
+            cg_emit_stack_rel(e, "STA", 3);
+            cg_emit_implied(e, "TYA");
+            cg_emit_immediate(e, "AND", 0xFF00);
+            cg_emit_stack_rel(e, "STA", 1);
+            return;
+        }
+        if (k == 1) {
+            cg_emit_stack_rel(e, "LDA", 1);
+            cg_emit_implied(e, "ASL A");
+            cg_emit_stack_rel(e, "STA", 1);
+            cg_emit_stack_rel(e, "LDA", 3);
+            cg_emit_implied(e, "ROL A");
+            cg_emit_stack_rel(e, "STA", 3);
+            return;
+        }
+        {
+            int id = cg_lbl_id++;
+            cg_emit_immediate(e, "LDX", k);
+            cg_emit_lbl(e, "LSH", id);
+            cg_emit_stack_rel(e, "LDA", 1);
+            cg_emit_implied(e, "ASL A");
+            cg_emit_stack_rel(e, "STA", 1);
+            cg_emit_stack_rel(e, "LDA", 3);
+            cg_emit_implied(e, "ROL A");
+            cg_emit_stack_rel(e, "STA", 3);
+            cg_emit_implied(e, "DEX");
+            cg_emit_branch_lbl(e, "BNE", "LSH", id);
+            return;
+        }
+    }
+
+    if (op == PC_SLR) {
+        if (k == 16) {
+            cg_emit_stack_rel(e, "LDA", 3);
+            cg_emit_stack_rel(e, "STA", 1);
+            cg_emit_immediate(e, "LDA", 0);
+            cg_emit_stack_rel(e, "STA", 3);
+            return;
+        }
+        if (k == 24) {
+            cg_emit_stack_rel(e, "LDA", 3);
+            cg_emit_implied(e, "XBA");
+            cg_emit_immediate(e, "AND", 0x00FF);
+            cg_emit_stack_rel(e, "STA", 1);
+            cg_emit_immediate(e, "LDA", 0);
+            cg_emit_stack_rel(e, "STA", 3);
+            return;
+        }
+        if (k > 24) {
+            cg_emit_stack_rel(e, "LDA", 3);
+            cg_emit_implied(e, "XBA");
+            cg_emit_immediate(e, "AND", 0x00FF);
+            for (int i = 0; i < k - 24; i++) cg_emit_implied(e, "LSR A");
+            cg_emit_stack_rel(e, "STA", 1);
+            cg_emit_immediate(e, "LDA", 0);
+            cg_emit_stack_rel(e, "STA", 3);
+            return;
+        }
+        if (k > 16) {
+            cg_emit_stack_rel(e, "LDA", 3);
+            for (int i = 0; i < k - 16; i++) cg_emit_implied(e, "LSR A");
+            cg_emit_stack_rel(e, "STA", 1);
+            cg_emit_immediate(e, "LDA", 0);
+            cg_emit_stack_rel(e, "STA", 3);
+            return;
+        }
+        if (k == 8) {
+            cg_emit_stack_rel(e, "LDA", 1);
+            cg_emit_implied(e, "XBA");
+            cg_emit_immediate(e, "AND", 0x00FF);
+            cg_emit_stack_rel(e, "STA", 1);
+            cg_emit_stack_rel(e, "LDA", 3);
+            cg_emit_implied(e, "XBA");
+            cg_emit_implied(e, "TAY");
+            cg_emit_immediate(e, "AND", 0x00FF);
+            cg_emit_stack_rel(e, "STA", 3);
+            cg_emit_implied(e, "TYA");
+            cg_emit_immediate(e, "AND", 0xFF00);
+            cg_emit_stack_rel(e, "ORA", 1);
+            cg_emit_stack_rel(e, "STA", 1);
+            return;
+        }
+        if (k == 1) {
+            cg_emit_stack_rel(e, "LDA", 3);
+            cg_emit_implied(e, "LSR A");
+            cg_emit_stack_rel(e, "STA", 3);
+            cg_emit_stack_rel(e, "LDA", 1);
+            cg_emit_implied(e, "ROR A");
+            cg_emit_stack_rel(e, "STA", 1);
+            return;
+        }
+        {
+            int id = cg_lbl_id++;
+            cg_emit_immediate(e, "LDX", k);
+            cg_emit_lbl(e, "LSR", id);
+            cg_emit_stack_rel(e, "LDA", 3);
+            cg_emit_implied(e, "LSR A");
+            cg_emit_stack_rel(e, "STA", 3);
+            cg_emit_stack_rel(e, "LDA", 1);
+            cg_emit_implied(e, "ROR A");
+            cg_emit_stack_rel(e, "STA", 1);
+            cg_emit_implied(e, "DEX");
+            cg_emit_branch_lbl(e, "BNE", "LSR", id);
+            return;
+        }
+    }
+
+    /* PC_SAR */
+    if (k == 16) {
+        int id = cg_lbl_id++;
+        cg_emit_stack_rel(e, "LDA", 3);
+        cg_emit_stack_rel(e, "STA", 1);
+        cg_emit_immediate(e, "LDX", 0);
+        cg_emit_implied(e, "TAY");
+        cg_emit_branch_lbl(e, "BPL", "LSAR", id);
+        cg_emit_implied(e, "DEX");
+        cg_emit_lbl(e, "LSAR", id);
+        cg_emit_implied(e, "TXA");
+        cg_emit_stack_rel(e, "STA", 3);
+        return;
+    }
+    if (k == 31) {
+        int id = cg_lbl_id++;
+        cg_emit_stack_rel(e, "LDA", 3);
+        cg_emit_immediate(e, "LDX", 0);
+        cg_emit_implied(e, "TAY");
+        cg_emit_branch_lbl(e, "BPL", "LSAR", id);
+        cg_emit_implied(e, "DEX");
+        cg_emit_lbl(e, "LSAR", id);
+        cg_emit_implied(e, "TXA");
+        cg_emit_stack_rel(e, "STA", 1);
+        cg_emit_stack_rel(e, "STA", 3);
+        return;
+    }
+    if (k >= 24) {
+        int id = cg_lbl_id++;
+        cg_emit_stack_rel(e, "LDA", 3);
+        cg_emit_implied(e, "XBA");
+        cg_emit_immediate(e, "AND", 0x00FF);
+        cg_emit_immediate(e, "LDX", 0);
+        cg_emit_immediate(e, "BIT", 0x0080);
+        cg_emit_branch_lbl(e, "BEQ", "LSAR", id);
+        cg_emit_immediate(e, "ORA", 0xFF00);
+        cg_emit_implied(e, "DEX");
+        cg_emit_lbl(e, "LSAR", id);
+        emit_sar_a(e, k - 24);
+        cg_emit_stack_rel(e, "STA", 1);
+        cg_emit_implied(e, "TXA");
+        cg_emit_stack_rel(e, "STA", 3);
+        return;
+    }
+    if (k > 16) {
+        int id = cg_lbl_id++;
+        cg_emit_stack_rel(e, "LDA", 3);
+        emit_sar_a(e, k - 16);
+        cg_emit_stack_rel(e, "STA", 1);
+        cg_emit_immediate(e, "LDX", 0);
+        cg_emit_implied(e, "TAY");
+        cg_emit_branch_lbl(e, "BPL", "LSAR", id);
+        cg_emit_implied(e, "DEX");
+        cg_emit_lbl(e, "LSAR", id);
+        cg_emit_implied(e, "TXA");
+        cg_emit_stack_rel(e, "STA", 3);
+        return;
+    }
+    if (k == 8) {
+        int id = cg_lbl_id++;
+        cg_emit_stack_rel(e, "LDA", 1);
+        cg_emit_implied(e, "XBA");
+        cg_emit_immediate(e, "AND", 0x00FF);
+        cg_emit_stack_rel(e, "STA", 1);
+        cg_emit_stack_rel(e, "LDA", 3);
+        cg_emit_implied(e, "XBA");
+        cg_emit_implied(e, "TAY");
+        cg_emit_immediate(e, "AND", 0x00FF);
+        cg_emit_immediate(e, "BIT", 0x0080);
+        cg_emit_branch_lbl(e, "BEQ", "LSAR", id);
+        cg_emit_immediate(e, "ORA", 0xFF00);
+        cg_emit_lbl(e, "LSAR", id);
+        cg_emit_stack_rel(e, "STA", 3);
+        cg_emit_implied(e, "TYA");
+        cg_emit_immediate(e, "AND", 0xFF00);
+        cg_emit_stack_rel(e, "ORA", 1);
+        cg_emit_stack_rel(e, "STA", 1);
+        return;
+    }
+    if (k == 1) {
+        cg_emit_stack_rel(e, "LDA", 3);
+        cg_emit_immediate(e, "CMP", 0x8000);
+        cg_emit_implied(e, "ROR A");
+        cg_emit_stack_rel(e, "STA", 3);
+        cg_emit_stack_rel(e, "LDA", 1);
+        cg_emit_implied(e, "ROR A");
+        cg_emit_stack_rel(e, "STA", 1);
+        return;
+    }
+    {
+        int id = cg_lbl_id++;
+        cg_emit_immediate(e, "LDX", k);
+        cg_emit_lbl(e, "LSAR", id);
+        cg_emit_stack_rel(e, "LDA", 3);
+        cg_emit_immediate(e, "CMP", 0x8000);
+        cg_emit_implied(e, "ROR A");
+        cg_emit_stack_rel(e, "STA", 3);
+        cg_emit_stack_rel(e, "LDA", 1);
+        cg_emit_implied(e, "ROR A");
+        cg_emit_stack_rel(e, "STA", 1);
+        cg_emit_implied(e, "DEX");
+        cg_emit_branch_lbl(e, "BNE", "LSAR", id);
+    }
+}
+
+/* Mask the 32-bit value at 1,S (low) and 3,S (high) in place. */
+static void emit_const_long_mask(cg_emitter_t *e, uint32_t mask) {
+    uint16_t lo = (uint16_t)(mask & 0xFFFFu);
+    uint16_t hi = (uint16_t)(mask >> 16);
+    if (lo == 0u) {
+        cg_emit_immediate(e, "LDA", 0);
+        cg_emit_stack_rel(e, "STA", 1);
+    } else if (lo != 0xFFFFu) {
+        cg_emit_stack_rel(e, "LDA", 1);
+        cg_emit_immediate(e, "AND", (int32_t)lo);
+        cg_emit_stack_rel(e, "STA", 1);
+    }
+    if (hi == 0u) {
+        cg_emit_immediate(e, "LDA", 0);
+        cg_emit_stack_rel(e, "STA", 3);
+    } else if (hi != 0xFFFFu) {
+        cg_emit_stack_rel(e, "LDA", 3);
+        cg_emit_immediate(e, "AND", (int32_t)hi);
+        cg_emit_stack_rel(e, "STA", 3);
+    }
+}
+
+/* A long operator whose right operand is the constant uval, done in place
+ * on the long at 1,S.  False: not one of these. */
+static bool emit_const_long_op(cg_emitter_t *e, uint32_t uval, const cg_ir_node_t *use) {
+    if (!use) return false;
+    int lshift = long_one_bit_shift(uval);
+    switch (use->opcode) {
+    case PC_SLL: case PC_SLR: case PC_SAR:
+        emit_const_long_shift(e, (int)(uval & 31u), use->opcode);
+        return true;
+    case PC_MPL: case PC_UML:
+        if (uval == 0u) {
+            cg_emit_immediate(e, "LDA", 0);
+            cg_emit_stack_rel(e, "STA", 1);
+            cg_emit_stack_rel(e, "STA", 3);
+            return true;
+        }
+        if (lshift < 0) return false;
+        emit_const_long_shift(e, lshift, PC_SLL);
+        return true;
+    case PC_UDL:
+        if (lshift < 0) return false;
+        emit_const_long_shift(e, lshift, PC_SLR);
+        return true;
+    case PC_ULM:
+        if (lshift < 0) return false;
+        emit_const_long_mask(e, uval - 1u);
+        return true;
+    default:
+        return false;
+    }
+}
+
 /* The word under a constant is at 1,S. Add, subtract, and the
  * bitwise ops take the constant as an immediate, so it is never
  * pushed. Subtract keeps the left word in A: SBC is not
@@ -5864,7 +6211,15 @@ static void gen_function_stack(cg_emitter_t *e, const gen_func_record_t *func,
                 imm = fold_word_const_run(imm, &use, &last_unary);
                 if (last_unary)
                     n = last_unary; /* loop steps past each unary */
-                if (use && (use->opcode == PC_SHL ||
+                if (use && use->opcode == PC_CNV &&
+                    ((cg_type_t)use->q == CG_TYPE_WORD || (cg_type_t)use->q == CG_TYPE_UWORD) &&
+                    ((cg_type_t)use->r == CG_TYPE_LONG || (cg_type_t)use->r == CG_TYPE_ULONG) &&
+                    emit_const_long_op(e, (cg_type_t)use->q == CG_TYPE_UWORD
+                                              ? (uint32_t)imm
+                                              : (uint32_t)(int32_t)(int16_t)imm,
+                                       use->next)) {
+                    n = use->next; /* loop steps past the conversion and the operation */
+                } else if (use && (use->opcode == PC_SHL ||
                             use->opcode == PC_SHR ||
                             use->opcode == PC_ASR)) {
                     emit_const_word_shift(e, (int)imm, use->opcode);
@@ -6000,10 +6355,14 @@ static void gen_function_stack(cg_emitter_t *e, const gen_func_record_t *func,
                         cg_emit_pea_value(e, ext[i]);
                 }
             } else if (cg_type_is_long_sized(n->optype)) {
-                /* Push 32-bit value: high word first, then low word */
-                int32_t val = n->operand.long_val;
-                cg_emit_pea_value(e, (val >> 16) & 0xFFFF);
-                cg_emit_pea_value(e, val & 0xFFFF);
+                if (emit_const_long_op(e, (uint32_t)n->operand.long_val, n->next)) {
+                    n = n->next; /* loop steps past the operation */
+                } else {
+                    /* Push 32-bit value: high word first, then low word */
+                    int32_t val = n->operand.long_val;
+                    cg_emit_pea_value(e, (val >> 16) & 0xFFFF);
+                    cg_emit_pea_value(e, val & 0xFFFF);
+                }
             }
             break;
 
