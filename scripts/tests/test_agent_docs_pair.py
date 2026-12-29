@@ -25,14 +25,14 @@ class AgentDocsTests(unittest.TestCase):
             # platform tests, which the stated total includes; state them here
             # so the fixture keeps its three portable registrations.
             stated = 3 if sys.platform == "win32" else 3 + len(GATE.WINDOWS_ONLY_TESTS)
-            docs = ("**3.2.0** **13 command-line tools** **4 shared libraries**\n"
+            docs = ("**3.2.1** **13 command-line tools** **4 shared libraries**\n"
                     f"**{stated} CTest registrations**\n{stated} registered | 3 distinct commands\n"
                     "AUDIT_2026-08-28_LEDGER.md\n")
             for name in ("AGENTS.md", "CLAUDE.md"):
                 (root / name).write_text(docs, encoding="utf-8")
             header = root / "platform/include/rosetta_version.h"
             header.parent.mkdir(parents=True)
-            header.write_text('#define ROSETTA_VERSION_STRING "3.2.0"\n')
+            header.write_text('#define ROSETTA_VERSION_STRING "3.2.1"\n')
             listing = json.dumps({"tests": [{"name": name} for name in names]})
             completed = subprocess.CompletedProcess([], returncode, listing, "")
             output = io.StringIO()
