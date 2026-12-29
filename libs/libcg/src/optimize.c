@@ -386,7 +386,7 @@ static int fold_constants(cg_ir_node_t **head, cg_ir_node_t **tail) {
 
 static int reduce_strength(cg_ir_node_t **head, cg_ir_node_t **tail) {
     int changes = 0;
-    (void)head; (void)tail;
+    (void)tail;
 
     for (cg_ir_node_t *n = *head; n && n->next; n = n->next) {
         cg_ir_node_t *val_node = n;
@@ -413,8 +413,37 @@ static int reduce_strength(cg_ir_node_t **head, cg_ir_node_t **tail) {
             }
         }
 
+        /* size/auto: 2^k * x with a plain long load x becomes x * 2^k, so the
+         * stack generator, which only special-cases a constant on the right,
+         * makes the same size decision for both operand orders. */
+        if (cg_inline_const_mul_mode != 0 && is_long_ldc(val_node) && val_node->next &&
+            (val_node->next->opcode == PC_LOD || val_node->next->opcode == PC_LOP ||
+             val_node->next->opcode == PC_LDO) &&
+            cg_type_is_long_sized(val_node->next->optype) &&
+            val_node->next->next &&
+            (val_node->next->next->opcode == PC_MPL || val_node->next->next->opcode == PC_UML)) {
+            uint32_t val = (uint32_t)val_node->operand.long_val;
+            if (is_power_of_2_u32(val) && val > 1u) {
+                cg_ir_node_t *rhs = val_node->next;
+                val_node->next = rhs->next;
+                rhs->next = val_node;
+                /* Link the node before val_node to rhs. */
+                if (*head == val_node) {
+                    *head = rhs;
+                } else {
+                    for (cg_ir_node_t *q = *head; q; q = q->next) {
+                        if (q->next == val_node) { q->next = rhs; break; }
+                    }
+                }
+                changes++;
+                continue;
+            }
+        }
+
         /* 32-bit LDC <pow2>, MPL/UML → SLL */
-        if (is_long_ldc(val_node) &&
+        /* In size/auto the multiply stays a multiply so both generators can
+         * compare the shift against the call, as they do for 256UL * x. */
+        if (cg_inline_const_mul_mode == 0 && is_long_ldc(val_node) &&
             (op_node->opcode == PC_MPL || op_node->opcode == PC_UML)) {
             uint32_t val = (uint32_t)val_node->operand.long_val;
             if (is_power_of_2_u32(val) && val > 1u) {

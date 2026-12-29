@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regressions for the three v3.2.0 audit miscompiles and one sibling.
+"""Regressions for v3.2.0 and v3.2.1 audit miscompiles.
 
 1. Fused div/mod stores to the same destination kept the first assignment.
    Both statement orders, signed and unsigned, 16 and 32 bits, constant and
@@ -10,6 +10,11 @@
    size decision rejected the inline, so the call path evaluated it again.
 4. Sibling: the accumulator generator narrowed (T)(x >> 8k) to one byte even
    when T was a 16-bit type.
+5. After fusing a remainder expression with a later in-place division,
+   assignments and branches reused a stale accumulator as the quotient.
+6. Byte extraction ignored signed conversions on the mask operand.
+7. Size and auto modes inlined 32-bit multiplication by a power of two,
+   including x * 256UL, where the call is smaller.
 
 Every program runs with the default generator selection and with --gen=acc
 and --gen=stack, at -O0, -O1, -O2, -Os and -Oz, and in the size and auto
@@ -57,6 +62,90 @@ static s32 sg32(s32 x) { gs = x % 3L; gs = x / 3L; return gs; }
 /* Distinct destinations must still fuse correctly. */
 static u32 pair32(u32 x) { u32 q, r; q = x / 10UL; r = x % 10UL; return q * 100UL + r; }
 
+/* The fused quotient lives in x, even when A holds another value. */
+static u16 copy16(u16 x) {
+    u16 r, s;
+    r = x % 10u + 48u; x /= 10u; s = x;
+    return s + r;
+}
+static s16 gap16(s16 x, s16 y) {
+    s16 r, s;
+    r = x % 10; y = 9; x /= 10; s = x;
+    return s + r + y;
+}
+static s32 copy32(s32 x) {
+    s32 r, s;
+    r = x % 10L + 48L; x /= 10L; s = x;
+    return s + r;
+}
+static u32 branch32(u32 x) {
+    u32 r;
+    r = x % 10UL + 48UL; x /= 10UL;
+    if (x) return r;
+    return 2UL;
+}
+
+
+/* Later uses of a fused quotient or remainder: assignment, expression, branch. */
+static u16 expr16(u16 x) {
+    u16 r, s;
+    r = x % 10u + 48u; x /= 10u; s = x + 1u;
+    return s + r;
+}
+static s16 br16(s16 x) {
+    s16 r;
+    r = x % 10; x /= 10;
+    if (x) return r;
+    return 7;
+}
+static u32 expr32(u32 x) {
+    u32 r, s;
+    r = x % 10UL + 48UL; x /= 10UL; s = x + 1UL;
+    return s + r;
+}
+static u16 pair_after16(u16 x) {
+    u16 q, r, s;
+    q = x / 10u; r = x % 10u;
+    s = r; if (q == 123u) s = s + q;
+    if (r) s = s + 1u;
+    return s;
+}
+static u16 pair_after16b(u16 x) {
+    u16 q, r, s;
+    r = x % 10u; q = x / 10u;
+    s = q; if (r) s = s + r;
+    if (q) s = s + 1u;
+    return s;
+}
+static u32 pair_after32(u32 x) {
+    u32 q, r, s;
+    q = x / 10UL; r = x % 10UL;
+    s = r; if (q) s = s + q;
+    if (r == 4UL) s = s + 1UL;
+    return s;
+}
+static s32 pair_after32b(s32 x) {
+    s32 q, r, s;
+    r = x % 10L; q = x / 10L;
+    s = q + 1L; if (r) s = s + r;
+    if (q < 0L) s = s - 1L;
+    return s;
+}
+static u16 cmp_after(u16 x, u16 y) {
+    u16 s;
+    if (x < y) s = 1u; else s = 2u;
+    s = s + x;
+    if (s == x + 1u) return s;
+    return 0u;
+}
+static u32 cmp_after32(u32 x, u32 y) {
+    u32 s;
+    if (x >= y) s = y; else s = x;
+    s = s + 1UL;
+    if (s > y) return s;
+    return s + 100UL;
+}
+
 int main(void) {
     if (uq32(1234UL) != 123UL) return 1;
     if (ur32(1234UL) != 4UL) return 2;
@@ -73,6 +162,21 @@ int main(void) {
     if (ug32(1234UL) != 4UL) return 13;
     if (sg32(-1234L) != -411L) return 14;
     if (pair32(1234UL) != 12304UL) return 15;
+    if (copy16(1234u) != 175u) return 16;
+    if (gap16(-1234, 10) != -118) return 17;
+    if (copy32(-1234L) != -79L) return 18;
+    if (branch32(9UL) != 2UL) return 19;
+    if (branch32(19UL) != 57UL) return 20;
+    if (expr16(1234u) != 176u) return 21;
+    if (br16(9) != 7) return 22;
+    if (br16(1234) != 4) return 23;
+    if (expr32(1234UL) != 176UL) return 24;
+    if (pair_after16(1234u) != 128u) return 25;
+    if (pair_after16b(1234u) != 128u) return 26;
+    if (pair_after32(1234UL) != 128UL) return 27;
+    if (pair_after32b(-1234L) != -127L) return 28;
+    if (cmp_after(3u, 5u) != 4u) return 29;
+    if (cmp_after32(9UL, 4UL) != 5UL) return 30;
     return 0;
 }
 """
@@ -81,6 +185,16 @@ MASKS = r"""
 typedef unsigned long u32;
 static u32 gx = 0x89ABCDEFUL;
 
+/* On this target (signed char)255 promotes to -1, not 255. */
+static u32 m_sbyte(void) { return (u32)(signed char)255; }
+static u32 m_const16(u32 x) { return (x >> 16) & (signed char)255; }
+static u32 m_ubyte16(u32 x) { return (x >> 16) & (unsigned char)255; }
+static u32 m_const(u32 x) { return (x >> 8) & (signed char)255; }
+static u32 m_index(u32 x, unsigned i) { return (x >> (8 * i)) & (signed char)255; }
+static u32 m_ubyte(u32 x) { return (x >> 8) & (unsigned char)255; }
+static u32 m_nibble(u32 x) { return (x >> 4) & (signed char)255; }
+static u32 m_char(u32 x) { return (x >> 8) & (char)255; }
+static u32 m_scast(u32 x) { return (x >> 8) & (unsigned long)(signed char)255; }
 static u32 m_word(u32 x) { return (x >> 16) & 255; }
 static u32 m_even(u32 x) { return (x >> 8) & 0x00FF00FFUL; }
 static u32 m_mixed(u32 x) { return (x >> 8) & 0x00FF000FUL; }
@@ -110,6 +224,15 @@ int main(void) {
     if (c_uint_16(v) != 0x89ABU) return 11;
     if (c_u8_16(v) != 0xAB) return 12;
     if (c_store(v) != 0xABCDU) return 13;
+    if (m_sbyte() != 0xFFFFFFFFUL) return 14;
+    if (m_ubyte(v) != 0xCDUL) return 15;
+    if (m_const(v) != 0x89ABCDUL) return 16;
+    if (m_index(v, 1) != 0x89ABCDUL) return 17;
+    if (m_const16(v) != 0x89ABUL) return 18;
+    if (m_ubyte16(v) != 0xABUL) return 19;
+    if (m_nibble(v) != 0x89ABCDEUL) return 20;
+    if (m_char(v) != 0x89ABCDUL) return 21;
+    if (m_scast(v) != 0x89ABCDUL) return 22;
     return 0;
 }
 """
@@ -147,6 +270,13 @@ int main(void) {
     if (pulse() % 194u != 1u || count != 1u) return 8;
     return 0;
 }
+"""
+
+SIZEPOW = r"""
+unsigned long g(unsigned long x) { return x * 257UL; }
+unsigned long f(unsigned long x) { return x * 256UL; }
+unsigned long r(unsigned long x) { return 256UL * x; }
+unsigned long h(unsigned long x) { return x * 8UL; }
 """
 
 GENS = ("default", "acc", "stack")
@@ -198,6 +328,33 @@ def main():
                         print("FAIL", label)
                         print(res.stdout.strip())
                         failures += 1
+        # Size policy: in size/auto a power-of-two multiply whose inline shift
+        # is larger than the call must call, for both operand orders.
+        c_p = os.path.join(td, "sizepow.c")
+        with open(c_p, "w") as f:
+            f.write(SIZEPOW)
+        for gen in GENS:
+            for mode in (("-Os",), ("-Oz",), ("-O2", "-finline-const-mul=size"),
+                         ("-O2", "-finline-const-mul=auto")):
+                flags = list(mode) + ([] if gen == "default" else ["--gen=" + gen])
+                label = "sizepow %s %s" % (gen, " ".join(mode))
+                s_p = os.path.join(td, "t.s")
+                c = run([cc, "--std=c89", "-S"] + flags + [c_p, "-o", s_p])
+                checked += 1
+                if c.returncode != 0:
+                    print("FAIL compile", label, c.stderr.strip())
+                    failures += 1
+                    continue
+                text = open(s_p).read()
+                bad = []
+                for fn in ("f", "r", "h"):
+                    marker = "\n" + fn + " PROC"
+                    body = text.split(marker)[1].split("ENDP")[0] if marker in text else ""
+                    if "JSL" not in body:
+                        bad.append(fn + " inlined")
+                if bad:
+                    print("FAIL", label, ", ".join(bad))
+                    failures += 1
     if failures:
         print("FAIL: audit miscompile regressions: %d failing runs" % failures)
         return 1

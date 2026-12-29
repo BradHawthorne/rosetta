@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- After combining a remainder expression with a later division, the
+  accumulator generator reloads the quotient for assignments and branches.
+- Both generators preserve signed byte conversions in masks applied to
+  right shifts of 32-bit values.
+- In size and auto constant-multiply modes, 32-bit multiplication by a
+  power of two, such as x * 256UL and 256UL * x, uses the same size
+  comparison as other constant multiplies and calls the runtime when the
+  inline shift is larger. Speed mode is unchanged.
+
 ## [3.2.1] - 2026-12-29
 
 ### Fixed

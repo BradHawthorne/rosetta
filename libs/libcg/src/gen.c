@@ -1192,7 +1192,14 @@ static bool emit_const_long_op(cg_emitter_t *e, uint32_t uval, cg_ir_node_t *use
             while (m && m->opcode == PC_CNV) m = m->next;
             if (m && m->opcode == PC_LDC) {
                 cg_ir_node_t *bn = m->next;
-                while (bn && bn->opcode == PC_CNV) bn = bn->next;
+                /* An explicit signed-byte conversion may turn $FF into -1.
+                 * Let normal code generation apply such conversions. */
+                while (bn && bn->opcode == PC_CNV) {
+                    if ((cg_type_t)bn->q == CG_TYPE_BYTE ||
+                        (cg_type_t)bn->r == CG_TYPE_BYTE)
+                        break;
+                    bn = bn->next;
+                }
                 if (bn && bn->opcode == PC_BNL) {
                 /* A wider mask may retain bits in the high word. */
                 uint32_t mask = cg_type_is_long_sized(m->optype)
@@ -1255,6 +1262,15 @@ static bool emit_const_long_op(cg_emitter_t *e, uint32_t uval, cg_ir_node_t *use
             return true;
         }
         if (lshift >= 0) {
+            /* Function bytes of the inline shift against the 34-byte call,
+             * the same comparison for x * 2^k and 2^k * x. */
+            int ib;
+            if (lshift == 1) ib = 34;
+            else if (lshift == 8) ib = 49;
+            else if (lshift < 16) ib = 40;
+            else if (lshift <= 23) ib = 33 + (lshift - 16);
+            else ib = 37 + (lshift - 24);
+            if (!cg_const_inline_allowed(ib, 34)) return false;
             emit_const_long_shift(e, lshift, PC_SLL);
             *end_node = use;
             return true;

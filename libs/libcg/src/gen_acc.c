@@ -2135,7 +2135,14 @@ static int acc_extract_use(const cg_ir_node_t *sh) {
     if (cg_type_is_long_sized(m->optype))
         mask = (uint32_t)m->operand.long_val;
     const cg_ir_node_t *bn = m->next;
-    while (bn && bn->opcode == PC_CNV) bn = bn->next;
+    /* An explicit signed-byte conversion may turn $FF into -1.
+     * Let normal code generation apply such conversions. */
+    while (bn && bn->opcode == PC_CNV) {
+        if ((cg_type_t)bn->q == CG_TYPE_BYTE ||
+            (cg_type_t)bn->r == CG_TYPE_BYTE)
+            break;
+        bn = bn->next;
+    }
     if (!bn || (bn->opcode != PC_BNL && bn->opcode != PC_BAD)) return 0;
     if (mask == 0xFFu) return 8;
     if (mask == 0x0Fu) return 4;
@@ -2925,6 +2932,17 @@ static int acc_wide_inline_temps(const ax_t *x, const ax_t **out_l) {
         }
         int k = acc_pow2_u32(v);
         if (k >= 1) {
+            /* Bytes of the inline shift, with the operand load and the Y
+             * save it needs, against the 16-byte call sequence. */
+            int ib;
+            if (k == 1) ib = 13;
+            else if (k == 2) ib = 16;
+            else if (k == 8) ib = 25;
+            else if (k < 16) ib = 19;
+            else if (k <= 23) ib = 8 + (k - 16);
+            else if (k <= 30) ib = 12 + (k - 24);
+            else ib = 13;
+            if (!cg_const_inline_allowed(ib, 16)) return -1;
             if (out_l) *out_l = l;
             return (k <= 15) ? 1 : 0;
         }
@@ -4990,7 +5008,13 @@ bool cg_acc_function(cg_emitter_t *e, const char *name, const char *entry_alias,
     acc_sw_n = 0;                               /* CG-mpw-switch */
     int skip_div_idx = -1;
     for (int i = 0; i < a.stmt_count; i++) {
-        if (i == skip_div_idx) { skip_div_idx = -1; continue; }
+        if (i == skip_div_idx) {
+            /* The fused quotient was stored earlier. A may hold a later value,
+             * not the one this skipped division would have written. */
+            skip_div_idx = -1;
+            acc_in_a = false;
+            continue;
+        }
         const as_t *st = &a.stmts[i];
         acc_mark(e, st->n);                     /* CG-acc-lines */
         switch (st->kind) {
