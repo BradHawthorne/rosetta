@@ -15,6 +15,10 @@
 6. Byte extraction ignored signed conversions on the mask operand.
 7. Size and auto modes inlined 32-bit multiplication by a power of two,
    including x * 256UL, where the call is smaller.
+8. Division fusion moved the quotient ahead of a read or write of the
+   dividend through a pointer, including a pointer to a parameter whose
+   address was taken, a pointer saved earlier or in a global, and a local
+   dividend in the stack generator.
 
 Every program runs with the default generator selection and with --gen=acc
 and --gen=stack, at -O0, -O1, -O2, -Os and -Oz, and in the size and auto
@@ -131,6 +135,66 @@ static s32 pair_after32b(s32 x) {
     if (q < 0L) s = s - 1L;
     return s;
 }
+/* The dividend can be read or replaced through a pointer before /=. */
+static u16 alias_write16(u16 x) {
+    u16 *p = &x, r;
+    r = x % 10u; *p = 32u; x /= 10u;
+    return r + x;
+}
+static u32 alias_read32(u32 x) {
+    u32 *p = &x, r, s;
+    r = x % 10UL; s = *p; x /= 10UL;
+    return r + s + x;
+}
+static u32 alias_write32(u32 x) {
+    u32 *p = &x, r;
+    r = x % 10UL; *p = 32UL; x /= 10UL;
+    return r + x;
+}
+/* Siblings: the address is taken in an earlier statement, the pointer is
+ * kept in a global, the pointer is volatile, the access increments, the
+ * dividend is signed, and (stack generator) the dividend is a local. */
+static u16 alias_earlier16(u16 x) {
+    u16 *p, r;
+    p = &x;
+    r = 0u;
+    r = x % 10u; *p = 32u; x /= 10u;
+    return r + x;
+}
+static u32 *alias_saved;
+static u32 alias_saved32(u32 x) {
+    u32 r;
+    alias_saved = &x;
+    r = x % 10UL; *alias_saved = 32UL; x /= 10UL;
+    return r + x;
+}
+static u32 alias_volatile32(u32 x) {
+    volatile u32 *p = &x, r;
+    r = x % 3UL; *p = 32UL; x /= 3UL;
+    return r + x;
+}
+static s16 alias_inc16(s16 x) {
+    s16 *p = &x, r;
+    r = x % 10; (*p)++; x /= 10;
+    return r + x;
+}
+static s32 alias_signed32(s32 x) {
+    s32 *p = &x, r;
+    r = x % 10L; *p = 32L; x /= 10L;
+    return r + x;
+}
+static u32 alias_local32(u32 a) {
+    u32 x = a, *p = &x, r;
+    r = x % 10UL; *p = 32UL; x /= 10UL;
+    return r + x;
+}
+static u32 alias_local_earlier32(u32 a) {
+    u32 x = a, *p, r;
+    p = &x;
+    r = 0UL;
+    r = x % 3UL; (*p)++; x /= 3UL;
+    return r + x;
+}
 static u16 cmp_after(u16 x, u16 y) {
     u16 s;
     if (x < y) s = 1u; else s = 2u;
@@ -177,6 +241,16 @@ int main(void) {
     if (pair_after32b(-1234L) != -127L) return 28;
     if (cmp_after(3u, 5u) != 4u) return 29;
     if (cmp_after32(9UL, 4UL) != 5UL) return 30;
+    if (alias_write16(1234u) != 7u) return 31;
+    if (alias_read32(1234UL) != 1361UL) return 32;
+    if (alias_write32(1234UL) != 7UL) return 33;
+    if (alias_earlier16(1234u) != 7u) return 34;
+    if (alias_saved32(1234UL) != 7UL) return 35;
+    if (alias_volatile32(1234UL) != 11UL) return 36;
+    if (alias_inc16(1234) != 127) return 37;
+    if (alias_signed32(1234L) != 7L) return 38;
+    if (alias_local32(1234UL) != 7UL) return 39;
+    if (alias_local_earlier32(1234UL) != 412UL) return 40;
     return 0;
 }
 """

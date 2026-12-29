@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Division fusion preserves intervening reads and writes through pointers
+  to the dividend in both code generators, including a parameter whose
+  address is taken and a local whose address is taken earlier.
 - After combining a remainder expression with a later division, the
   accumulator generator reloads the quotient for assignments and branches.
 - Both generators preserve signed byte conversions in masks applied to

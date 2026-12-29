@@ -714,7 +714,7 @@ static void emit_wide_cmp_finish(cg_emitter_t *e, pcode_t eff_op, bool is_unsign
  * later x /= c nodes. */
 static bool try_fuse_stack_divmod_const(cg_emitter_t *e, cg_ir_node_t *load_node,
                                         uint32_t uval, cg_ir_node_t *ulm_node,
-                                        int local_size) {
+                                        int local_size, const cg_ir_node_t *ir_head) {
     if (!load_node || !ulm_node || ulm_node->opcode != PC_ULM) return false;
     if (!cg_const_special32_allowed()) return false;
     if (uval != 10u && uval != 3u && uval != 5u && uval != 60u) return false;
@@ -726,6 +726,15 @@ static bool try_fuse_stack_divmod_const(cg_emitter_t *e, cg_ir_node_t *load_node
     if (dp_chk < 0 || dp_chk + 2 > 255) return false;
     pcode_t addr_op = is_param ? PC_LAP : PC_LLA;
     pcode_t store_op = PC_STR;
+
+    /* Ledger CG-stack-divfuse-alias.  A pointer to the dividend, taken
+     * anywhere in the function (before this statement included), can read or
+     * replace it between the remainder and the later division through an
+     * indirect load or store, which names no slot.  Decline the fusion
+     * whenever the slot's address is taken at all. */
+    for (const cg_ir_node_t *q = ir_head; q; q = q->next) {
+        if (q->opcode == addr_op && q->q > slot - 4 && q->q < slot + 4) return false;
+    }
 
     for (cg_ir_node_t *p = ulm_node->next; p; p = p->next) {
         if (p->opcode == DC_LAB || p->opcode == PC_UJP || p->opcode == PC_FJP ||
@@ -7461,7 +7470,8 @@ static void gen_function_stack(cg_emitter_t *e, const gen_func_record_t *func,
                 cg_ir_node_t *long_end = NULL;
                 if (try_fuse_stack_divmod_const(e, prev_ir_node,
                                                 (uint32_t)n->operand.long_val,
-                                                n->next, func->local_size)) {
+                                                n->next, func->local_size,
+                                                func->ir_head)) {
                     n = n->next;
                 } else if (emit_const_long_op(e, (uint32_t)n->operand.long_val, n->next, &long_end)) {
                     n = long_end; /* loop steps past operation and any fused branch */

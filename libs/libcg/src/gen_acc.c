@@ -1655,7 +1655,10 @@ static int acc_label_seq;       /* labels of this generator's own, per output */
 
 /* The direct-page offset of a local or parameter load. */
 static int dp_of(const acc_t *a, const cg_ir_node_t *n) {
-    return n->opcode == PC_LOP ? dp_param(a, n->q) : dp_local(a, n->q);
+    /* Address nodes (PC_LLA / PC_LAP) name the same slots as the loads, so
+     * the alias checks see a parameter's address as that parameter. */
+    return (n->opcode == PC_LOP || n->opcode == PC_LAP)
+        ? dp_param(a, n->q) : dp_local(a, n->q);
 }
 
 /* `branch` over the one-byte instruction `fix`. */
