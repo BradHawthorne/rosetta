@@ -716,6 +716,7 @@ static bool try_fuse_stack_divmod_const(cg_emitter_t *e, cg_ir_node_t *load_node
                                         uint32_t uval, cg_ir_node_t *ulm_node,
                                         int local_size) {
     if (!load_node || !ulm_node || ulm_node->opcode != PC_ULM) return false;
+    if (!cg_const_special32_allowed()) return false;
     if (uval != 10u && uval != 3u && uval != 5u && uval != 60u) return false;
     if (load_node->opcode != PC_LOD && load_node->opcode != PC_LOP) return false;
     if (!cg_type_is_long_sized(load_node->optype)) return false;
@@ -1069,7 +1070,7 @@ static bool emit_const_word_udivmod(cg_emitter_t *e, uint16_t u16, pcode_t op) {
             else if (u16 == 80u) hlp = "~UMOD80_16";
             else if (u16 == 13u) hlp = "~UMOD13_16";
         }
-        if (hlp) { cg_emit_jsl(e, hlp); return true; }
+        if (hlp && (cg_const_special32_allowed() || (u16 != 7u && u16 != 13u))) { cg_emit_jsl(e, hlp); return true; }
     }
     return false;
 }
@@ -1286,34 +1287,34 @@ static bool emit_const_long_op(cg_emitter_t *e, uint32_t uval, cg_ir_node_t *use
             *end_node = use;
             return true;
         }
-        if (uval == 10u) {
+        if (uval == 10u && cg_const_special32_allowed()) {
             cg_emit_jsl(e, "~UDIVMOD10_32");
             *end_node = use;
             return true;
         }
-        if (uval == 100u) {
-            cg_emit_jsl(e, "~UDIVMOD10_32");
-            cg_emit_jsl(e, "~UDIVMOD10_32");
-            *end_node = use;
-            return true;
-        }
-        if (uval == 1000u && cg_const_inline_allowed(12, 10)) {
-            cg_emit_jsl(e, "~UDIVMOD10_32");
+        if (uval == 100u && cg_const_special32_allowed()) {
             cg_emit_jsl(e, "~UDIVMOD10_32");
             cg_emit_jsl(e, "~UDIVMOD10_32");
             *end_node = use;
             return true;
         }
-        if (uval == 3u)     { cg_emit_jsl(e, "~UDIVMOD3_32"); *end_node = use; return true; }
-        if (uval == 5u)     { cg_emit_jsl(e, "~UDIVMOD5_32"); *end_node = use; return true; }
-        if (uval == 60u)    { cg_emit_jsl(e, "~UDIVMOD60_32"); *end_node = use; return true; }
-        if (uval == 3600u)  { cg_emit_jsl(e, "~UDIVMOD60_32"); cg_emit_jsl(e, "~UDIVMOD60_32"); *end_node = use; return true; }
-        if (uval == 86400u && cg_const_inline_allowed(30, 10)) { cg_emit_jsl(e, "~UDIVMOD60_32"); cg_emit_jsl(e, "~UDIVMOD60_32"); emit_const_long_shift(e, 3, PC_SLR); cg_emit_jsl(e, "~UDIVMOD3_32"); *end_node = use; return true; }
+        if (uval == 1000u && cg_const_special32_allowed() && cg_const_inline_allowed(12, 10)) {
+            cg_emit_jsl(e, "~UDIVMOD10_32");
+            cg_emit_jsl(e, "~UDIVMOD10_32");
+            cg_emit_jsl(e, "~UDIVMOD10_32");
+            *end_node = use;
+            return true;
+        }
+        if (uval == 3u && cg_const_special32_allowed())     { cg_emit_jsl(e, "~UDIVMOD3_32"); *end_node = use; return true; }
+        if (uval == 5u && cg_const_special32_allowed())     { cg_emit_jsl(e, "~UDIVMOD5_32"); *end_node = use; return true; }
+        if (uval == 60u && cg_const_special32_allowed())    { cg_emit_jsl(e, "~UDIVMOD60_32"); *end_node = use; return true; }
+        if (uval == 3600u && cg_const_special32_allowed())  { cg_emit_jsl(e, "~UDIVMOD60_32"); cg_emit_jsl(e, "~UDIVMOD60_32"); *end_node = use; return true; }
+        if (uval == 86400u && cg_const_special32_allowed() && cg_const_inline_allowed(30, 10)) { cg_emit_jsl(e, "~UDIVMOD60_32"); cg_emit_jsl(e, "~UDIVMOD60_32"); emit_const_long_shift(e, 3, PC_SLR); cg_emit_jsl(e, "~UDIVMOD3_32"); *end_node = use; return true; }
         if (uval != 0u) {
             int tz = 0;
             uint32_t odd = uval;
             while ((odd & 1u) == 0u) { odd >>= 1; tz++; }
-            if (tz > 0 && (odd == 5u || odd == 3u)) {
+            if (tz > 0 && (odd == 5u || odd == 3u) && cg_const_special32_allowed()) {
                 int sh = (odd == 5u) ? (tz - 1) : tz;
                 if (sh > 0 && !cg_const_inline_allowed(18, 10)) return false;
                 if (sh > 0) emit_const_long_shift(e, sh, PC_SLR);
@@ -1329,19 +1330,19 @@ static bool emit_const_long_op(cg_emitter_t *e, uint32_t uval, cg_ir_node_t *use
             *end_node = use;
             return true;
         }
-        if (uval == 10u)  { cg_emit_jsl(e, "~UMOD10_32"); *end_node = use; return true; }
-        if (uval == 3u)   { cg_emit_jsl(e, "~UMOD3_32"); *end_node = use; return true; }
-        if (uval == 5u)   { cg_emit_jsl(e, "~UMOD5_32"); *end_node = use; return true; }
-        if (uval == 60u)  { cg_emit_jsl(e, "~UMOD60_32"); *end_node = use; return true; }
-        if (uval == 100u) { cg_emit_jsl(e, "~UMOD100_32"); *end_node = use; return true; }
+        if (uval == 10u && cg_const_special32_allowed())  { cg_emit_jsl(e, "~UMOD10_32"); *end_node = use; return true; }
+        if (uval == 3u && cg_const_special32_allowed())   { cg_emit_jsl(e, "~UMOD3_32"); *end_node = use; return true; }
+        if (uval == 5u && cg_const_special32_allowed())   { cg_emit_jsl(e, "~UMOD5_32"); *end_node = use; return true; }
+        if (uval == 60u && cg_const_special32_allowed())  { cg_emit_jsl(e, "~UMOD60_32"); *end_node = use; return true; }
+        if (uval == 100u && cg_const_special32_allowed()) { cg_emit_jsl(e, "~UMOD100_32"); *end_node = use; return true; }
         return false;
     case PC_DVL: {
         int32_t s32 = (int32_t)uval;
         if (s32 <= 0) return false;
-        if (s32 == 10)   { cg_emit_jsl(e, "~SDIVMOD10_32"); *end_node = use; return true; }
-        if (s32 == 100)  { cg_emit_jsl(e, "~SDIVMOD10_32"); cg_emit_jsl(e, "~SDIVMOD10_32"); *end_node = use; return true; }
-        if (s32 == 1000 && cg_const_inline_allowed(12, 10)) { cg_emit_jsl(e, "~SDIVMOD10_32"); cg_emit_jsl(e, "~SDIVMOD10_32"); cg_emit_jsl(e, "~SDIVMOD10_32"); *end_node = use; return true; }
-        if (s32 == 3)    { cg_emit_jsl(e, "~SDIVMOD3_32"); *end_node = use; return true; }
+        if (s32 == 10 && cg_const_special32_allowed())   { cg_emit_jsl(e, "~SDIVMOD10_32"); *end_node = use; return true; }
+        if (s32 == 100 && cg_const_special32_allowed())  { cg_emit_jsl(e, "~SDIVMOD10_32"); cg_emit_jsl(e, "~SDIVMOD10_32"); *end_node = use; return true; }
+        if (s32 == 1000 && cg_const_special32_allowed() && cg_const_inline_allowed(12, 10)) { cg_emit_jsl(e, "~SDIVMOD10_32"); cg_emit_jsl(e, "~SDIVMOD10_32"); cg_emit_jsl(e, "~SDIVMOD10_32"); *end_node = use; return true; }
+        if (s32 == 3 && cg_const_special32_allowed())    { cg_emit_jsl(e, "~SDIVMOD3_32"); *end_node = use; return true; }
         if (lshift >= 0 && lshift <= 30 && cg_const_inline_allowed(28, 10)) {
             if (lshift > 0) {
                 int id = cg_lbl_id++;
@@ -1366,8 +1367,8 @@ static bool emit_const_long_op(cg_emitter_t *e, uint32_t uval, cg_ir_node_t *use
     case PC_MDL: {
         int32_t s32 = (int32_t)uval;
         if (s32 <= 0) return false;
-        if (s32 == 10) { cg_emit_jsl(e, "~SMOD10_32"); *end_node = use; return true; }
-        if (s32 == 3)  { cg_emit_jsl(e, "~SMOD3_32"); *end_node = use; return true; }
+        if (s32 == 10 && cg_const_special32_allowed()) { cg_emit_jsl(e, "~SMOD10_32"); *end_node = use; return true; }
+        if (s32 == 3 && cg_const_special32_allowed())  { cg_emit_jsl(e, "~SMOD3_32"); *end_node = use; return true; }
         if (lshift >= 0 && lshift <= 30 && cg_const_inline_allowed(36, 10)) {
             int id = cg_lbl_id++;
             uint32_t mask = uval - 1u;
@@ -9372,12 +9373,12 @@ static void gen_function_stack(cg_emitter_t *e, const gen_func_record_t *func,
 
         case PC_UDL:
             cg_emit_comment(e, "32-bit unsigned divide (calls ~UDIV32)");
-            cg_emit_jsl(e, "~UDIV32");
+            cg_emit_jsl(e, cg_const_special32_allowed() ? "~UDIV32" : "~UDIV32C");
             break;
 
         case PC_ULM:
             cg_emit_comment(e, "32-bit unsigned modulus (calls ~UMOD32)");
-            cg_emit_jsl(e, "~UMOD32");
+            cg_emit_jsl(e, cg_const_special32_allowed() ? "~UMOD32" : "~UMOD32C");
             break;
 
         case PC_NGL:

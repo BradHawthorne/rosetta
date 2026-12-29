@@ -785,9 +785,9 @@ static const char *acc_rt_name(int op) {
     case PC_MPL: return "~MUL32";
     case PC_UML: return "~UMUL32";
     case PC_DVL: return "~DIV32";
-    case PC_UDL: return "~UDIV32";
+    case PC_UDL: return cg_const_special32_allowed() ? "~UDIV32" : "~UDIV32C";
     case PC_MDL: return "~MOD32";
-    case PC_ULM: return "~UMOD32";
+    case PC_ULM: return cg_const_special32_allowed() ? "~UMOD32" : "~UMOD32C";
     case PC_SLL: return "~SHL32";
     case PC_SLR: return "~LSHR32";
     case PC_SAR: return "~ASHR32";
@@ -2292,7 +2292,7 @@ static void acc_runtime(cg_emitter_t *e, const acc_t *a, const ax_t *x, int dept
                     else if (u16 == 80u) hlp = "~UMOD80_16";
                     else if (u16 == 13u) hlp = "~UMOD13_16";
                 }
-                if (hlp) {
+                if (hlp && (cg_const_special32_allowed() || (u16 != 7u && u16 != 13u))) {
                     acc_push(e, a, x->l, depth);
                     cg_emit_jsl(e, hlp);
                     return;
@@ -2337,46 +2337,46 @@ static void acc_runtime(cg_emitter_t *e, const acc_t *a, const ax_t *x, int dept
         uint32_t cv = 0;
         if (acc_const(x->r, &cv) && cv != 0u) {
             if (x->n->opcode == PC_UDL) {
-                if (cv == 10u) {
+                if (cv == 10u && cg_const_special32_allowed()) {
                     acc_push(e, a, x->l, depth);
                     cg_emit_jsl(e, "~UDIVMOD10_32");
                     return;
                 }
-                if (cv == 100u) {
+                if (cv == 100u && cg_const_special32_allowed()) {
                     acc_push(e, a, x->l, depth);
                     cg_emit_jsl(e, "~UDIVMOD10_32");
                     cg_emit_jsl(e, "~UDIVMOD10_32");
                     return;
                 }
-                if (cv == 1000u && cg_const_inline_allowed(12, 10)) {
+                if (cv == 1000u && cg_const_special32_allowed() && cg_const_inline_allowed(12, 10)) {
                     acc_push(e, a, x->l, depth);
                     cg_emit_jsl(e, "~UDIVMOD10_32");
                     cg_emit_jsl(e, "~UDIVMOD10_32");
                     cg_emit_jsl(e, "~UDIVMOD10_32");
                     return;
                 }
-                if (cv == 3u) {
+                if (cv == 3u && cg_const_special32_allowed()) {
                     acc_push(e, a, x->l, depth);
                     cg_emit_jsl(e, "~UDIVMOD3_32");
                     return;
                 }
-                if (cv == 5u) {
+                if (cv == 5u && cg_const_special32_allowed()) {
                     acc_push(e, a, x->l, depth);
                     cg_emit_jsl(e, "~UDIVMOD5_32");
                     return;
                 }
-                if (cv == 60u) {
+                if (cv == 60u && cg_const_special32_allowed()) {
                     acc_push(e, a, x->l, depth);
                     cg_emit_jsl(e, "~UDIVMOD60_32");
                     return;
                 }
-                if (cv == 3600u) {
+                if (cv == 3600u && cg_const_special32_allowed()) {
                     acc_push(e, a, x->l, depth);
                     cg_emit_jsl(e, "~UDIVMOD60_32");
                     cg_emit_jsl(e, "~UDIVMOD60_32");
                     return;
                 }
-                if (cv == 86400u && cg_const_inline_allowed(30, 10)) {
+                if (cv == 86400u && cg_const_special32_allowed() && cg_const_inline_allowed(30, 10)) {
                     acc_push(e, a, x->l, depth);
                     cg_emit_jsl(e, "~UDIVMOD60_32");
                     cg_emit_jsl(e, "~UDIVMOD60_32");
@@ -2391,7 +2391,7 @@ static void acc_runtime(cg_emitter_t *e, const acc_t *a, const ax_t *x, int dept
                 int tz = 0;
                 uint32_t odd = cv;
                 while ((odd & 1u) == 0u) { odd >>= 1; tz++; }
-                if (tz > 0 && (odd == 5u || odd == 3u)) {
+                if (tz > 0 && (odd == 5u || odd == 3u) && cg_const_special32_allowed()) {
                     int sh = (odd == 5u) ? (tz - 1) : tz;
                     if (sh == 0 && odd == 5u) {
                         acc_push(e, a, x->l, depth);
@@ -2408,12 +2408,12 @@ static void acc_runtime(cg_emitter_t *e, const acc_t *a, const ax_t *x, int dept
                     }
                 }
             } else {
-                if (cv == 10u) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~UMOD10_32"); return; }
-                if (cv == 3u)  { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~UMOD3_32"); return; }
-                if (cv == 5u)  { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~UMOD5_32"); return; }
-                if (cv == 60u) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~UMOD60_32"); return; }
-                if (cv == 100u){ acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~UMOD100_32"); return; }
-                if (cv == 400u && cg_const_inline_allowed(30, 10)) {
+                if (cv == 10u && cg_const_special32_allowed()) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~UMOD10_32"); return; }
+                if (cv == 3u && cg_const_special32_allowed())  { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~UMOD3_32"); return; }
+                if (cv == 5u && cg_const_special32_allowed())  { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~UMOD5_32"); return; }
+                if (cv == 60u && cg_const_special32_allowed()) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~UMOD60_32"); return; }
+                if (cv == 100u && cg_const_special32_allowed()){ acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~UMOD100_32"); return; }
+                if (cv == 400u && cg_const_special32_allowed() && cg_const_inline_allowed(30, 10)) {
                     acc_eval_wide(e, a, x->l, depth);
                     cg_emit_implied(e, "PHA");
                     acc_emit_wide_shift(e, PC_SLR, 2, 0);
@@ -2442,10 +2442,10 @@ static void acc_runtime(cg_emitter_t *e, const acc_t *a, const ax_t *x, int dept
         if (acc_const(x->r, &cv) && (int32_t)cv > 0) {
             int32_t s32 = (int32_t)cv;
             if (x->n->opcode == PC_DVL) {
-                if (s32 == 10) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SDIVMOD10_32"); return; }
-                if (s32 == 100) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SDIVMOD10_32"); cg_emit_jsl(e, "~SDIVMOD10_32"); return; }
-                if (s32 == 1000 && cg_const_inline_allowed(12, 10)) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SDIVMOD10_32"); cg_emit_jsl(e, "~SDIVMOD10_32"); cg_emit_jsl(e, "~SDIVMOD10_32"); return; }
-                if (s32 == 3) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SDIVMOD3_32"); return; }
+                if (s32 == 10 && cg_const_special32_allowed()) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SDIVMOD10_32"); return; }
+                if (s32 == 100 && cg_const_special32_allowed()) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SDIVMOD10_32"); cg_emit_jsl(e, "~SDIVMOD10_32"); return; }
+                if (s32 == 1000 && cg_const_special32_allowed() && cg_const_inline_allowed(12, 10)) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SDIVMOD10_32"); cg_emit_jsl(e, "~SDIVMOD10_32"); cg_emit_jsl(e, "~SDIVMOD10_32"); return; }
+                if (s32 == 3 && cg_const_special32_allowed()) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SDIVMOD3_32"); return; }
                 int sh = acc_pow2_u32(cv);
                 if (sh >= 0 && sh <= 30 && cg_const_inline_allowed(28, 10)) {
                     acc_eval_wide(e, a, x->l, depth);
@@ -2469,8 +2469,8 @@ static void acc_runtime(cg_emitter_t *e, const acc_t *a, const ax_t *x, int dept
                     return;
                 }
             } else {
-                if (s32 == 10) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SMOD10_32"); return; }
-                if (s32 == 3)  { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SMOD3_32"); return; }
+                if (s32 == 10 && cg_const_special32_allowed()) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SMOD10_32"); return; }
+                if (s32 == 3 && cg_const_special32_allowed())  { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SMOD3_32"); return; }
                 int sh = acc_pow2_u32(cv);
                 if (sh >= 0 && sh <= 30 && cg_const_inline_allowed(28, 10)) {
                     int id1 = acc_label_seq++, id2 = acc_label_seq++;
@@ -4590,6 +4590,7 @@ static int acc_try_fuse_cnum_mod_div(const acc_t *a, int i) {
                 acc_const(sj->val->r, &jcv) &&
                 (wide ? jcv : (jcv & 0xFFFFu)) == cv) {
                 const char *hlp = NULL;
+                if (wide && !cg_const_special32_allowed()) return -1;
                 if (wide) {
                     if (sgn) hlp = (cv == 10u) ? "~SDIVMOD10_32" : "~SDIVMOD3_32";
                     else hlp = (cv == 10u) ? "~UDIVMOD10_32" : (cv == 3u) ? "~UDIVMOD3_32" : (cv == 5u) ? "~UDIVMOD5_32" : "~UDIVMOD60_32";
@@ -4701,7 +4702,7 @@ static bool acc_try_fuse_divmod(cg_emitter_t *e, const acc_t *a,
     int qd = (op1 == PC_UDL || op1 == PC_DVL) ? d1 : d2;
     int rd = (op1 == PC_ULM || op1 == PC_MDL) ? d1 : d2;
     uint32_t cv = 0;
-    if (acc_const(s1->val->r, &cv)) {
+    if (acc_const(s1->val->r, &cv) && cg_const_special32_allowed()) {
         const char *hlp = NULL;
         if (is_u) {
             if (cv == 10u) hlp = "~UDIVMOD10_32";

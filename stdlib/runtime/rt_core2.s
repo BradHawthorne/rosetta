@@ -1855,3 +1855,218 @@ _term   LDA #0              ; Y = length: the NUL goes there
         PLD
         RTL
         ENDP
+
+; Compact IRQ-safe form for -finline-const-mul=size|auto: same frame
+; and ABI as the speed helper, without the power-of-two fast path.
+; ABI => S   args 8 · SP +4 · callee cleans; caller removes nothing
+;            result: 4 bytes on stack
+~UDIV32C START
+; In-place operands: the 4-byte stack frame holds only the remainder.
+; D = S, and address S is overwritten by the next push (an interrupt
+; frame), so the frame is addressed from <1: <1 rem_lo, <3 rem_hi.  The
+; caller's operand slots are reached DP-relative: <10 b_lo, <12 b_hi,
+; <14 a_lo, <16 a_hi.  The quotient is built directly in the a slot,
+; which is where the result belongs.  (IRQ safety, as ~DIV32.)
+        PHD
+        TSC
+        SEC
+        SBC #4
+        TCS
+        TCD
+        LDA <12             ; b_hi
+        ORA <10             ; b_lo
+        BNE _rt06
+        LDA #$8001
+        STA >~IOError
+        STZ <14
+        STZ <16
+        BRA _done
+_rt06   STZ <1              ; rem_lo = 0
+        STZ <3              ; rem_hi = 0
+        LDA <12             ; 16-bit divisor fast path?
+        BNE _full32
+_np2    LDA <16             ; 16-bit dividend too?
+        BNE _div32_16
+        LDA #0
+        LDX #16
+_d16    ASL <14
+        ROL A
+        BCS _s16
+        CMP <10
+        BCC _n16
+_s16    SBC <10
+        INC <14
+_n16    DEX
+        BNE _d16
+        STA <1
+        BRA _done
+_div32_16 LDA #0
+        LDX #16
+_d32h   ASL <16
+        ROL A
+        BCS _s32h
+        CMP <10
+        BCC _n32h
+_s32h   SBC <10
+        INC <16
+_n32h   DEX
+        BNE _d32h
+        LDX #16
+_d32l   ASL <14
+        ROL A
+        BCS _s32l
+        CMP <10
+        BCC _n32l
+_s32l   SBC <10
+        INC <14
+_n32l   DEX
+        BNE _d32l
+        STA <1
+        BRA _done
+_full32 LDX #32
+_dloop  ASL <14
+        ROL <16
+        ROL <1
+        ROL <3
+        BCS _fsub
+        LDA <1
+        SEC
+        SBC <10
+        TAY
+        LDA <3
+        SBC <12
+        BCC _dskip
+        STA <3
+        STY <1
+        INC <14
+        BRA _dskip
+_fsub   LDA <1
+        SEC
+        SBC <10
+        STA <1
+        LDA <3
+        SBC <12
+        STA <3
+        INC <14
+_dskip  DEX
+        BNE _dloop
+_done   TSC
+        CLC
+        ADC #4
+        TCS
+        PLD
+        SEP #$20
+        LDA 3,S
+        STA 7,S
+        REP #$20
+        LDA 1,S
+        STA 5,S
+        PLA
+        PLA
+        RTL
+        ENDP
+; Compact IRQ-safe form for -finline-const-mul=size|auto: same frame
+; and ABI as the speed helper, without the power-of-two fast path.
+; ABI => S   args 8 · SP +4 · callee cleans; caller removes nothing
+;            result: 4 bytes on stack
+~UMOD32C START
+; In-place operands, as ~UDIV32: frame starts at <1 (address S belongs to
+; the next push): remainder <1/<3, D = S, <11 b_lo, <13 b_hi, <15 a_lo,
+; <17 a_hi.
+        PHD
+        TSC
+        SEC
+        SBC #4
+        TCS
+        TCD
+        LDA <12             ; b_hi
+        ORA <10             ; b_lo
+        BNE _rt06
+        LDA #$8001
+        STA >~IOError
+        STZ <14
+        STZ <16
+        BRA _exit           ; result already 0: skip the remainder copy
+_rt06   STZ <1              ; rem_lo = 0
+        STZ <3              ; rem_hi = 0
+        LDA <12             ; 16-bit divisor fast path?
+        BNE _full32
+_np2    LDA <16             ; 16-bit dividend too?
+        BNE _div32_16
+        LDA #0
+        LDX #16
+_d16    ASL <14
+        ROL A
+        BCS _s16
+        CMP <10
+        BCC _n16
+_s16    SBC <10
+_n16    DEX
+        BNE _d16
+        STA <1
+        BRA _done
+_div32_16 LDA #0
+        LDX #16
+_d32h   ASL <16
+        ROL A
+        BCS _s32h
+        CMP <10
+        BCC _n32h
+_s32h   SBC <10
+_n32h   DEX
+        BNE _d32h
+        LDX #16
+_d32l   ASL <14
+        ROL A
+        BCS _s32l
+        CMP <10
+        BCC _n32l
+_s32l   SBC <10
+_n32l   DEX
+        BNE _d32l
+        STA <1
+        BRA _done
+_full32 LDX #32
+_dloop  ASL <14
+        ROL <16
+        ROL <1
+        ROL <3
+        BCS _fsub
+        LDA <1
+        SEC
+        SBC <10
+        TAY
+        LDA <3
+        SBC <12
+        BCC _dskip
+        STA <3
+        STY <1
+        BRA _dskip
+_fsub   LDA <1
+        SEC
+        SBC <10
+        STA <1
+        LDA <3
+        SBC <12
+        STA <3
+_dskip  DEX
+        BNE _dloop
+_done   LDA <1
+        STA <14
+        LDA <3
+        STA <16
+_exit   TSC
+        CLC
+        ADC #4
+        TCS
+        PLD
+        SEP #$20
+        LDA 3,S
+        STA 7,S
+        REP #$20
+        LDA 1,S
+        STA 5,S
+        PLA
+        PLA
+        RTL
+        ENDP

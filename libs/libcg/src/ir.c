@@ -1368,3 +1368,10 @@ int cg_const_inline_allowed(int inline_bytes, int call_bytes) {
     if (cg_inline_const_mul_mode == 0) return 1;
     return inline_bytes <= call_bytes;
 }
+
+/* Specialized 32-bit constant div/mod helpers are smaller at the call site
+ * but their bodies are larger than the generic divide they replace once
+ * linked. size/auto therefore use the generic helper. */
+int cg_const_special32_allowed(void) {
+    return cg_inline_const_mul_mode == 0;
+}

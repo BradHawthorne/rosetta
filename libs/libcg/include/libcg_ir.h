@@ -331,6 +331,7 @@ typedef struct {
 /* Set from cg_config_t.inline_const_mul when a builder is created. */
 extern int cg_inline_const_mul_mode;
 int cg_const_inline_allowed(int inline_bytes, int call_bytes);
+int cg_const_special32_allowed(void);
 
 /** Default configuration.
  *

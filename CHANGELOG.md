@@ -25,6 +25,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   keeps the current inlining. `size` and `auto` inline a constant multiply or a constant
   divide/remainder sequence only when that sequence is no larger than the call. `-Os` and `-Oz`
   select `-O2` with `auto` unless the flag overrides it.
+- **`size` and `auto` also drop specialized 32-bit constant divide/remainder
+  helpers and the 16-bit `/7` and `/13` reciprocal helpers.** Those helpers are
+  smaller at the call site, but their linked bodies are larger than the generic
+  divide they sit beside. Generic unsigned 32-bit division and remainder under
+  `size`/`auto` call compact IRQ-safe helpers `~UDIV32C` and `~UMOD32C`, which
+  keep the IRQ-safe frame and omit the power-of-two fast path. Default `-O2`
+  speed output is unchanged.
 
 - **IRQ sweep is cheaper under ASan.** `--irq-sweep` restores only banks written
   since the snapshot, copies scalar CPU state instead of the bank-pointer table,
