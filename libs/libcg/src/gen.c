@@ -995,21 +995,15 @@ static bool emit_const_word_udivmod(cg_emitter_t *e, uint16_t u16, pcode_t op) {
             if (u16 == 7u) hlp = "~UDIVMOD7_16";
             else if (u16 == 12u) hlp = "~UDIVMOD12_16";
             else if (u16 == 24u) hlp = "~UDIVMOD24_16";
-            else if (u16 == 26u) hlp = "~UDIVMOD26_16";
             else if (u16 == 48u) hlp = "~UDIVMOD48_16";
             else if (u16 == 80u) hlp = "~UDIVMOD80_16";
-            else if (u16 == 105u) hlp = "~UDIVMOD105_16";
-            else if (u16 == 153u) hlp = "~UDIVMOD153_16";
             else if (u16 == 13u) hlp = "~UDIVMOD13_16";
         } else {
             if (u16 == 7u) hlp = "~UMOD7_16";
             else if (u16 == 12u) hlp = "~UMOD12_16";
             else if (u16 == 24u) hlp = "~UMOD24_16";
-            else if (u16 == 26u) hlp = "~UMOD26_16";
             else if (u16 == 48u) hlp = "~UMOD48_16";
             else if (u16 == 80u) hlp = "~UMOD80_16";
-            else if (u16 == 105u) hlp = "~UMOD105_16";
-            else if (u16 == 153u) hlp = "~UMOD153_16";
             else if (u16 == 13u) hlp = "~UMOD13_16";
         }
         if (hlp) { cg_emit_jsl(e, hlp); return true; }

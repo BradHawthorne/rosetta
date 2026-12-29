@@ -16,14 +16,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   such as (long)a * 194. Shift distances in the multiply planner now include
   6, 7 and 9..15, and any other constant multiplier falls back to a binary
   shift-add sequence instead of ~UMUL32/~MUL32.
-  Added IRQ-safe, bank-independent SP +0 helpers ~UDIVMOD7_16, ~UDIVMOD13_16,
-  ~UDIVMOD105_16, ~UDIVMOD153_16 and ~SDIVMOD5_16, with matching
-  ~UMOD7_16, ~UMOD13_16, ~UMOD105_16 and ~UMOD153_16. The reciprocal
-  helpers share one 16-bit multiply loop (~UDIVC16_MUL) and use word moves
-  for the >> 16 step. /12, /24 and /48 are composed from ~UDIVMOD3_16,
-  /80 from ~UDIVMOD5_16, and /26 from ~UDIVMOD13_16, each with a
-  matching ~UMOD wrapper. All 18 div/mod helpers were checked against
-  ~UDIV16/~UMOD16 for every 16-bit input.
+  Added IRQ-safe, bank-independent SP +0 helpers ~UDIVMOD7_16, ~UDIVMOD13_16
+  and ~SDIVMOD5_16, with matching ~UMOD7_16 and ~UMOD13_16. The reciprocal
+  helpers multiply with ~UMUL16X16. /12, /24 and /48 are composed from
+  ~UDIVMOD3_16, and /80 from ~UDIVMOD5_16, each with a matching ~UMOD
+  wrapper. Unsigned /7, /12, /13, /24, /48 and /80, and signed /5, are
+  routed only because each is strictly faster than the generic 16-bit
+  divide or remainder on every 16-bit input. /26, /105 and /153 are not
+  routed: those reciprocal forms were slower than ~UDIV16/~UMOD16, so the
+  helpers were removed. Each kept helper was checked against the generic
+  16-bit divide or remainder for every 16-bit input.
+  cciigs_rt_div_irq still injects an IRQ before every instruction index of
+  every helper, but sim_runner now runs those offsets in one process
+  (--irq-sweep), restoring the loaded state between trials.
   Constant byte and nibble extraction from 32-bit values, (x >> 8k) & 0xFF,
   (x >> 4k) & 0xF, and (uint8_t)(x >> 8k), now uses XBA and high-word
   loads in both generators instead of shift loops. Variable 32-bit right

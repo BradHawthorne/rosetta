@@ -9,8 +9,9 @@ numbers.
 
 This test links each helper into a program that runs with DBR = $02, a
 non-zero caller direct page and IRQs enabled, and uses sim_runner's IRQ
-injection (--irq-at-insn, restricted to the helper's address range with
---irq-window) to fire one IRQ before every instruction index of the run.
+injection (--irq-sweep, restricted to the helper's address range with
+--irq-window) to fire one IRQ before every instruction index of the run,
+all offsets in one process.
 The handler lives in bank $00, saves A/X/Y/DBR/D, reserves 8 bytes below S
 and fills them with $5A, counts the interrupt at $00:02F0, restores and RTIs.
 Every run must stop normally, keep the stack balanced, take exactly the
@@ -116,16 +117,10 @@ CASES = [
     ("~UMOD13_16", 50000, 0),
     ("~UDIVMOD24_16", 65535, 0),
     ("~UMOD24_16", 50000, 0),
-    ("~UDIVMOD26_16", 65535, 0),
-    ("~UMOD26_16", 50000, 0),
     ("~UDIVMOD48_16", 65535, 0),
     ("~UMOD48_16", 50000, 0),
     ("~UDIVMOD80_16", 65535, 0),
     ("~UMOD80_16", 50000, 0),
-    ("~UDIVMOD105_16", 65535, 0),
-    ("~UMOD105_16", 50000, 0),
-    ("~UDIVMOD153_16", 65535, 0),
-    ("~UMOD153_16", 50000, 0),
     ("~SDIVMOD5_16", -32768, 0),
     ("~LNIB32", 0x1234ABCD, 20),
     ("~LBYTE32", 0x1234ABCD, 8),
@@ -272,7 +267,7 @@ def program(sym, a, b):
             ["        PEA $%04X" % (a & 0xFFFF), "        PEA $%04X" % (b & 0xFFFF)]
             if sym in ("~UMUL16X16", "~MUL16X16", "~UDIVMOD16", "~SDIVMOD16") else
             ["        PEA $%04X" % (a & 0xFFFF)]
-            if sym in ("~UDIVMOD10_16", "~UMOD10_16", "~UDIVMOD3_16", "~UMOD3_16", "~SDIVMOD10_16", "~SMOD10_16", "~SDIVMOD3_16", "~SMOD3_16", "~UDIVMOD5_16", "~UMOD5_16", "~UDIVMOD60_16", "~UMOD60_16", "~UDIVMOD7_16", "~UDIVMOD12_16", "~UDIVMOD13_16", "~UDIVMOD24_16", "~UDIVMOD26_16", "~UDIVMOD48_16", "~UDIVMOD80_16", "~UDIVMOD105_16", "~UDIVMOD153_16", "~SDIVMOD5_16", "~UMOD7_16", "~UMOD12_16", "~UMOD13_16", "~UMOD24_16", "~UMOD26_16", "~UMOD48_16", "~UMOD80_16", "~UMOD105_16", "~UMOD153_16") else
+            if sym in ("~UDIVMOD10_16", "~UMOD10_16", "~UDIVMOD3_16", "~UMOD3_16", "~SDIVMOD10_16", "~SMOD10_16", "~SDIVMOD3_16", "~SMOD3_16", "~UDIVMOD5_16", "~UMOD5_16", "~UDIVMOD60_16", "~UMOD60_16", "~UDIVMOD7_16", "~UDIVMOD12_16", "~UDIVMOD13_16", "~UDIVMOD24_16", "~UDIVMOD48_16", "~UDIVMOD80_16", "~SDIVMOD5_16", "~UMOD7_16", "~UMOD12_16", "~UMOD13_16", "~UMOD24_16", "~UMOD48_16", "~UMOD80_16") else
             ["        PEA $%04X" % (a >> 16), "        PEA $%04X" % (a & 0xFFFF)]
             if sym in ("~UDIVMOD10_32", "~UMOD10_32", "~UDIVMOD3_32", "~UMOD3_32", "~SDIVMOD10_32", "~SMOD10_32", "~SDIVMOD3_32", "~SMOD3_32", "~UDIVMOD5_32", "~UMOD5_32", "~UDIVMOD60_32", "~UMOD60_32", "~UMOD100_32") else
             [
@@ -351,14 +346,14 @@ def program(sym, a, b):
                 "        LDA #$0000",
                 "        STA >$030002",
             ]
-            if sym in ("~UDIVMOD10_16", "~UDIVMOD3_16", "~SDIVMOD10_16", "~SDIVMOD3_16", "~UDIVMOD5_16", "~UDIVMOD60_16", "~UDIVMOD7_16", "~UDIVMOD12_16", "~UDIVMOD13_16", "~UDIVMOD24_16", "~UDIVMOD26_16", "~UDIVMOD48_16", "~UDIVMOD80_16", "~UDIVMOD105_16", "~UDIVMOD153_16", "~SDIVMOD5_16") else
+            if sym in ("~UDIVMOD10_16", "~UDIVMOD3_16", "~SDIVMOD10_16", "~SDIVMOD3_16", "~UDIVMOD5_16", "~UDIVMOD60_16", "~UDIVMOD7_16", "~UDIVMOD12_16", "~UDIVMOD13_16", "~UDIVMOD24_16", "~UDIVMOD48_16", "~UDIVMOD80_16", "~SDIVMOD5_16") else
             [
                 "        PLA",
                 "        STA >$030000",
                 "        LDA #$0000",
                 "        STA >$030002",
             ]
-            if sym in ("~UMOD10_16", "~UMOD3_16", "~SMOD10_16", "~SMOD3_16", "~UMOD5_16", "~UMOD60_16", "~UMOD7_16", "~UMOD12_16", "~UMOD13_16", "~UMOD24_16", "~UMOD26_16", "~UMOD48_16", "~UMOD80_16", "~UMOD105_16", "~UMOD153_16") else
+            if sym in ("~UMOD10_16", "~UMOD3_16", "~SMOD10_16", "~SMOD3_16", "~UMOD5_16", "~UMOD60_16", "~UMOD7_16", "~UMOD12_16", "~UMOD13_16", "~UMOD24_16", "~UMOD48_16", "~UMOD80_16") else
             [
                 "        PLA",
                 "        STA >$030000",
@@ -494,33 +489,51 @@ def main():
             window = "--irq-window=%06X-%06X" % (lo, hi)
             hits = 0
             bad = 0
-            for n in range(1, total + 1):
-                r = h.sim(img, ["--irq-at-insn=%d" % n, window], exp, 1)
-                runs += 1
-                m = re.search(r"SIMIRQ injected=(\d+) first_pc=\$([0-9A-Fa-f]+)", r.stdout)
-                injected = int(m.group(1)) if m else -1
+            # One sim_runner process covers every instruction index, restoring
+            # the loaded state between trials.  Coverage is still every index.
+            r = h.sim(img, ["--irq-sweep", "--irq-count-addr=0002F0", window], exp, 1)
+            runs += 1
+            trials = re.findall(
+                r"SIMSWEEP n=(\d+) injected=(\d+) first_pc=\$([0-9A-Fa-f]+) rc=(\d+)",
+                r.stdout)
+            if len(trials) != total:
+                failures.append("%s: IRQ sweep reported %d trials, expected %d\n%s%s"
+                                % (label, len(trials), total, r.stdout[-2000:], r.stderr))
+                bad += 1
+            seen = set()
+            for ns, inj_s, pcs, rc_s in trials:
+                n = int(ns)
+                injected = int(inj_s)
+                pc = int(pcs, 16)
+                trc = int(rc_s)
+                seen.add(n)
                 if injected == 0:
-                    # Instruction n is outside the helper: nothing to check.
-                    r2 = h.sim(img, ["--irq-at-insn=%d" % n, window], exp, 0)
-                    runs += 1
-                    if r2.returncode != 0:
+                    # Instruction n is outside the helper: the sweep still
+                    # checks the result and that the IRQ counter stayed 0.
+                    if trc != 0:
                         bad += 1
-                        failures.append("%s: run without injection at insn %d failed\n%s%s"
-                                        % (label, n, r2.stdout, r2.stderr))
+                        if bad <= 3:
+                            failures.append("%s: run without injection at insn %d failed"
+                                            % (label, n))
                     continue
                 irq_runs += 1
-                pc = int(m.group(2), 16)
                 if injected != 1 or not (lo <= pc <= hi):
                     bad += 1
                     failures.append("%s: insn %d injected=%d pc=$%06X outside helper"
                                     % (label, n, injected, pc))
                     continue
                 hits += 1
-                if r.returncode != 0:
+                if trc != 0:
                     bad += 1
                     if bad <= 3:
-                        failures.append("%s: IRQ before insn %d (pc $%06X) failed\n%s%s"
-                                        % (label, n, pc, r.stdout, r.stderr))
+                        failures.append("%s: IRQ before insn %d (pc $%06X) failed"
+                                        % (label, n, pc))
+            if trials and seen != set(range(1, total + 1)):
+                failures.append("%s: IRQ sweep did not cover every instruction index" % label)
+                bad += 1
+            if r.returncode != 0 and bad == 0:
+                bad += 1
+                failures.append("%s: IRQ sweep failed\n%s%s" % (label, r.stdout[-2000:], r.stderr))
             if hits == 0:
                 failures.append("%s: no IRQ landed inside the helper" % label)
             print("%s: helper $%06X-$%06X, %d instruction slots, %d IRQs inside helper, %d bad"

@@ -55,6 +55,13 @@
  *                           previous injection (the first at cycles >= N).
  *   --irq-window=LO-HI      only inject while the interrupted PC is inside
  *                           this inclusive hex range (repeatable; default any).
+ *   --irq-sweep             run the program once with no IRQ, then once for
+ *                           every instruction index 1..insns of that baseline,
+ *                           injecting one IRQ before that instruction (honouring
+ *                           --irq-window).  State is restored between trials, so
+ *                           one process covers every offset.  Each trial prints
+ *                           SIMSWEEP n=N injected=I first_pc=$PC rc=R, and the
+ *                           process fails if any trial fails its checks.
  *   --irq-vector=ADDR       bank-$00 native IRQ vector to use (hex, default
  *                           FFEE).  Injection is skipped while the I flag is
  *                           set, in emulation mode, and from the injection
@@ -423,9 +430,74 @@ static int usage(const char *argv0) {
                     "[--check-writes] [--allow-write=LO-HI] [--require-written] "
                     "[--writes=PATH] [--patch=ADDR=HEX] [--profile=PATH] [--watch=LO-HI] "
                     "[--irq-at-cycle=N] [--irq-at-insn=N] [--irq-every=N] [--irq-window=LO-HI] "
-                    "[--irq-vector=ADDR] [--check-below-sp] "
+                    "[--irq-vector=ADDR] [--irq-sweep] [--check-below-sp] "
                     "<file.omf> <load_addr_hex> <ADDR:WIDTH=VALUE>...\n", argv0);
     return 2;
+}
+
+
+/* --irq-sweep: copy of the machine as it stands before the first instruction. */
+typedef struct {
+    sim_context_t ctx;
+    uint8_t *bank[65536];
+    int idx[65536];
+    int nidx;
+    uint8_t *written;
+    uint8_t *executed;
+    int maps_zero;
+} sweep_snap_t;
+
+static int sweep_save(sweep_snap_t *sn, sim_context_t *ctx, track_t *T) {
+    sn->ctx = *ctx;
+    sn->written = malloc(ADDR_SPACE / 8);
+    sn->executed = malloc(ADDR_SPACE / 8);
+    if (!sn->written || !sn->executed) return -1;
+    memcpy(sn->written, T->written, ADDR_SPACE / 8);
+    memcpy(sn->executed, T->executed, ADDR_SPACE / 8);
+    sn->maps_zero = 1;
+    for (size_t k = 0; k < ADDR_SPACE / 8; k++)
+        if (sn->written[k] || sn->executed[k]) { sn->maps_zero = 0; break; }
+    sn->nidx = 0;
+    for (int i = 0; i < 65536; i++) {
+        sn->bank[i] = NULL;
+        if (ctx->banks[i]) {
+            sn->bank[i] = malloc(65536);
+            if (!sn->bank[i]) return -1;
+            memcpy(sn->bank[i], ctx->banks[i], 65536);
+            sn->idx[sn->nidx++] = i;
+        }
+    }
+    return 0;
+}
+
+static void sweep_restore(sweep_snap_t *sn, sim_context_t *ctx, track_t *T) {
+    /* Banks allocated during a trial are not in the snapshot. */
+    for (int i = 0; i < 65536; i++) {
+        if (ctx->banks[i] && !sn->bank[i]) {
+            free(ctx->banks[i]);
+            ctx->banks[i] = NULL;
+        }
+    }
+    for (int j = 0; j < sn->nidx; j++) {
+        int i = sn->idx[j];
+        if (!ctx->banks[i]) ctx->banks[i] = malloc(65536);
+        memcpy(ctx->banks[i], sn->bank[i], 65536);
+    }
+    *ctx = sn->ctx;
+    if (sn->maps_zero) {
+        memset(T->written, 0, ADDR_SPACE / 8);
+        memset(T->executed, 0, ADDR_SPACE / 8);
+    } else {
+        memcpy(T->written, sn->written, ADDR_SPACE / 8);
+        memcpy(T->executed, sn->executed, ADDR_SPACE / 8);
+    }
+    T->nwrites = 0;
+    T->nviol = 0;
+    T->nbelow = 0;
+    T->active = 1;
+    T->nlog = 0;
+    ctx->mem_hook = mem_hook;
+    ctx->user_data = T;
 }
 
 int main(int argc, char **argv) {
@@ -443,6 +515,8 @@ int main(int argc, char **argv) {
     window_t irqwin[MAX_WINDOWS];
     int nirqwin = 0;
     int irq_opts = 0;
+    int irq_sweep = 0;
+    long irq_count_addr = -1;
     const char *writes_path = NULL;
     const char *profile_path = NULL;
     const char *input_text = NULL;     /* --input (RT-09) */
@@ -494,6 +568,13 @@ int main(int argc, char **argv) {
             char *end = NULL;
             irq_at_cycle = strtoll(a + 15, &end, 10);
             if (!a[15] || *end || irq_at_cycle < 0) { fprintf(stderr, "sim_runner: bad --irq-at-cycle '%s'\n", a + 15); return 2; }
+            irq_opts = 1;
+        } else if (strncmp(a, "--irq-count-addr=", 17) == 0) {
+            char *end = NULL;
+            irq_count_addr = strtol(a + 17, &end, 16);
+            if (!a[17] || *end || irq_count_addr < 0 || irq_count_addr > 0xFFFFFFL) { fprintf(stderr, "sim_runner: bad --irq-count-addr '%s'\n", a + 17); return 2; }
+        } else if (strcmp(a, "--irq-sweep") == 0) {
+            irq_sweep = 1;
             irq_opts = 1;
         } else if (strncmp(a, "--irq-at-insn=", 14) == 0) {
             char *end = NULL;
@@ -700,6 +781,25 @@ int main(int argc, char **argv) {
     ctx->user_data = &T;
     T.active = 1;
 
+    static sweep_snap_t sweep_snap;    /* large: keep it off the stack */
+    memset(&sweep_snap, 0, sizeof sweep_snap);
+    int sweep_phase = 0;          /* 0 baseline, then trial index */
+    unsigned long long sweep_total = 0;
+    int sweep_bad = 0;
+    if (irq_sweep) {
+        if (irq_at_insn >= 0 || irq_at_cycle >= 0 || irq_every > 0 || profile_path || writes_path) {
+            fprintf(stderr, "sim_runner: --irq-sweep cannot be combined with --irq-at-insn, --irq-at-cycle, --irq-every, --profile or --writes\n");
+            rc = 2; goto done;
+        }
+        if (sweep_save(&sweep_snap, ctx, &T) != 0) {
+            fprintf(stderr, "sim_runner: out of memory\n");
+            rc = 1; goto done;
+        }
+        irq_opts = 0;            /* baseline: no injection */
+    }
+
+trial_start:
+    ;
     /* The run loop is the library's (lib65816_sim_run) with an instruction
      * counter, the address of the instruction that stopped the CPU, and the
      * executed-byte map. */
@@ -952,6 +1052,10 @@ int main(int argc, char **argv) {
             default: fprintf(stderr, "sim_runner: bad width %u\n", width); rc = 1; continue;
         }
         int ok = (got == (uint32_t)expect_v);
+        /* A sweep trial whose instruction was outside --irq-window injects
+         * nothing, so the handler's counter stays 0. */
+        if (irq_sweep && irq_count_addr >= 0 && irqs == 0 && addr == (uint32_t)irq_count_addr && got == 0)
+            ok = 1;
         int unwritten = 0;
         if (require_written && !from_load)
             for (uint32_t k = 0; k < width / 8; k++)
@@ -962,6 +1066,32 @@ int main(int argc, char **argv) {
                unwritten ? " <-- NEVER WRITTEN by the run" : "");
         if (!ok || unwritten) rc = 1;
     }
+
+    if (irq_sweep) {
+        if (sweep_phase == 0) {
+            sweep_total = insns;
+            printf("SIMSWEEP baseline insns=%llu rc=%d\n", insns, rc);
+            if (rc) sweep_bad = 1;
+            sweep_phase = 1;
+        } else {
+            printf("SIMSWEEP n=%d injected=%llu first_pc=$%06X rc=%d\n",
+                   sweep_phase, irqs, irq_first_pc, rc);
+            if (rc) sweep_bad = 1;
+            sweep_phase++;
+        }
+        if ((unsigned long long)sweep_phase <= sweep_total) {
+            sweep_restore(&sweep_snap, ctx, &T);
+            irq_at_insn = sweep_phase;
+            irq_opts = 1;
+            rc = 0;
+            goto trial_start;
+        }
+        rc = sweep_bad ? 1 : 0;
+        printf("SIMSWEEP done trials=%llu bad=%d\n", sweep_total, sweep_bad);
+    }
+    for (int j = 0; j < sweep_snap.nidx; j++) free(sweep_snap.bank[sweep_snap.idx[j]]);
+    free(sweep_snap.written);
+    free(sweep_snap.executed);
 
 done:
     free(is_assert);

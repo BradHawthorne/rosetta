@@ -7038,8 +7038,14 @@ _test   DEX
         PHA
         TSC
         TCD
+        LDA <14
+        PHA
         LDA #$2493
-        JSR ~UDIVC16_MUL
+        PHA
+        JSL ~UMUL16X16
+        PLA                     ; product low is discarded by the >> 16
+        PLA
+        STA <3
         LDA <3
         CLC
         ADC <14
@@ -7089,12 +7095,66 @@ _test   DEX
         ENDP
 ; ABI => S   args 2 · SP +0 · result in place
 ~UMOD7_16 START
-        LDA 4,S
+        PHD
         PHA
-        JSL ~UDIVMOD7_16
+        PHA
+        PHA
+        PHA
+        TSC
+        TCD
+        LDA <14
+        PHA
+        LDA #$2493
+        PHA
+        JSL ~UMUL16X16
+        PLA                     ; product low is discarded by the >> 16
         PLA
+        STA <3
+        LDA <3
+        CLC
+        ADC <14
+        STA <3
+        LDA #0
+        ROL A
+        STA <5
+        LDA <3
+        STA <1
+        LDA <5
+        STA <3
+        STZ <5
+        LSR <5
+        ROR <3
+        ROR <1
+        LSR <5
+        ROR <3
+        ROR <1
+        LSR <5
+        ROR <3
+        ROR <1
+        LDA <1
+        STA <7
+        LDA <1
+        ASL A
+        CLC
+        ADC <7
+        STA <7
+        LDA <1
+        ASL A
+        ASL A
+        CLC
+        ADC <7
+        STA <7
+        LDA <14
+        SEC
+        SBC <7
+        TAY
         TYA
-        STA 4,S
+        STA <14
+        PLA
+        PLA
+        PLA
+        PLA
+        PLD
         RTL
         ENDP
 ; ~UDIVMOD13_16 - unsigned 16-bit /13, quotient in place, remainder in Y
@@ -7108,8 +7168,16 @@ _test   DEX
         PHA
         TSC
         TCD
+        LDA <14
+        PHA
         LDA #$4EC5
-        JSR ~UDIVC16_MUL
+        PHA
+        JSL ~UMUL16X16
+        PLA
+        STA <1
+        PLA
+        STA <3
+        STZ <5
         LDA <3
         STA <1
         LDA <5
@@ -7154,174 +7222,6 @@ _test   DEX
         LDA 4,S
         PHA
         JSL ~UDIVMOD13_16
-        PLA
-        TYA
-        STA 4,S
-        RTL
-        ENDP
-; ~UDIVMOD105_16 - unsigned 16-bit /105, quotient in place, remainder in Y
-; ABI => S   args 2 (16-bit n) · SP +0.  q = (n * $4E05) >> 21, exact for all n.
-; IRQ-safe: frame via PHA, D = S, scratch above S. Bank-independent.
-~UDIVMOD105_16 START
-        PHD
-        PHA
-        PHA
-        PHA
-        PHA
-        TSC
-        TCD
-        LDA #$4E05
-        JSR ~UDIVC16_MUL
-        LDA <3
-        STA <1
-        LDA <5
-        STA <3
-        STZ <5
-        LSR <5
-        ROR <3
-        ROR <1
-        LSR <5
-        ROR <3
-        ROR <1
-        LSR <5
-        ROR <3
-        ROR <1
-        LSR <5
-        ROR <3
-        ROR <1
-        LSR <5
-        ROR <3
-        ROR <1
-        LDA <1
-        STA <7
-        LDA <1
-        ASL A
-        ASL A
-        ASL A
-        CLC
-        ADC <7
-        STA <7
-        LDA <1
-        ASL A
-        ASL A
-        ASL A
-        ASL A
-        ASL A
-        CLC
-        ADC <7
-        STA <7
-        LDA <1
-        ASL A
-        ASL A
-        ASL A
-        ASL A
-        ASL A
-        ASL A
-        CLC
-        ADC <7
-        STA <7
-        LDA <14
-        SEC
-        SBC <7
-        TAY
-        LDA <1
-        STA <14
-        PLA
-        PLA
-        PLA
-        PLA
-        PLD
-        RTL
-        ENDP
-; ABI => S   args 2 · SP +0 · result in place
-~UMOD105_16 START
-        LDA 4,S
-        PHA
-        JSL ~UDIVMOD105_16
-        PLA
-        TYA
-        STA 4,S
-        RTL
-        ENDP
-; ~UDIVMOD153_16 - unsigned 16-bit /153, quotient in place, remainder in Y
-; ABI => S   args 2 (16-bit n) · SP +0.  q = (n * $358B) >> 21, exact for all n.
-; IRQ-safe: frame via PHA, D = S, scratch above S. Bank-independent.
-~UDIVMOD153_16 START
-        PHD
-        PHA
-        PHA
-        PHA
-        PHA
-        TSC
-        TCD
-        LDA #$358B
-        JSR ~UDIVC16_MUL
-        LDA <3
-        STA <1
-        LDA <5
-        STA <3
-        STZ <5
-        LSR <5
-        ROR <3
-        ROR <1
-        LSR <5
-        ROR <3
-        ROR <1
-        LSR <5
-        ROR <3
-        ROR <1
-        LSR <5
-        ROR <3
-        ROR <1
-        LSR <5
-        ROR <3
-        ROR <1
-        LDA <1
-        STA <7
-        LDA <1
-        ASL A
-        ASL A
-        ASL A
-        CLC
-        ADC <7
-        STA <7
-        LDA <1
-        ASL A
-        ASL A
-        ASL A
-        ASL A
-        CLC
-        ADC <7
-        STA <7
-        LDA <1
-        ASL A
-        ASL A
-        ASL A
-        ASL A
-        ASL A
-        ASL A
-        ASL A
-        CLC
-        ADC <7
-        STA <7
-        LDA <14
-        SEC
-        SBC <7
-        TAY
-        LDA <1
-        STA <14
-        PLA
-        PLA
-        PLA
-        PLA
-        PLD
-        RTL
-        ENDP
-; ABI => S   args 2 · SP +0 · result in place
-~UMOD153_16 START
-        LDA 4,S
-        PHA
-        JSL ~UDIVMOD153_16
         PLA
         TYA
         STA 4,S
@@ -7543,62 +7443,6 @@ _test   DEX
         STA 4,S
         RTL
         ENDP
-; ~UDIVMOD26_16 - unsigned 16-bit /26 = (n >> 1) / 13
-; ABI => S   args 2 · SP +0 · result in place; rem in Y
-~UDIVMOD26_16 START
-        PHD
-        PHA
-        PHA
-        PHA                     ; third local word keeps <5 clear of the saved DP
-        TSC
-        TCD
-        LDA <12             ; n
-        STA <1              ; saved n
-        LSR A
-        PHA
-        JSL ~UDIVMOD13_16
-        PLA                 ; q
-        STA <3
-        LDA <3
-        ASL A
-        STA <5
-        LDA <3
-        ASL A
-        ASL A
-        ASL A
-        CLC
-        ADC <5
-        STA <5
-        LDA <3
-        ASL A
-        ASL A
-        ASL A
-        ASL A
-        CLC
-        ADC <5
-        STA <5
-        LDA <1
-        SEC
-        SBC <5
-        TAY
-        LDA <3
-        STA <12
-        PLA
-        PLA
-        PLA
-        PLD
-        RTL
-        ENDP
-; ABI => S   args 2 · SP +0 · result in place
-~UMOD26_16 START
-        LDA 4,S
-        PHA
-        JSL ~UDIVMOD26_16
-        PLA
-        TYA
-        STA 4,S
-        RTL
-        ENDP
 ; ~SDIVMOD5_16 - 16-bit signed /5 (in-place quot, signed rem in Y)
 ; ABI => S   args 2 · SP +0 · result in place; rem in Y
 ~SDIVMOD5_16 START
@@ -7698,34 +7542,3 @@ _lb_store
         RTL
         ENDP
 
-; ~UDIVC16_MUL - internal: <product> = n * A, n at <14 of the caller's
-; 4-word frame. Product low <1, high <3, bit 32 in <5. Same bank (JSR).
-; Scratch above S. Clobbers A, X, Y.
-~UDIVC16_MUL START
-        STA <7                  ; multiplier, shifted out MSB first
-        LDA #0
-        STA <1                  ; product starts at 0; n stays at <14
-        STA <3
-        STA <5
-        LDX #16
-_cm_loop
-        ASL <1
-        ROL <3
-        ROL <5
-        ASL <7
-        BCC _cm_no
-        LDA <1
-        CLC
-        ADC <14
-        STA <1
-        LDA <3
-        ADC #0
-        STA <3
-        LDA <5
-        ADC #0
-        STA <5
-_cm_no
-        DEX
-        BNE _cm_loop
-        RTS
-        ENDP
