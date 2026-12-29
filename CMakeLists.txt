@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 
 project(Rosetta
-    VERSION 3.1.0
+    VERSION 3.2.0
     DESCRIPTION "Apple IIgs Cross-Development Toolchain"
     LANGUAGES C CXX
 )
