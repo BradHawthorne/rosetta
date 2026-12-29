@@ -6,8 +6,63 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
-- **Wave 4e (signed constant div/mod, time divisors, pow2 fast path, generalized c_num fusion):** Added IRQ-safe `SP +0` signed constant div/mod helpers (`~SDIVMOD10_32`, `~SMOD10_32`, `~SDIVMOD3_32`, `~SMOD3_32`, `~SDIVMOD32`, and 16-bit equivalents), hot unsigned constant divisors (`~UDIVMOD60_32`, `~UMOD60_32`, `~UDIVMOD5_32`, `~UMOD5_32`, `~UMOD100_32`, and 16-bit equivalents, plus `/3600`, `/86400`, `%400`), upgraded 32/16 A-register two-pass loops and runtime power-of-two fast paths in `~UDIV32`/`~UMOD32`, generalized `gen_acc.c` div+mod fusion to collapse real `c_num`-style loops across non-aliasing stores, and fixed stale operand-offset comments in `rt_core1.s`.
-- **Wave 4d (64-bit codegen & runtime):** Inlined all 64-bit constant shifts (`0..63`, byte-shift + bit-shift), 64-bit constant bitwise ops (covering `% 512` and `% 4096`), small constant 64-bit add/sub, and all signed/unsigned 64-bit compare-to-zero forms in `gen.c`; added IRQ-safe 64/16 fast paths in `~UDIV64`/`~UMOD64` (6.5x-11x faster for 16-bit divisors including `/1000`) and dedicated IRQ-safe `SP +0` `~UDIVMOD10_64`/`~UMOD10_64` helpers (`u64_div_10` 9,512 -> 1,471 cycles, 6.47x faster).
+
+### Changed
+
+- **Wave 4g (remaining GS/NUX constant multiply, 16-bit constant div/mod, byte/nibble extraction):**
+  Both --gen=acc and --gen=stack now inline the remaining constant 32-bit
+  multiplies, including *1000000 (gsh, net), *146097, and *365, plus the
+  remaining constant 16-bit multiplies and widening 16x16 constant multiplies
+  such as (long)a * 194. Shift distances in the multiply planner now include
+  6, 7 and 9..15, and any other constant multiplier falls back to a binary
+  shift-add sequence instead of ~UMUL32/~MUL32.
+  Added IRQ-safe, bank-independent SP +0 helpers ~UDIVMOD7_16, ~UDIVMOD13_16,
+  ~UDIVMOD105_16, ~UDIVMOD153_16 and ~SDIVMOD5_16, with matching
+  ~UMOD7_16, ~UMOD13_16, ~UMOD105_16 and ~UMOD153_16. The reciprocal
+  helpers share one 16-bit multiply loop (~UDIVC16_MUL) and use word moves
+  for the >> 16 step. /12, /24 and /48 are composed from ~UDIVMOD3_16,
+  /80 from ~UDIVMOD5_16, and /26 from ~UDIVMOD13_16, each with a
+  matching ~UMOD wrapper. All 18 div/mod helpers were checked against
+  ~UDIV16/~UMOD16 for every 16-bit input.
+  Constant byte and nibble extraction from 32-bit values, (x >> 8k) & 0xFF,
+  (x >> 4k) & 0xF, and (uint8_t)(x >> 8k), now uses XBA and high-word
+  loads in both generators instead of shift loops. Variable 32-bit right
+  shifts whose count is a multiple of 8 or 4 and whose result is then masked
+  to a byte or nibble, or converted to a byte, call the new ~LBYTE32 /
+  ~LNIB32 helpers in --gen=acc. Unmasked variable shifts stay on ~LSHR32.
+  Extended cciigs_rt_div_irq for the new helpers.
+
+- **Wave 4f (8-bit multiply fast paths, word/byte-step shifts, 64-bit mul/div fast paths):**
+  ~UMUL16X16 and ~MUL16X16 use an IRQ-safe 8-iteration path when either
+  operand fits in 8 bits, swapping operands when needed, which nearly halves
+  the dominant GS/NUX struct-stride multiplies without growing call sites.
+  ~MUL16 and ~UMUL16 swap operands when b >= 256 and a < 256 so the
+  early-exit loop finishes in at most 8 iterations. ~SHL32, ~LSHR32,
+  ~ASHR32, ~SHL64, ~LSHR64 and ~ASHR64 move whole words and bytes
+  before the 0..7 bit tail. ~MUL64 and ~UMUL64 have 16-bit operand fast
+  paths for both operand orders, and ~DIV64 and ~MOD64 use the IRQ-safe
+  64/16 word-skipping path already used by ~UDIV64/~UMOD64.
+  Added cciigs_w4f_rt_fast and extended cciigs_rt_div_irq.
+
+- **Wave 4e (signed constant div/mod, time divisors, generalized c_num fusion, fast 32-bit div/mod):**
+  Added 19 IRQ-safe SP +0 helpers: signed 16/32-bit divmod and /10, %10,
+  /3, %3 (~SDIVMOD16, ~SDIVMOD10_16, ~SMOD10_16, ~SDIVMOD3_16,
+  ~SMOD3_16, ~SDIVMOD32, ~SDIVMOD10_32, ~SMOD10_32, ~SDIVMOD3_32,
+  ~SMOD3_32) and unsigned /5, %5, /60, %60, %100
+  (~UDIVMOD5_16, ~UMOD5_16, ~UDIVMOD60_16, ~UMOD60_16,
+  ~UDIVMOD5_32, ~UMOD5_32, ~UDIVMOD60_32, ~UMOD60_32, ~UMOD100_32),
+  sharing unsigned cores. Routed unsigned 16/32-bit /5, %5, /60, %60,
+  %100, %400, /3600, /86400, /(3<<k) and /(10<<k), signed
+  /10, %10, /100, /1000, /3 and %3, and inlined signed /2^k
+  and %2^k. The 32/16 fast paths in ~UDIV32, ~UMOD32, ~UDIVMOD32,
+  ~DIV32 and ~MOD32 keep the remainder in A with two-pass 16-bit word
+  division, and ~UDIV32/~UMOD32 gained runtime power-of-two fast paths.
+  Paired div+mod fusion now covers signed divisors, /5 and /60, and
+  c_num-style mod+div fusion works across non-aliasing stores and counter
+  increments. Fixed stale operand-offset comments in rt_core1.s.
+  Added cciigs_w4e_sdiv_const and extended cciigs_rt_div_irq.
+
+- **Wave 4d (64-bit codegen & runtime):** Inlined all 64-bit constant shifts (0..63, byte-shift + bit-shift), 64-bit constant bitwise ops (covering % 512 and % 4096), small constant 64-bit add/sub, and all signed/unsigned 64-bit compare-to-zero forms in gen.c; added IRQ-safe 64/16 fast paths in ~UDIV64/~UMOD64 (6.5x-11x faster for 16-bit divisors including /1000) and dedicated IRQ-safe SP +0 ~UDIVMOD10_64/~UMOD10_64 helpers (u64_div_10 9,512 -> 1,471 cycles, 6.47x faster).
 
 ### Added
 

@@ -7026,3 +7026,706 @@ _test   DEX
         PLA
         RTL
         ENDP
+;=======================================================================
+; ~UDIVMOD7_16 - unsigned 16-bit /7, quotient in place, remainder in Y
+; ABI => S   args 2 (16-bit n) · SP +0.  q = (n * $12493) >> 19, exact for all n.
+; IRQ-safe: frame via PHA, D = S, scratch above S. Bank-independent.
+~UDIVMOD7_16 START
+        PHD
+        PHA
+        PHA
+        PHA
+        PHA
+        TSC
+        TCD
+        LDA #$2493
+        JSR ~UDIVC16_MUL
+        LDA <3
+        CLC
+        ADC <14
+        STA <3
+        LDA #0
+        ROL A
+        STA <5
+        LDA <3
+        STA <1
+        LDA <5
+        STA <3
+        STZ <5
+        LSR <5
+        ROR <3
+        ROR <1
+        LSR <5
+        ROR <3
+        ROR <1
+        LSR <5
+        ROR <3
+        ROR <1
+        LDA <1
+        STA <7
+        LDA <1
+        ASL A
+        CLC
+        ADC <7
+        STA <7
+        LDA <1
+        ASL A
+        ASL A
+        CLC
+        ADC <7
+        STA <7
+        LDA <14
+        SEC
+        SBC <7
+        TAY
+        LDA <1
+        STA <14
+        PLA
+        PLA
+        PLA
+        PLA
+        PLD
+        RTL
+        ENDP
+; ABI => S   args 2 · SP +0 · result in place
+~UMOD7_16 START
+        LDA 4,S
+        PHA
+        JSL ~UDIVMOD7_16
+        PLA
+        TYA
+        STA 4,S
+        RTL
+        ENDP
+; ~UDIVMOD13_16 - unsigned 16-bit /13, quotient in place, remainder in Y
+; ABI => S   args 2 (16-bit n) · SP +0.  q = (n * $4EC5) >> 18, exact for all n.
+; IRQ-safe: frame via PHA, D = S, scratch above S. Bank-independent.
+~UDIVMOD13_16 START
+        PHD
+        PHA
+        PHA
+        PHA
+        PHA
+        TSC
+        TCD
+        LDA #$4EC5
+        JSR ~UDIVC16_MUL
+        LDA <3
+        STA <1
+        LDA <5
+        STA <3
+        STZ <5
+        LSR <5
+        ROR <3
+        ROR <1
+        LSR <5
+        ROR <3
+        ROR <1
+        LDA <1
+        STA <7
+        LDA <1
+        ASL A
+        ASL A
+        CLC
+        ADC <7
+        STA <7
+        LDA <1
+        ASL A
+        ASL A
+        ASL A
+        CLC
+        ADC <7
+        STA <7
+        LDA <14
+        SEC
+        SBC <7
+        TAY
+        LDA <1
+        STA <14
+        PLA
+        PLA
+        PLA
+        PLA
+        PLD
+        RTL
+        ENDP
+; ABI => S   args 2 · SP +0 · result in place
+~UMOD13_16 START
+        LDA 4,S
+        PHA
+        JSL ~UDIVMOD13_16
+        PLA
+        TYA
+        STA 4,S
+        RTL
+        ENDP
+; ~UDIVMOD105_16 - unsigned 16-bit /105, quotient in place, remainder in Y
+; ABI => S   args 2 (16-bit n) · SP +0.  q = (n * $4E05) >> 21, exact for all n.
+; IRQ-safe: frame via PHA, D = S, scratch above S. Bank-independent.
+~UDIVMOD105_16 START
+        PHD
+        PHA
+        PHA
+        PHA
+        PHA
+        TSC
+        TCD
+        LDA #$4E05
+        JSR ~UDIVC16_MUL
+        LDA <3
+        STA <1
+        LDA <5
+        STA <3
+        STZ <5
+        LSR <5
+        ROR <3
+        ROR <1
+        LSR <5
+        ROR <3
+        ROR <1
+        LSR <5
+        ROR <3
+        ROR <1
+        LSR <5
+        ROR <3
+        ROR <1
+        LSR <5
+        ROR <3
+        ROR <1
+        LDA <1
+        STA <7
+        LDA <1
+        ASL A
+        ASL A
+        ASL A
+        CLC
+        ADC <7
+        STA <7
+        LDA <1
+        ASL A
+        ASL A
+        ASL A
+        ASL A
+        ASL A
+        CLC
+        ADC <7
+        STA <7
+        LDA <1
+        ASL A
+        ASL A
+        ASL A
+        ASL A
+        ASL A
+        ASL A
+        CLC
+        ADC <7
+        STA <7
+        LDA <14
+        SEC
+        SBC <7
+        TAY
+        LDA <1
+        STA <14
+        PLA
+        PLA
+        PLA
+        PLA
+        PLD
+        RTL
+        ENDP
+; ABI => S   args 2 · SP +0 · result in place
+~UMOD105_16 START
+        LDA 4,S
+        PHA
+        JSL ~UDIVMOD105_16
+        PLA
+        TYA
+        STA 4,S
+        RTL
+        ENDP
+; ~UDIVMOD153_16 - unsigned 16-bit /153, quotient in place, remainder in Y
+; ABI => S   args 2 (16-bit n) · SP +0.  q = (n * $358B) >> 21, exact for all n.
+; IRQ-safe: frame via PHA, D = S, scratch above S. Bank-independent.
+~UDIVMOD153_16 START
+        PHD
+        PHA
+        PHA
+        PHA
+        PHA
+        TSC
+        TCD
+        LDA #$358B
+        JSR ~UDIVC16_MUL
+        LDA <3
+        STA <1
+        LDA <5
+        STA <3
+        STZ <5
+        LSR <5
+        ROR <3
+        ROR <1
+        LSR <5
+        ROR <3
+        ROR <1
+        LSR <5
+        ROR <3
+        ROR <1
+        LSR <5
+        ROR <3
+        ROR <1
+        LSR <5
+        ROR <3
+        ROR <1
+        LDA <1
+        STA <7
+        LDA <1
+        ASL A
+        ASL A
+        ASL A
+        CLC
+        ADC <7
+        STA <7
+        LDA <1
+        ASL A
+        ASL A
+        ASL A
+        ASL A
+        CLC
+        ADC <7
+        STA <7
+        LDA <1
+        ASL A
+        ASL A
+        ASL A
+        ASL A
+        ASL A
+        ASL A
+        ASL A
+        CLC
+        ADC <7
+        STA <7
+        LDA <14
+        SEC
+        SBC <7
+        TAY
+        LDA <1
+        STA <14
+        PLA
+        PLA
+        PLA
+        PLA
+        PLD
+        RTL
+        ENDP
+; ABI => S   args 2 · SP +0 · result in place
+~UMOD153_16 START
+        LDA 4,S
+        PHA
+        JSL ~UDIVMOD153_16
+        PLA
+        TYA
+        STA 4,S
+        RTL
+        ENDP
+; ~UDIVMOD12_16 - unsigned 16-bit /12 = (n >> 2) / 3
+; ABI => S   args 2 · SP +0 · result in place; rem in Y
+~UDIVMOD12_16 START
+        PHD
+        PHA
+        PHA
+        PHA                     ; third local word keeps <5 clear of the saved DP
+        TSC
+        TCD
+        LDA <12             ; n
+        STA <1              ; saved n
+        LSR A
+        LSR A
+        PHA
+        JSL ~UDIVMOD3_16
+        PLA                 ; q
+        STA <3
+        LDA <3
+        ASL A
+        ASL A
+        STA <5
+        LDA <3
+        ASL A
+        ASL A
+        ASL A
+        CLC
+        ADC <5
+        STA <5
+        LDA <1
+        SEC
+        SBC <5
+        TAY
+        LDA <3
+        STA <12
+        PLA
+        PLA
+        PLA
+        PLD
+        RTL
+        ENDP
+; ABI => S   args 2 · SP +0 · result in place
+~UMOD12_16 START
+        LDA 4,S
+        PHA
+        JSL ~UDIVMOD12_16
+        PLA
+        TYA
+        STA 4,S
+        RTL
+        ENDP
+; ~UDIVMOD24_16 - unsigned 16-bit /24 = (n >> 3) / 3
+; ABI => S   args 2 · SP +0 · result in place; rem in Y
+~UDIVMOD24_16 START
+        PHD
+        PHA
+        PHA
+        PHA                     ; third local word keeps <5 clear of the saved DP
+        TSC
+        TCD
+        LDA <12             ; n
+        STA <1              ; saved n
+        LSR A
+        LSR A
+        LSR A
+        PHA
+        JSL ~UDIVMOD3_16
+        PLA                 ; q
+        STA <3
+        LDA <3
+        ASL A
+        ASL A
+        ASL A
+        STA <5
+        LDA <3
+        ASL A
+        ASL A
+        ASL A
+        ASL A
+        CLC
+        ADC <5
+        STA <5
+        LDA <1
+        SEC
+        SBC <5
+        TAY
+        LDA <3
+        STA <12
+        PLA
+        PLA
+        PLA
+        PLD
+        RTL
+        ENDP
+; ABI => S   args 2 · SP +0 · result in place
+~UMOD24_16 START
+        LDA 4,S
+        PHA
+        JSL ~UDIVMOD24_16
+        PLA
+        TYA
+        STA 4,S
+        RTL
+        ENDP
+; ~UDIVMOD48_16 - unsigned 16-bit /48 = (n >> 4) / 3
+; ABI => S   args 2 · SP +0 · result in place; rem in Y
+~UDIVMOD48_16 START
+        PHD
+        PHA
+        PHA
+        PHA                     ; third local word keeps <5 clear of the saved DP
+        TSC
+        TCD
+        LDA <12             ; n
+        STA <1              ; saved n
+        LSR A
+        LSR A
+        LSR A
+        LSR A
+        PHA
+        JSL ~UDIVMOD3_16
+        PLA                 ; q
+        STA <3
+        LDA <3
+        ASL A
+        ASL A
+        ASL A
+        ASL A
+        STA <5
+        LDA <3
+        ASL A
+        ASL A
+        ASL A
+        ASL A
+        ASL A
+        CLC
+        ADC <5
+        STA <5
+        LDA <1
+        SEC
+        SBC <5
+        TAY
+        LDA <3
+        STA <12
+        PLA
+        PLA
+        PLA
+        PLD
+        RTL
+        ENDP
+; ABI => S   args 2 · SP +0 · result in place
+~UMOD48_16 START
+        LDA 4,S
+        PHA
+        JSL ~UDIVMOD48_16
+        PLA
+        TYA
+        STA 4,S
+        RTL
+        ENDP
+; ~UDIVMOD80_16 - unsigned 16-bit /80 = (n >> 4) / 5
+; ABI => S   args 2 · SP +0 · result in place; rem in Y
+~UDIVMOD80_16 START
+        PHD
+        PHA
+        PHA
+        PHA                     ; third local word keeps <5 clear of the saved DP
+        TSC
+        TCD
+        LDA <12             ; n
+        STA <1              ; saved n
+        LSR A
+        LSR A
+        LSR A
+        LSR A
+        PHA
+        JSL ~UDIVMOD5_16
+        PLA                 ; q
+        STA <3
+        LDA <3
+        ASL A
+        ASL A
+        ASL A
+        ASL A
+        STA <5
+        LDA <3
+        ASL A
+        ASL A
+        ASL A
+        ASL A
+        ASL A
+        ASL A
+        CLC
+        ADC <5
+        STA <5
+        LDA <1
+        SEC
+        SBC <5
+        TAY
+        LDA <3
+        STA <12
+        PLA
+        PLA
+        PLA
+        PLD
+        RTL
+        ENDP
+; ABI => S   args 2 · SP +0 · result in place
+~UMOD80_16 START
+        LDA 4,S
+        PHA
+        JSL ~UDIVMOD80_16
+        PLA
+        TYA
+        STA 4,S
+        RTL
+        ENDP
+; ~UDIVMOD26_16 - unsigned 16-bit /26 = (n >> 1) / 13
+; ABI => S   args 2 · SP +0 · result in place; rem in Y
+~UDIVMOD26_16 START
+        PHD
+        PHA
+        PHA
+        PHA                     ; third local word keeps <5 clear of the saved DP
+        TSC
+        TCD
+        LDA <12             ; n
+        STA <1              ; saved n
+        LSR A
+        PHA
+        JSL ~UDIVMOD13_16
+        PLA                 ; q
+        STA <3
+        LDA <3
+        ASL A
+        STA <5
+        LDA <3
+        ASL A
+        ASL A
+        ASL A
+        CLC
+        ADC <5
+        STA <5
+        LDA <3
+        ASL A
+        ASL A
+        ASL A
+        ASL A
+        CLC
+        ADC <5
+        STA <5
+        LDA <1
+        SEC
+        SBC <5
+        TAY
+        LDA <3
+        STA <12
+        PLA
+        PLA
+        PLA
+        PLD
+        RTL
+        ENDP
+; ABI => S   args 2 · SP +0 · result in place
+~UMOD26_16 START
+        LDA 4,S
+        PHA
+        JSL ~UDIVMOD26_16
+        PLA
+        TYA
+        STA 4,S
+        RTL
+        ENDP
+; ~SDIVMOD5_16 - 16-bit signed /5 (in-place quot, signed rem in Y)
+; ABI => S   args 2 · SP +0 · result in place; rem in Y
+~SDIVMOD5_16 START
+        LDA 4,S
+        BPL _pos
+        EOR #$FFFF
+        INC A
+        PHA
+        JSL ~UDIVMOD5_16
+        PLA
+        EOR #$FFFF
+        INC A
+        STA 4,S
+        TYA
+        EOR #$FFFF
+        INC A
+        TAY
+        RTL
+_pos    PHA
+        JSL ~UDIVMOD5_16
+        PLA
+        STA 4,S
+        RTL
+        ENDP
+; ~LNIB32 - (a >> b) & $000F when b is a multiple of 4 (nibble extraction).
+; ~LBYTE32 - (a >> b) & $00FF when b is a multiple of 8 (byte extraction).
+; Same ABI as ~LSHR32: ret(3) b(4) a(4); result replaces a; SP +4.
+; b is masked to 5 bits, as ~LSHR32 does. Byte index = b >> 3, loaded
+; from the stacked operand with LDA dp,X. IRQ-safe frame above S.
+; ABI => S   args 8 · SP +4 · callee cleans; caller removes nothing
+~LNIB32 START
+        LDY #1
+        BRA _lb_start
+        ENTRY ~LBYTE32
+~LBYTE32
+        LDY #0
+_lb_start
+        PHD
+        PHA
+        PHA
+        TSC
+        TCD
+        STY <3                  ; 1 = nibble
+        LDA <10                 ; count
+        AND #$001F
+        STA <1
+        LSR A
+        LSR A
+        LSR A                   ; byte index
+        CLC
+        ADC #14                 ; operand a at <14
+        TAX
+        LDA <0,X
+        AND #$00FF
+        SEP #$20
+        STA <2                  ; byte slot above S; <0 is at S, <5,<6 hold the saved DP
+        REP #$20
+        LDA <3
+        AND #$00FF
+        BEQ _lb_byte
+        LDA <1
+        AND #$0004
+        BEQ _lb_low
+        LDA <2
+        AND #$00FF
+        LSR A
+        LSR A
+        LSR A
+        LSR A
+        BRA _lb_store
+_lb_low
+        LDA <2
+        AND #$00FF
+        AND #$000F
+        BRA _lb_store
+_lb_byte
+        LDA <2
+        AND #$00FF
+_lb_store
+        STA <14
+        STZ <16
+        PLA
+        PLA
+        PLD
+        TAX
+        SEP #$20
+        LDA 3,S
+        STA 7,S
+        REP #$20
+        LDA 1,S
+        STA 5,S
+        TXA
+        TSC
+        CLC
+        ADC #4
+        TCS
+        RTL
+        ENDP
+
+; ~UDIVC16_MUL - internal: <product> = n * A, n at <14 of the caller's
+; 4-word frame. Product low <1, high <3, bit 32 in <5. Same bank (JSR).
+; Scratch above S. Clobbers A, X, Y.
+~UDIVC16_MUL START
+        STA <7                  ; multiplier, shifted out MSB first
+        LDA #0
+        STA <1                  ; product starts at 0; n stays at <14
+        STA <3
+        STA <5
+        LDX #16
+_cm_loop
+        ASL <1
+        ROL <3
+        ROL <5
+        ASL <7
+        BCC _cm_no
+        LDA <1
+        CLC
+        ADC <14
+        STA <1
+        LDA <3
+        ADC #0
+        STA <3
+        LDA <5
+        ADC #0
+        STA <5
+_cm_no
+        DEX
+        BNE _cm_loop
+        RTS
+        ENDP

@@ -197,7 +197,14 @@ def main():
                 for fn, sym in (
                     ("u16x16", "~UMUL16X16"),
                     ("s16x16", "~MUL16X16"),
-                    ("s16_const194", "~MUL16X16"),
+                ):
+                    b = fn_body(t, fn)
+                    ok = (f"JSL {sym}" in b) and ("~MUL32" not in b) and ("~UMUL32" not in b)
+                    check(f"{fn} uses {sym} ({label})", ok, b.strip()[:200])
+                b = fn_body(t, "s16_const194")
+                check(f"s16_const194 constant multiply inlined ({label})",
+                      bool(b) and "JSL ~" not in b, b.strip()[:200])
+                for fn, sym in (
                     ("u16_mask", "~UMUL16X16"),
                     ("u16_shr", "~UMUL16X16"),
                 ):

@@ -108,6 +108,27 @@ CASES = [
     ("~UMUL16X16", 37, 1043),
     ("~MUL16X16", 1234, 93),
     ("~MUL16X16", 42, 1043),
+    ("~UDIVMOD7_16", 65535, 0),
+    ("~UMOD7_16", 50000, 0),
+    ("~UDIVMOD12_16", 65535, 0),
+    ("~UMOD12_16", 50000, 0),
+    ("~UDIVMOD13_16", 65535, 0),
+    ("~UMOD13_16", 50000, 0),
+    ("~UDIVMOD24_16", 65535, 0),
+    ("~UMOD24_16", 50000, 0),
+    ("~UDIVMOD26_16", 65535, 0),
+    ("~UMOD26_16", 50000, 0),
+    ("~UDIVMOD48_16", 65535, 0),
+    ("~UMOD48_16", 50000, 0),
+    ("~UDIVMOD80_16", 65535, 0),
+    ("~UMOD80_16", 50000, 0),
+    ("~UDIVMOD105_16", 65535, 0),
+    ("~UMOD105_16", 50000, 0),
+    ("~UDIVMOD153_16", 65535, 0),
+    ("~UMOD153_16", 50000, 0),
+    ("~SDIVMOD5_16", -32768, 0),
+    ("~LNIB32", 0x1234ABCD, 20),
+    ("~LBYTE32", 0x1234ABCD, 8),
 ]
 
 
@@ -122,6 +143,23 @@ def s16(v):
 
 
 def expected(sym, a, b):
+    if sym.startswith('~UDIVMOD') and sym.endswith('_16') and sym not in ('~UDIVMOD10_16', '~UDIVMOD3_16', '~UDIVMOD5_16', '~UDIVMOD60_16', '~UDIVMOD16'):
+        d = int(sym[len('~UDIVMOD'):-3])
+        u = a & 0xFFFF
+        return ((u // d) ^ (u % d)) & 0xFFFF
+    if sym.startswith('~UMOD') and sym.endswith('_16') and sym not in ('~UMOD10_16', '~UMOD3_16', '~UMOD5_16', '~UMOD60_16', '~UMOD16'):
+        d = int(sym[len('~UMOD'):-3])
+        return ((a & 0xFFFF) % d) & 0xFFFF
+    if sym == '~SDIVMOD5_16':
+        x = s16(a)
+        q = -(abs(x) // 5) if x < 0 else (abs(x) // 5)
+        r = -(abs(x) % 5) if x < 0 else (abs(x) % 5)
+        return ((q & 0xFFFF) ^ (r & 0xFFFF)) & 0xFFFF
+    if sym in ('~LNIB32', '~LBYTE32'):
+        c = b & 31
+        r = (a & 0xFFFFFFFF) >> c
+        r &= 0x0F if sym == '~LNIB32' else 0xFF
+        return r & 0xFFFFFFFF
     if sym == "~UMUL16X16":
         return ((a & 0xFFFF) * (b & 0xFFFF)) & 0xFFFFFFFF
     if sym == "~MUL16X16":
@@ -234,7 +272,7 @@ def program(sym, a, b):
             ["        PEA $%04X" % (a & 0xFFFF), "        PEA $%04X" % (b & 0xFFFF)]
             if sym in ("~UMUL16X16", "~MUL16X16", "~UDIVMOD16", "~SDIVMOD16") else
             ["        PEA $%04X" % (a & 0xFFFF)]
-            if sym in ("~UDIVMOD10_16", "~UMOD10_16", "~UDIVMOD3_16", "~UMOD3_16", "~SDIVMOD10_16", "~SMOD10_16", "~SDIVMOD3_16", "~SMOD3_16", "~UDIVMOD5_16", "~UMOD5_16", "~UDIVMOD60_16", "~UMOD60_16") else
+            if sym in ("~UDIVMOD10_16", "~UMOD10_16", "~UDIVMOD3_16", "~UMOD3_16", "~SDIVMOD10_16", "~SMOD10_16", "~SDIVMOD3_16", "~SMOD3_16", "~UDIVMOD5_16", "~UMOD5_16", "~UDIVMOD60_16", "~UMOD60_16", "~UDIVMOD7_16", "~UDIVMOD12_16", "~UDIVMOD13_16", "~UDIVMOD24_16", "~UDIVMOD26_16", "~UDIVMOD48_16", "~UDIVMOD80_16", "~UDIVMOD105_16", "~UDIVMOD153_16", "~SDIVMOD5_16", "~UMOD7_16", "~UMOD12_16", "~UMOD13_16", "~UMOD24_16", "~UMOD26_16", "~UMOD48_16", "~UMOD80_16", "~UMOD105_16", "~UMOD153_16") else
             ["        PEA $%04X" % (a >> 16), "        PEA $%04X" % (a & 0xFFFF)]
             if sym in ("~UDIVMOD10_32", "~UMOD10_32", "~UDIVMOD3_32", "~UMOD3_32", "~SDIVMOD10_32", "~SMOD10_32", "~SDIVMOD3_32", "~SMOD3_32", "~UDIVMOD5_32", "~UMOD5_32", "~UDIVMOD60_32", "~UMOD60_32", "~UMOD100_32") else
             [
@@ -255,6 +293,13 @@ def program(sym, a, b):
                 "        PEA $%04X" % (b & 0xFFFF),
             ]
             if sym in ("~UDIV64", "~UMOD64") else
+            [
+                "        PEA $%04X" % (a >> 16),
+                "        PEA $%04X" % (a & 0xFFFF),
+                "        PEA $%04X" % (b >> 16),
+                "        PEA $%04X" % (b & 0xFFFF),
+            ]
+            if sym in ("~LNIB32", "~LBYTE32") else
             [
                 "        PEA $%04X" % (a >> 16),
                 "        PEA $%04X" % (a & 0xFFFF),
@@ -306,14 +351,14 @@ def program(sym, a, b):
                 "        LDA #$0000",
                 "        STA >$030002",
             ]
-            if sym in ("~UDIVMOD10_16", "~UDIVMOD3_16", "~SDIVMOD10_16", "~SDIVMOD3_16", "~UDIVMOD5_16", "~UDIVMOD60_16") else
+            if sym in ("~UDIVMOD10_16", "~UDIVMOD3_16", "~SDIVMOD10_16", "~SDIVMOD3_16", "~UDIVMOD5_16", "~UDIVMOD60_16", "~UDIVMOD7_16", "~UDIVMOD12_16", "~UDIVMOD13_16", "~UDIVMOD24_16", "~UDIVMOD26_16", "~UDIVMOD48_16", "~UDIVMOD80_16", "~UDIVMOD105_16", "~UDIVMOD153_16", "~SDIVMOD5_16") else
             [
                 "        PLA",
                 "        STA >$030000",
                 "        LDA #$0000",
                 "        STA >$030002",
             ]
-            if sym in ("~UMOD10_16", "~UMOD3_16", "~SMOD10_16", "~SMOD3_16", "~UMOD5_16", "~UMOD60_16") else
+            if sym in ("~UMOD10_16", "~UMOD3_16", "~SMOD10_16", "~SMOD3_16", "~UMOD5_16", "~UMOD60_16", "~UMOD7_16", "~UMOD12_16", "~UMOD13_16", "~UMOD24_16", "~UMOD26_16", "~UMOD48_16", "~UMOD80_16", "~UMOD105_16", "~UMOD153_16") else
             [
                 "        PLA",
                 "        STA >$030000",
@@ -379,6 +424,8 @@ def must(cmd):
 
 
 def helper_range(map_text, sym, load):
+    if sym == "~LBYTE32":
+        sym = "~LNIB32"   # ENTRY inside the ~LNIB32 segment
     m = re.search(r"^%s\s+\$[0-9A-Fa-f]+\s+\$([0-9A-Fa-f]+)\s+\$([0-9A-Fa-f]+)"
                   % re.escape(sym), map_text, re.M)
     if not m:

@@ -798,7 +798,7 @@ typedef struct {
 } stack_mul32_plan_t;
 
 static bool stack_odd_2term(uint32_t odd, int *out_d, int *out_sub) {
-    static const int ds[] = { 1, 2, 3, 4, 5, 8, 16 };
+    static const int ds[] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 };
     for (int i = 0; i < (int)(sizeof(ds) / sizeof(ds[0])); i++) {
         int d = ds[i];
         uint32_t p = 1u << d;
@@ -874,6 +874,21 @@ static void emit_const_long_mul_step(cg_emitter_t *e, int d, int sub) {
     cg_emit_stack_rel(e, "STA", 3);
 }
 
+static void emit_const_word_mul_binary(cg_emitter_t *e, uint16_t u16) {
+    int top = 15;
+    while (top > 0 && ((u16 >> top) & 1u) == 0u) top--;
+    cg_emit_stack_rel(e, "LDA", 1);
+    cg_emit_direct(e, "STA", 4);
+    for (int b = top - 1; b >= 0; b--) {
+        cg_emit_implied(e, "ASL A");
+        if ((u16 >> b) & 1u) {
+            cg_emit_implied(e, "CLC");
+            cg_emit_direct(e, "ADC", 4);
+        }
+    }
+    cg_emit_stack_rel(e, "STA", 1);
+}
+
 static bool emit_const_word_mul_plan(cg_emitter_t *e, uint16_t u16) {
     if (u16 == 0u) {
         cg_emit_immediate(e, "LDA", 0);
@@ -899,10 +914,14 @@ static bool emit_const_word_mul_plan(cg_emitter_t *e, uint16_t u16) {
     if (!stack_mul32_plan_pos((uint32_t)v, true, &mp)) {
         if ((v & 0x8000u) != 0u) {
             uint16_t mag = (uint16_t)(0u - v);
-            if (!stack_mul32_plan_pos((uint32_t)mag, false, &mp)) return false;
+            if (!stack_mul32_plan_pos((uint32_t)mag, false, &mp)) {
+                emit_const_word_mul_binary(e, u16);
+                return true;
+            }
             neg = true;
         } else {
-            return false;
+            emit_const_word_mul_binary(e, u16);
+            return true;
         }
     }
     if (mp.d1 == 16 || mp.d2 == 16) return false;
@@ -970,6 +989,31 @@ static bool emit_const_word_udivmod(cg_emitter_t *e, uint16_t u16, pcode_t op) {
         if (u16 == 5u)  { cg_emit_jsl(e, "~UMOD5_16"); return true; }
         if (u16 == 60u) { cg_emit_jsl(e, "~UMOD60_16"); return true; }
     }
+    {
+        const char *hlp = NULL;
+        if (op == PC_UDI) {
+            if (u16 == 7u) hlp = "~UDIVMOD7_16";
+            else if (u16 == 12u) hlp = "~UDIVMOD12_16";
+            else if (u16 == 24u) hlp = "~UDIVMOD24_16";
+            else if (u16 == 26u) hlp = "~UDIVMOD26_16";
+            else if (u16 == 48u) hlp = "~UDIVMOD48_16";
+            else if (u16 == 80u) hlp = "~UDIVMOD80_16";
+            else if (u16 == 105u) hlp = "~UDIVMOD105_16";
+            else if (u16 == 153u) hlp = "~UDIVMOD153_16";
+            else if (u16 == 13u) hlp = "~UDIVMOD13_16";
+        } else {
+            if (u16 == 7u) hlp = "~UMOD7_16";
+            else if (u16 == 12u) hlp = "~UMOD12_16";
+            else if (u16 == 24u) hlp = "~UMOD24_16";
+            else if (u16 == 26u) hlp = "~UMOD26_16";
+            else if (u16 == 48u) hlp = "~UMOD48_16";
+            else if (u16 == 80u) hlp = "~UMOD80_16";
+            else if (u16 == 105u) hlp = "~UMOD105_16";
+            else if (u16 == 153u) hlp = "~UMOD153_16";
+            else if (u16 == 13u) hlp = "~UMOD13_16";
+        }
+        if (hlp) { cg_emit_jsl(e, hlp); return true; }
+    }
     return false;
 }
 
@@ -980,6 +1024,7 @@ static bool emit_const_word_sdivmod(cg_emitter_t *e, int16_t s16, pcode_t op) {
         if (s16 == 100)  { cg_emit_jsl(e, "~SDIVMOD10_16"); cg_emit_jsl(e, "~SDIVMOD10_16"); return true; }
         if (s16 == 1000) { cg_emit_jsl(e, "~SDIVMOD10_16"); cg_emit_jsl(e, "~SDIVMOD10_16"); cg_emit_jsl(e, "~SDIVMOD10_16"); return true; }
         if (s16 == 3)    { cg_emit_jsl(e, "~SDIVMOD3_16"); return true; }
+        if (s16 == 5)    { cg_emit_jsl(e, "~SDIVMOD5_16"); return true; }
     } else {
         if (s16 == 10)   { cg_emit_jsl(e, "~SMOD10_16"); return true; }
         if (s16 == 3)    { cg_emit_jsl(e, "~SMOD3_16"); return true; }
@@ -1005,12 +1050,118 @@ static bool emit_const_word_sdivmod(cg_emitter_t *e, int16_t s16, pcode_t op) {
 
 /* A long operator whose right operand is the constant uval, done in place
  * on the long at 1,S.  False: not one of these. */
+static void emit_const_long_mul_binary(cg_emitter_t *e, uint32_t c) {
+    int top = 31;
+    while (top > 0 && ((c >> top) & 1u) == 0u) top--;
+    cg_emit_stack_rel(e, "LDA", 1);
+    cg_emit_direct(e, "STA", 4);
+    cg_emit_stack_rel(e, "LDA", 3);
+    cg_emit_direct(e, "STA", 6);
+    for (int b = top - 1; b >= 0; b--) {
+        /* ASL/ROL have no stack-relative mode: shift through A. */
+        cg_emit_stack_rel(e, "LDA", 1);
+        cg_emit_implied(e, "ASL A");
+        cg_emit_stack_rel(e, "STA", 1);
+        cg_emit_stack_rel(e, "LDA", 3);
+        cg_emit_implied(e, "ROL A");
+        cg_emit_stack_rel(e, "STA", 3);
+        if ((c >> b) & 1u) {
+            cg_emit_stack_rel(e, "LDA", 1);
+            cg_emit_implied(e, "CLC");
+            cg_emit_direct(e, "ADC", 4);
+            cg_emit_stack_rel(e, "STA", 1);
+            cg_emit_stack_rel(e, "LDA", 3);
+            cg_emit_direct(e, "ADC", 6);
+            cg_emit_stack_rel(e, "STA", 3);
+        }
+    }
+}
+
 static bool emit_const_long_op(cg_emitter_t *e, uint32_t uval, cg_ir_node_t *use,
                                cg_ir_node_t **end_node) {
     if (!use) return false;
     int lshift = long_one_bit_shift(uval);
     switch (use->opcode) {
     case PC_SLL: case PC_SLR: case PC_SAR:
+        if (use->opcode == PC_SLR && use->next && use->next->opcode == PC_BNL &&
+            use->next->next && use->next->next->opcode == PC_LDC) {
+            /* not reached: mask constant is pushed before BNL */
+        }
+        if (use->opcode == PC_SLR && use->next && use->next->opcode == PC_CNV &&
+            ((cg_type_t)use->next->r == CG_TYPE_BYTE ||
+             (cg_type_t)use->next->r == CG_TYPE_UBYTE)) {
+            /* (uint8_t)(v >> 8k): select the byte directly. */
+            int k = (int)(uval & 31u);
+            if (k == 8 || k == 16 || k == 24) {
+                if (k == 8) {
+                    cg_emit_stack_rel(e, "LDA", 1);
+                    cg_emit_implied(e, "XBA");
+                    cg_emit_immediate(e, "AND", 0x00FF);
+                    cg_emit_stack_rel(e, "STA", 1);
+                } else if (k == 16) {
+                    cg_emit_stack_rel(e, "LDA", 3);
+                    cg_emit_stack_rel(e, "STA", 1);
+                } else {
+                    cg_emit_stack_rel(e, "LDA", 3);
+                    cg_emit_implied(e, "XBA");
+                    cg_emit_immediate(e, "AND", 0x00FF);
+                    cg_emit_stack_rel(e, "STA", 1);
+                }
+                cg_emit_immediate(e, "LDA", 0);
+                cg_emit_stack_rel(e, "STA", 3);
+                *end_node = use->next;
+                return true;
+            }
+        }
+        if (use->opcode == PC_SLR) {
+            cg_ir_node_t *m = use->next;
+            while (m && m->opcode == PC_CNV) m = m->next;
+            if (m && m->opcode == PC_LDC) {
+                cg_ir_node_t *bn = m->next;
+                while (bn && bn->opcode == PC_CNV) bn = bn->next;
+                if (bn && bn->opcode == PC_BNL) {
+                uint32_t mask = (bn->next == NULL) ? 0 : (uint32_t)(m->operand.word_val & 0xFFFF);
+                if (m->operand.long_val) mask = (uint32_t)m->operand.word_val & 0xFFFFu;
+                int k = (int)(uval & 31u);
+                if (mask == 0xFFu && (k == 8 || k == 16 || k == 24)) {
+                    if (k == 8) {
+                        cg_emit_stack_rel(e, "LDA", 1);
+                        cg_emit_implied(e, "XBA");
+                        cg_emit_immediate(e, "AND", 0x00FF);
+                        cg_emit_stack_rel(e, "STA", 1);
+                    } else if (k == 16) {
+                        cg_emit_stack_rel(e, "LDA", 3);
+                        cg_emit_stack_rel(e, "STA", 1);
+                    } else {
+                        cg_emit_stack_rel(e, "LDA", 3);
+                        cg_emit_implied(e, "XBA");
+                        cg_emit_immediate(e, "AND", 0x00FF);
+                        cg_emit_stack_rel(e, "STA", 1);
+                    }
+                    cg_emit_immediate(e, "LDA", 0);
+                    cg_emit_stack_rel(e, "STA", 3);
+                    *end_node = bn;
+                    return true;
+                }
+                if (mask == 0x0Fu && (k % 4) == 0) {
+                    if (k >= 16) cg_emit_stack_rel(e, "LDA", 3);
+                    else cg_emit_stack_rel(e, "LDA", 1);
+                    if ((k & 8) != 0) cg_emit_implied(e, "XBA");
+                    int sh = k & 7;
+                    if ((k & 8) != 0) sh = k & 7; /* after XBA, high byte is low */
+                    /* bit offset within byte is k & 7 */
+                    sh = k & 7;
+                    for (int i = 0; i < sh; i++) cg_emit_implied(e, "LSR A");
+                    cg_emit_immediate(e, "AND", 0x000F);
+                    cg_emit_stack_rel(e, "STA", 1);
+                    cg_emit_immediate(e, "LDA", 0);
+                    cg_emit_stack_rel(e, "STA", 3);
+                    *end_node = bn;
+                    return true;
+                }
+                }
+            }
+        }
         emit_const_long_shift(e, (int)(uval & 31u), use->opcode);
         *end_node = use;
         return true;
@@ -1032,7 +1183,11 @@ static bool emit_const_long_op(cg_emitter_t *e, uint32_t uval, cg_ir_node_t *use
             return true;
         }
         stack_mul32_plan_t mp;
-        if (!stack_mul32_plan(uval, &mp)) return false;
+        if (!stack_mul32_plan(uval, &mp)) {
+            emit_const_long_mul_binary(e, uval);
+            *end_node = use;
+            return true;
+        }
         if (mp.d1 > 0) emit_const_long_mul_step(e, mp.d1, mp.sub1);
         if (mp.d2 > 0) emit_const_long_mul_step(e, mp.d2, mp.sub2);
         if (mp.tz > 0) emit_const_long_shift(e, mp.tz, PC_SLL);
