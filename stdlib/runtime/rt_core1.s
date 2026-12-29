@@ -7475,11 +7475,6 @@ _pos    PHA
 ; ABI => S   args 8 · SP +4 · callee cleans; caller removes nothing
 ~LNIB32 START
         LDY #1
-        BRA _lb_start
-        ENTRY ~LBYTE32
-~LBYTE32
-        LDY #0
-_lb_start
         PHD
         PHA
         PHA
@@ -7522,6 +7517,54 @@ _lb_byte
         LDA <2
         AND #$00FF
 _lb_store
+        STA <14
+        STZ <16
+        PLA
+        PLA
+        PLD
+        TAX
+        SEP #$20
+        LDA 3,S
+        STA 7,S
+        REP #$20
+        LDA 1,S
+        STA 5,S
+        TXA
+        TSC
+        CLC
+        ADC #4
+        TCS
+        RTL
+        ENDP
+
+; ~LBYTE32 - (a >> b) & $00FF when b is a multiple of 8 (byte extraction).
+; Own segment: packagers that resolve whole runtime segments cannot see a
+; secondary ENTRY inside ~LNIB32.
+; ABI => S   args 8 · SP +4 · callee cleans; caller removes nothing
+~LBYTE32 START
+        LDY #0
+        PHD
+        PHA
+        PHA
+        TSC
+        TCD
+        STY <3                  ; 0 = byte
+        LDA <10                 ; count
+        AND #$001F
+        STA <1
+        LSR A
+        LSR A
+        LSR A                   ; byte index
+        CLC
+        ADC #14                 ; operand a at <14
+        TAX
+        LDA <0,X
+        AND #$00FF
+        SEP #$20
+        STA <2                  ; byte slot above S; <0 is at S, <5,<6 hold the saved DP
+        REP #$20
+        LDA <2
+        AND #$00FF
         STA <14
         STZ <16
         PLA

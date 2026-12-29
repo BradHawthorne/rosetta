@@ -419,8 +419,6 @@ def must(cmd):
 
 
 def helper_range(map_text, sym, load):
-    if sym == "~LBYTE32":
-        sym = "~LNIB32"   # ENTRY inside the ~LNIB32 segment
     m = re.search(r"^%s\s+\$[0-9A-Fa-f]+\s+\$([0-9A-Fa-f]+)\s+\$([0-9A-Fa-f]+)"
                   % re.escape(sym), map_text, re.M)
     if not m:

@@ -291,6 +291,8 @@ static int write_permitted(const track_t *t, uint32_t a) {
     return 0;
 }
 
+static uint8_t *sweep_dirty; /* banks written since the snapshot; NULL outside a sweep */
+
 static bool mem_hook(void *user, uint32_t addr, uint8_t *value, bool is_write) {
     track_t *t = (track_t *)user;
     if (!t->active) return false;
@@ -326,6 +328,7 @@ static bool mem_hook(void *user, uint32_t addr, uint8_t *value, bool is_write) {
         }
     }
     if (!is_write) return false;
+    if (sweep_dirty) sweep_dirty[(a >> 16) & 0xFFFFu] = 1;
     t->nwrites++;
     if (bit_get(t->executed, a))
         violation(t, "write into executed byte $%06X by pc $%06X", a, t->cur_pc);
@@ -451,7 +454,11 @@ static int sweep_save(sweep_snap_t *sn, sim_context_t *ctx, track_t *T) {
     sn->ctx = *ctx;
     sn->written = malloc(ADDR_SPACE / 8);
     sn->executed = malloc(ADDR_SPACE / 8);
-    if (!sn->written || !sn->executed) return -1;
+    if (!sn->written || !sn->executed) {
+        free(sn->written); sn->written = NULL;
+        free(sn->executed); sn->executed = NULL;
+        return -1;
+    }
     memcpy(sn->written, T->written, ADDR_SPACE / 8);
     memcpy(sn->executed, T->executed, ADDR_SPACE / 8);
     sn->maps_zero = 1;
@@ -462,7 +469,16 @@ static int sweep_save(sweep_snap_t *sn, sim_context_t *ctx, track_t *T) {
         sn->bank[i] = NULL;
         if (ctx->banks[i]) {
             sn->bank[i] = malloc(65536);
-            if (!sn->bank[i]) return -1;
+            if (!sn->bank[i]) {
+                for (int j = 0; j < sn->nidx; j++) {
+                    free(sn->bank[sn->idx[j]]);
+                    sn->bank[sn->idx[j]] = NULL;
+                }
+                sn->nidx = 0;
+                free(sn->written); sn->written = NULL;
+                free(sn->executed); sn->executed = NULL;
+                return -1;
+            }
             memcpy(sn->bank[i], ctx->banks[i], 65536);
             sn->idx[sn->nidx++] = i;
         }
@@ -476,14 +492,44 @@ static void sweep_restore(sweep_snap_t *sn, sim_context_t *ctx, track_t *T) {
         if (ctx->banks[i] && !sn->bank[i]) {
             free(ctx->banks[i]);
             ctx->banks[i] = NULL;
+            if (sweep_dirty) sweep_dirty[i] = 0;
         }
     }
     for (int j = 0; j < sn->nidx; j++) {
         int i = sn->idx[j];
+        if (sweep_dirty && !sweep_dirty[i] && ctx->banks[i]) continue;
         if (!ctx->banks[i]) ctx->banks[i] = malloc(65536);
         memcpy(ctx->banks[i], sn->bank[i], 65536);
+        if (sweep_dirty) sweep_dirty[i] = 0;
     }
-    *ctx = sn->ctx;
+    /* Copy registers and scalar state. The bank pointer table is already
+     * restored above; copying it would rewrite 512 KB on every trial. */
+    ctx->regs = sn->ctx.regs;
+    ctx->cycles = sn->ctx.cycles;
+    ctx->cycle_limit = sn->ctx.cycle_limit;
+    ctx->stop_reason = sn->ctx.stop_reason;
+    ctx->unknown_opcode = sn->ctx.unknown_opcode;
+    ctx->unknown_opcode_pc = sn->ctx.unknown_opcode_pc;
+    ctx->trap_bank_e1 = sn->ctx.trap_bank_e1;
+    ctx->last_tool_call = sn->ctx.last_tool_call;
+    ctx->toolbox_call_count = sn->ctx.toolbox_call_count;
+    ctx->sane_unmodelled = sn->ctx.sane_unmodelled;
+    memcpy(ctx->captured_output, sn->ctx.captured_output, sizeof ctx->captured_output);
+    ctx->captured_output_len = sn->ctx.captured_output_len;
+    memcpy(ctx->console_input, sn->ctx.console_input, sizeof ctx->console_input);
+    ctx->console_input_len = sn->ctx.console_input_len;
+    ctx->console_input_pos = sn->ctx.console_input_pos;
+    ctx->console_input_overrun = sn->ctx.console_input_overrun;
+    ctx->console_input_set = sn->ctx.console_input_set;
+    ctx->next_handle_addr = sn->ctx.next_handle_addr;
+    ctx->next_heap_addr = sn->ctx.next_heap_addr;
+    ctx->check_sane_dp = sn->ctx.check_sane_dp;
+    ctx->sane_dp = sn->ctx.sane_dp;
+    ctx->sane_dp_unowned = sn->ctx.sane_dp_unowned;
+    ctx->owned_count = sn->ctx.owned_count;
+    memcpy(ctx->owned_lo, sn->ctx.owned_lo, sizeof ctx->owned_lo);
+    memcpy(ctx->owned_hi, sn->ctx.owned_hi, sizeof ctx->owned_hi);
+    ctx->cpu_state = sn->ctx.cpu_state;
     if (sn->maps_zero) {
         memset(T->written, 0, ADDR_SPACE / 8);
         memset(T->executed, 0, ADDR_SPACE / 8);
@@ -795,6 +841,11 @@ int main(int argc, char **argv) {
             fprintf(stderr, "sim_runner: out of memory\n");
             rc = 1; goto done;
         }
+        sweep_dirty = calloc(65536, 1);
+        if (!sweep_dirty) {
+            fprintf(stderr, "sim_runner: out of memory\n");
+            rc = 1; goto done;
+        }
         irq_opts = 0;            /* baseline: no injection */
     }
 
@@ -914,6 +965,8 @@ trial_start:
     T.active = 0;
     ctx->mem_hook = NULL;
 
+    int sweep_quiet = irq_sweep && sweep_phase > 0;
+    if (!sweep_quiet)
     printf("SIMSTAT stop=%s stop_pc=$%06X insns=%llu cycles=%llu toolbox_calls=%u"
            " a=$%04X x=$%04X y=$%04X p=$%02X sp=$%04X sp0=$%04X e=%d dbr=$%02X"
            " image=$%06X-$%06X writes=%llu violations=%llu\n",
@@ -923,12 +976,14 @@ trial_start:
            ctx->regs.p, ctx->regs.s & 0xFFFF, sp0, ctx->regs.e ? 1 : 0, ctx->regs.dbr,
            T.image_lo, T.image_hi, T.nwrites, T.nviol);
 
-    if (irq_opts)
+    if (irq_opts && !sweep_quiet)
         printf("SIMIRQ injected=%llu first_pc=$%06X\n", irqs, irq_first_pc);
     if (check_below)
         printf("SIMBELOW accesses=%llu first_pc=$%06X first_addr=$%06X first=%s\n",
                T.nbelow, T.below_pc, T.below_addr, T.below_write ? "write" : "read");
     /* The write set outside the image and the stack/DP window, coalesced. */
+    if (!sweep_quiet) {
+    if (!sweep_quiet)
     printf("WRITESET");
     {
         int any = 0;
@@ -948,6 +1003,7 @@ trial_start:
         if (!any) printf(" (none)");
     }
     printf("\n");
+    }
 
     if (writes_path) {
         FILE *wf = fopen(writes_path, "w");
@@ -1060,6 +1116,7 @@ trial_start:
         if (require_written && !from_load)
             for (uint32_t k = 0; k < width / 8; k++)
                 if (!bit_get(T.written, addr + k)) unwritten++;
+        if (!sweep_quiet)
         printf("  [%s] $%06X:%u  expect $%llX  got $%X  %s%s\n",
                ok && !unwritten ? "PASS" : "FAIL", addr, width,
                (unsigned long long)expect_v, got, ok ? "" : "<-- MISMATCH",
@@ -1089,11 +1146,15 @@ trial_start:
         rc = sweep_bad ? 1 : 0;
         printf("SIMSWEEP done trials=%llu bad=%d\n", sweep_total, sweep_bad);
     }
-    for (int j = 0; j < sweep_snap.nidx; j++) free(sweep_snap.bank[sweep_snap.idx[j]]);
-    free(sweep_snap.written);
-    free(sweep_snap.executed);
-
 done:
+    for (int j = 0; j < sweep_snap.nidx; j++) {
+        free(sweep_snap.bank[sweep_snap.idx[j]]);
+        sweep_snap.bank[sweep_snap.idx[j]] = NULL;
+    }
+    sweep_snap.nidx = 0;
+    free(sweep_snap.written); sweep_snap.written = NULL;
+    free(sweep_snap.executed); sweep_snap.executed = NULL;
+    free(sweep_dirty); sweep_dirty = NULL;
     free(is_assert);
     free(T.written);
     free(T.executed);

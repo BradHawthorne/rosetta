@@ -1451,6 +1451,26 @@ static void acc_logic_sides(const ax_t *x, const ax_t **l, const ax_t **r) {
 }
 
 static int acc_wide_inline_temps(const ax_t *x, const ax_t **out_l);
+
+static int acc_binary_word_mul_bytes(uint16_t u16) {
+    int top = 15, bytes = 2;
+    while (top > 0 && ((u16 >> top) & 1u) == 0u) top--;
+    for (int b = top - 1; b >= 0; b--) {
+        bytes += 1;
+        if ((u16 >> b) & 1u) bytes += 3;
+    }
+    return bytes;
+}
+static int acc_binary_long_mul_bytes(uint32_t v) {
+    int top = 31, bytes = 11;
+    while (top > 0 && ((v >> top) & 1u) == 0u) top--;
+    for (int b = top - 1; b >= 0; b--) {
+        bytes += 3;
+        if ((v >> b) & 1u) bytes += 11;
+    }
+    return bytes;
+}
+
 static int acc_word_inline_temps(const ax_t *x, const ax_t **out_l);
 static int acc_temps_of(const ax_t *x, int depth);
 
@@ -2189,13 +2209,13 @@ static void acc_runtime(cg_emitter_t *e, const acc_t *a, const ax_t *x, int dept
                     cg_emit_jsl(e, "~UDIVMOD10_16");
                     return;
                 }
-                if (u16 == 100u) {
+                if (u16 == 100u && cg_const_inline_allowed(8, 7)) {
                     acc_push(e, a, x->l, depth);
                     cg_emit_jsl(e, "~UDIVMOD10_16");
                     cg_emit_jsl(e, "~UDIVMOD10_16");
                     return;
                 }
-                if (u16 == 1000u) {
+                if (u16 == 1000u && cg_const_inline_allowed(12, 7)) {
                     acc_push(e, a, x->l, depth);
                     cg_emit_jsl(e, "~UDIVMOD10_16");
                     cg_emit_jsl(e, "~UDIVMOD10_16");
@@ -2286,14 +2306,14 @@ static void acc_runtime(cg_emitter_t *e, const acc_t *a, const ax_t *x, int dept
             int16_t s16 = (int16_t)(cv & 0xFFFFu);
             if (x->n->opcode == PC_DVI) {
                 if (s16 == 10) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SDIVMOD10_16"); return; }
-                if (s16 == 100) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SDIVMOD10_16"); cg_emit_jsl(e, "~SDIVMOD10_16"); return; }
-                if (s16 == 1000) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SDIVMOD10_16"); cg_emit_jsl(e, "~SDIVMOD10_16"); cg_emit_jsl(e, "~SDIVMOD10_16"); return; }
+                if (s16 == 100 && cg_const_inline_allowed(8, 7)) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SDIVMOD10_16"); cg_emit_jsl(e, "~SDIVMOD10_16"); return; }
+                if (s16 == 1000 && cg_const_inline_allowed(12, 7)) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SDIVMOD10_16"); cg_emit_jsl(e, "~SDIVMOD10_16"); cg_emit_jsl(e, "~SDIVMOD10_16"); return; }
                 if (s16 == 3) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SDIVMOD3_16"); return; }
                 if (s16 == 5) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SDIVMOD5_16"); return; }
             } else {
                 if (s16 == 10) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SMOD10_16"); return; }
                 if (s16 == 3) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SMOD3_16"); return; }
-                if (s16 > 0 && (s16 & (s16 - 1)) == 0) {
+                if (s16 > 0 && (s16 & (s16 - 1)) == 0 && cg_const_inline_allowed(20, 7)) {
                     int id1 = acc_label_seq++, id2 = acc_label_seq++;
                     acc_eval(e, a, x->l, depth);
                     cg_emit_implied(e, "TAY");
@@ -2328,7 +2348,7 @@ static void acc_runtime(cg_emitter_t *e, const acc_t *a, const ax_t *x, int dept
                     cg_emit_jsl(e, "~UDIVMOD10_32");
                     return;
                 }
-                if (cv == 1000u) {
+                if (cv == 1000u && cg_const_inline_allowed(12, 10)) {
                     acc_push(e, a, x->l, depth);
                     cg_emit_jsl(e, "~UDIVMOD10_32");
                     cg_emit_jsl(e, "~UDIVMOD10_32");
@@ -2356,7 +2376,7 @@ static void acc_runtime(cg_emitter_t *e, const acc_t *a, const ax_t *x, int dept
                     cg_emit_jsl(e, "~UDIVMOD60_32");
                     return;
                 }
-                if (cv == 86400u) {
+                if (cv == 86400u && cg_const_inline_allowed(30, 10)) {
                     acc_push(e, a, x->l, depth);
                     cg_emit_jsl(e, "~UDIVMOD60_32");
                     cg_emit_jsl(e, "~UDIVMOD60_32");
@@ -2378,7 +2398,7 @@ static void acc_runtime(cg_emitter_t *e, const acc_t *a, const ax_t *x, int dept
                         cg_emit_jsl(e, "~UDIVMOD10_32");
                         return;
                     }
-                    if (sh > 0 && sh < 32) {
+                    if (sh > 0 && sh < 32 && cg_const_inline_allowed(18, 10)) {
                         acc_eval_wide(e, a, x->l, depth);
                         acc_emit_wide_shift(e, PC_SLR, sh, 0);
                         cg_emit_implied(e, "PHX");
@@ -2393,7 +2413,7 @@ static void acc_runtime(cg_emitter_t *e, const acc_t *a, const ax_t *x, int dept
                 if (cv == 5u)  { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~UMOD5_32"); return; }
                 if (cv == 60u) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~UMOD60_32"); return; }
                 if (cv == 100u){ acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~UMOD100_32"); return; }
-                if (cv == 400u) {
+                if (cv == 400u && cg_const_inline_allowed(30, 10)) {
                     acc_eval_wide(e, a, x->l, depth);
                     cg_emit_implied(e, "PHA");
                     acc_emit_wide_shift(e, PC_SLR, 2, 0);
@@ -2424,10 +2444,10 @@ static void acc_runtime(cg_emitter_t *e, const acc_t *a, const ax_t *x, int dept
             if (x->n->opcode == PC_DVL) {
                 if (s32 == 10) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SDIVMOD10_32"); return; }
                 if (s32 == 100) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SDIVMOD10_32"); cg_emit_jsl(e, "~SDIVMOD10_32"); return; }
-                if (s32 == 1000) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SDIVMOD10_32"); cg_emit_jsl(e, "~SDIVMOD10_32"); cg_emit_jsl(e, "~SDIVMOD10_32"); return; }
+                if (s32 == 1000 && cg_const_inline_allowed(12, 10)) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SDIVMOD10_32"); cg_emit_jsl(e, "~SDIVMOD10_32"); cg_emit_jsl(e, "~SDIVMOD10_32"); return; }
                 if (s32 == 3) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SDIVMOD3_32"); return; }
                 int sh = acc_pow2_u32(cv);
-                if (sh >= 0 && sh <= 30) {
+                if (sh >= 0 && sh <= 30 && cg_const_inline_allowed(28, 10)) {
                     acc_eval_wide(e, a, x->l, depth);
                     if (sh > 0) {
                         int id1 = acc_label_seq++;
@@ -2452,7 +2472,7 @@ static void acc_runtime(cg_emitter_t *e, const acc_t *a, const ax_t *x, int dept
                 if (s32 == 10) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SMOD10_32"); return; }
                 if (s32 == 3)  { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SMOD3_32"); return; }
                 int sh = acc_pow2_u32(cv);
-                if (sh >= 0 && sh <= 30) {
+                if (sh >= 0 && sh <= 30 && cg_const_inline_allowed(28, 10)) {
                     int id1 = acc_label_seq++, id2 = acc_label_seq++;
                     uint32_t mask = cv - 1u;
                     acc_eval_wide(e, a, x->l, depth);
@@ -2560,6 +2580,21 @@ static bool acc_wmul_plan_pos(uint16_t v, bool allow_2step, acc_wmul_plan_t *p) 
     return false;
 }
 
+
+static int acc_word_shift_bytes(int k) {
+    k &= 15;
+    if (k == 0) return 0;
+    if (k >= 8) return 4 + (k - 8);
+    return k;
+}
+static int acc_word_plan_bytes(const acc_wmul_plan_t *mp) {
+    int bytes = 0;
+    if (mp->d1 > 0) bytes += 2 + acc_word_shift_bytes(mp->d1) + 3;
+    if (mp->d2 > 0) bytes += 2 + acc_word_shift_bytes(mp->d2) + 3;
+    bytes += acc_word_shift_bytes(mp->tz);
+    if (mp->neg) bytes += 4;
+    return bytes;
+}
 static bool acc_word_mul_plan(uint16_t v, acc_wmul_plan_t *p) {
     if (v == 0xFFFFu) {
         p->tz = 0; p->d1 = 0; p->sub1 = 0; p->d2 = 0; p->sub2 = 0; p->neg = true;
@@ -2609,9 +2644,11 @@ static int acc_word_inline_temps(const ax_t *x, const ax_t **out_l) {
         }
         acc_wmul_plan_t mp;
         if (acc_word_mul_plan(u16, &mp)) {
+            if (!cg_const_inline_allowed(acc_word_plan_bytes(&mp), 9)) return -1;
             if (out_l) *out_l = l;
             return (mp.d1 > 0 || mp.d2 > 0) ? 1 : 0;
         }
+        if (!cg_const_inline_allowed(acc_binary_word_mul_bytes(u16), 7)) return -1;
         if (out_l) *out_l = l;
         return 1;
     }
@@ -2686,6 +2723,7 @@ static bool acc_word_inline(cg_emitter_t *e, const acc_t *a, const ax_t *x, int 
         acc_wmul_plan_t mp;
         if (!acc_word_mul_plan(u16, &mp)) {
             /* Binary shift-add for any other 16-bit constant. */
+            if (!cg_const_inline_allowed(acc_binary_word_mul_bytes(u16), 7)) return false;
             int tmpb = dp_temp(a, depth);
             int top = 15;
             while (top > 0 && ((u16 >> top) & 1u) == 0u) top--;
@@ -2699,6 +2737,7 @@ static bool acc_word_inline(cg_emitter_t *e, const acc_t *a, const ax_t *x, int 
             }
             return true;
         }
+        if (!cg_const_inline_allowed(acc_word_plan_bytes(&mp), 9)) return false;
         int tmp = dp_temp(a, depth);
         if (mp.d1 > 0) {
             acc_direct(e, "STA", tmp);
@@ -2764,6 +2803,25 @@ typedef struct {
     int d2, sub2;   /* optional step 2: (x << d2) +/- x (e.g. *25 = *5 then *5) */
     bool neg;       /* negate 32-bit result at the end */
 } acc_mul_plan_t;
+
+static int acc_long_shift_bytes(int k) {
+    k &= 31;
+    if (k == 0) return 0;
+    if (k == 8) return 16;
+    if (k >= 16) return 8;
+    if (k <= 3) return 2 + 3 * k;
+    return 12;
+}
+static int acc_long_plan_bytes(const acc_mul_plan_t *mp) {
+    int bytes = 0;
+    if (mp->d1 == 16) bytes += 12;
+    else if (mp->d1 > 0) bytes += 8 + acc_long_shift_bytes(mp->d1) + 8;
+    if (mp->d2 > 0) bytes += 6 + acc_long_shift_bytes(mp->d2) + 8;
+    if (mp->tz > 0) bytes += acc_long_shift_bytes(mp->tz);
+    if (mp->neg) bytes += 16;
+    return bytes;
+}
+
 
 static bool acc_odd_2term(uint32_t odd, int *out_d, int *out_sub) {
     static const int ds[] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 };
@@ -2871,6 +2929,7 @@ static int acc_wide_inline_temps(const ax_t *x, const ax_t **out_l) {
         }
         acc_mul_plan_t mp;
         if (acc_wide_mul_plan(v, &mp)) {
+            if (!cg_const_inline_allowed(acc_long_plan_bytes(&mp), 16)) return -1;
             place_t gp;
             int need = 0;
             if (mp.d2 > 0) {
@@ -2887,6 +2946,7 @@ static int acc_wide_inline_temps(const ax_t *x, const ax_t **out_l) {
             if (out_l) *out_l = l;
             return need;
         }
+        if (!cg_const_inline_allowed(acc_binary_long_mul_bytes(v), 10)) return -1;
         if (out_l) *out_l = l;
         return 3; /* binary shift-add saves operand and product high */
     }
@@ -3187,6 +3247,7 @@ static bool acc_wide_inline(cg_emitter_t *e, const acc_t *a, const ax_t *x, int 
             return true;
         }
         acc_wide_mul_plan(v, &mp);
+        if (!cg_const_inline_allowed(acc_long_plan_bytes(&mp), 16)) return false;
         bool dp = is_wide_dp(l);
         bool gl = !dp && acc_wide_global(l, &gp);
         bool wdp = !dp && !gl && acc_wide_word_dp(l);
@@ -3618,6 +3679,7 @@ static void acc_eval_node(cg_emitter_t *e, const acc_t *a, const ax_t *x, int de
                     cg_emit_immediate(e, "AND", 0x00FF);
                 } else if (k == 16) {
                     cg_emit_implied(e, "TXA");
+                    cg_emit_immediate(e, "AND", 0x00FF);
                 } else {
                     cg_emit_implied(e, "TXA");
                     cg_emit_implied(e, "XBA");

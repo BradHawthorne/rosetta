@@ -831,7 +831,9 @@ typedef struct {
      * lowering defect to a pass -- which is what CG-01 and CG-02 lacked. */
     const char *dump_ir_json;   /* --dump-ir-json FILE ('-' = stdout) */
     cc_std_t std;               /* --std=c89/c99/c11/c23 (default: C99) */
-    int opt_level;              /* -O0 through -O2 */
+    int opt_level;              /* -O0 through -O2; -Os/-Oz are -O2 plus size */
+    int inline_const_mul;       /* -finline-const-mul: 0 speed, 1 size, 2 auto; -1 = default */
+    bool opt_size;              /* -Os or -Oz */
     bool debug_info;            /* -g: emit debug info */
     bool warnings_as_errors;    /* -Werror */
     bool fixed_point;           /* -ffixed: use 16.16 fixed-point instead of SANE */

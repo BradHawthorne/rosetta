@@ -10069,6 +10069,29 @@ add_test(NAME cciigs_w4f_rt_fast
     set_tests_properties(cciigs_w4f_rt_fast PROPERTIES
         LABELS "cciigs;codegen;behavioral;value-harness;regression" TIMEOUT 180)
 
+
+    add_test(NAME cciigs_byte_extract_stack
+        COMMAND ${ROSETTA_TEST_WRAP} ${Python3_EXECUTABLE}
+                ${CMAKE_SOURCE_DIR}/apps/cciigs/tests/test_byte_extract_stack.py
+                $<TARGET_FILE:cciigs>
+                $<TARGET_FILE:asmiigs>
+                $<TARGET_FILE:linkiigs>
+                $<TARGET_FILE:sim_runner>
+                ${CMAKE_BINARY_DIR}/stdlib/rt.omf)
+    set_tests_properties(cciigs_byte_extract_stack PROPERTIES
+        LABELS "cciigs;codegen;behavioral;regression" TIMEOUT 60)
+
+    add_test(NAME cciigs_inline_const_mul
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/apps/cciigs/tests/test_inline_const_mul.py
+                $<TARGET_FILE:cciigs>)
+    set_tests_properties(cciigs_inline_const_mul PROPERTIES
+        LABELS "cciigs;codegen;regression" TIMEOUT 30)
+
+    add_test(NAME rt_public_entries
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_rt_public_entries.py)
+    set_tests_properties(rt_public_entries PROPERTIES
+        LABELS "runtime;audit" TIMEOUT 30)
+
     # 32-bit divide/remainder helpers must survive an IRQ at every instruction
     # (no scratch at or below S).  Reported by GS/NUX.
     add_test(NAME cciigs_rt_div_irq

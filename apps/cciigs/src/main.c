@@ -274,6 +274,7 @@ int cc_parse_args(int argc, char **argv, cc_options_t *opts) {
     memset(opts, 0, sizeof(*opts));
     opts->std = CC_STD_C99;  /* Default to C99 */
     opts->opt_level = 0;
+    opts->inline_const_mul = -1;
 
     for (int i = 1; i < argc; i++) {
         if (argv[i][0] == '-') {
@@ -291,6 +292,18 @@ int cc_parse_args(int argc, char **argv, cc_options_t *opts) {
                 opts->opt_level = 1;
             } else if (strcmp(argv[i], "-O2") == 0) {
                 opts->opt_level = 2;
+            } else if (strcmp(argv[i], "-Os") == 0 || strcmp(argv[i], "-Oz") == 0) {
+                opts->opt_level = 2;
+                opts->opt_size = true;
+            } else if (strncmp(argv[i], "-finline-const-mul=", 19) == 0) {
+                const char *m = argv[i] + 19;
+                if (strcmp(m, "speed") == 0) opts->inline_const_mul = 0;
+                else if (strcmp(m, "size") == 0) opts->inline_const_mul = 1;
+                else if (strcmp(m, "auto") == 0) opts->inline_const_mul = 2;
+                else {
+                    fprintf(stderr, "cciigs: error: -finline-const-mul expects speed, size or auto\n");
+                    return 2;
+                }
             } else if (strcmp(argv[i], "-o") == 0 && i + 1 < argc) {
                 opts->output_file = argv[++i];
             } else if (strncmp(argv[i], "-I", 2) == 0) {
@@ -395,6 +408,9 @@ int cc_parse_args(int argc, char **argv, cc_options_t *opts) {
                 printf("  -I<path>        Add include search path\n");
                 printf("  -D<name>[=val]  Define preprocessor macro\n");
                 printf("  -O0/-O1/-O2     Optimization level\n");
+                printf("  -Os/-Oz         Optimize for size (-O2; constant inlining defaults to auto)\n");
+                printf("  -finline-const-mul=speed|size|auto\n");
+                printf("                  Constant multiply/div/mod inlining; speed is the -O2 default\n");
                 printf("  -g              Emit debug info\n");
                 printf("  -Werror         Treat warnings as errors\n");
                 printf("  --std=c89|c99|c11|c17|c23  Set C standard (default: c99)\n");
@@ -768,6 +784,9 @@ int cc_compile(const cc_options_t *opts) {
     config.mpw_shape = opts->mpw_shape;
     config.acc_gen = !opts->stack_gen;
     config.acc_pick = !opts->stack_gen && !opts->acc_only;
+    if (opts->inline_const_mul >= 0) config.inline_const_mul = opts->inline_const_mul;
+    else if (opts->opt_size) config.inline_const_mul = 2; /* -Os/-Oz default to auto */
+    else config.inline_const_mul = 0;
 
     cg_builder_t *builder = cg_builder_create(&config);
     if (!builder) {

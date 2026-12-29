@@ -331,6 +331,7 @@ bool cg_builder_fixed_point(const cg_builder_t *b) {
 }
 
 cg_builder_t *cg_builder_create(const cg_config_t *config) {
+    cg_inline_const_mul_mode = config ? config->inline_const_mul : 0;
     cg_builder_t *b = calloc(1, sizeof(*b));
     if (!b) return NULL;
 
@@ -1357,4 +1358,13 @@ const char *libcg_version(void) {
 
 uint32_t libcg_version_num(void) {
     return (LIBCG_VERSION_MAJOR << 16) | (LIBCG_VERSION_MINOR << 8) | LIBCG_VERSION_PATCH;
+}
+
+int cg_inline_const_mul_mode = 0;
+
+/* speed: always inline. size/auto: inline only when the inline sequence is
+ * no larger than the call it replaces. */
+int cg_const_inline_allowed(int inline_bytes, int call_bytes) {
+    if (cg_inline_const_mul_mode == 0) return 1;
+    return inline_bytes <= call_bytes;
 }

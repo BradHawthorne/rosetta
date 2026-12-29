@@ -325,7 +325,12 @@ typedef struct {
      * function the accumulator generator covers both ways and keep the
      * smaller.  cciigs's default (--gen=best); off with --gen=acc. */
     bool acc_pick;
+    int  inline_const_mul;      /* 0=speed (default), 1=size, 2=auto */
 } cg_config_t;
+
+/* Set from cg_config_t.inline_const_mul when a builder is created. */
+extern int cg_inline_const_mul_mode;
+int cg_const_inline_allowed(int inline_bytes, int call_bytes);
 
 /** Default configuration.
  *
@@ -350,7 +355,8 @@ typedef struct {
     .fixed_point = false,       \
     .mpw_shape = false,         \
     .acc_gen = false,           \
-    .acc_pick = false           \
+    .acc_pick = false,          \
+    .inline_const_mul = 0       \
 }
 
 /*===========================================================================

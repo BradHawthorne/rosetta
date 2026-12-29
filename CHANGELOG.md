@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Stack generator: `(uint8_t)(v >> 8k)` left a 32-bit stack slot.** The
+  Wave 4g byte extraction skipped the conversion to byte, and that conversion
+  also dropped the high word. The slot stayed four bytes wide, so later
+  arguments were displaced and a function could return to the wrong address.
+  GS/NUX `gs_mli_call` crashed a ProDOS 8 guest this way. The high word is now
+  dropped, and a signed-char result is sign-extended. The accumulator
+  generator's `(uint8_t)(v >> 16)` now masks the selected word to a byte.
+
+### Changed
+
+- **`~LBYTE32` is its own runtime segment**, not a secondary `ENTRY` inside
+  `~LNIB32`, so packagers that resolve whole segments can find it.
+- **`-finline-const-mul=speed|size|auto`.** `speed` is the `-O2` default and
+  keeps the current inlining. `size` and `auto` inline a constant multiply or a constant
+  divide/remainder sequence only when that sequence is no larger than the call. `-Os` and `-Oz`
+  select `-O2` with `auto` unless the flag overrides it.
+
+- **IRQ sweep is cheaper under ASan.** `--irq-sweep` restores only banks written
+  since the snapshot, copies scalar CPU state instead of the bank-pointer table,
+  and does not print the per-trial status, write set, or assertion lines. Coverage
+  is unchanged: every instruction index is still tried. Snapshot allocations are
+  released on every exit, including a failed save.
+
 ### Changed
 
 - **Wave 4g (remaining GS/NUX constant multiply, 16-bit constant div/mod, byte/nibble extraction):**

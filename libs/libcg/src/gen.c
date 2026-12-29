@@ -874,6 +874,65 @@ static void emit_const_long_mul_step(cg_emitter_t *e, int d, int sub) {
     cg_emit_stack_rel(e, "STA", 3);
 }
 
+
+
+/* Bytes of a compact shift-add multiply plan, excluding operand load.
+ * Compared with the call it replaces when -finline-const-mul is size or auto. */
+static int stack_word_plan_bytes(const stack_mul32_plan_t *mp, bool neg) {
+    int bytes = 2; /* LDA 1,S */
+    if (mp->d1 > 0) {
+        bytes += 2; /* STA 4 */
+        if (mp->d1 == 8) bytes += 4; /* XBA, AND */
+        else bytes += mp->d1;
+        bytes += 1 + 2; /* CLC/SEC, ADC/SBC 4 */
+    }
+    if (mp->d2 > 0) {
+        bytes += 2;
+        bytes += mp->d2;
+        bytes += 1 + 2;
+    }
+    if (mp->tz >= 8) bytes += 4 + (mp->tz - 8);
+    else bytes += mp->tz;
+    if (neg) bytes += 4;
+    bytes += 2; /* STA 1,S */
+    return bytes;
+}
+static int stack_long_shift_bytes(int k) {
+    k &= 31;
+    if (k == 0) return 0;
+    if (k == 1) return 10;
+    if (k == 8) return 22;
+    if (k == 16) return 11;
+    if (k > 16) return 14;
+    return 16;
+}
+static int stack_long_plan_bytes(const stack_mul32_plan_t *mp) {
+    int bytes = 0;
+    if (mp->d1 > 0) bytes += 21 + stack_long_shift_bytes(mp->d1);
+    if (mp->d2 > 0) bytes += 21 + stack_long_shift_bytes(mp->d2);
+    if (mp->tz > 0) bytes += stack_long_shift_bytes(mp->tz);
+    if (mp->neg) bytes += 20;
+    return bytes;
+}
+
+static int stack_binary_word_mul_bytes(uint16_t u16) {
+    int top = 15, bytes = 6;
+    while (top > 0 && ((u16 >> top) & 1u) == 0u) top--;
+    for (int b = top - 1; b >= 0; b--) {
+        bytes += 1;
+        if ((u16 >> b) & 1u) bytes += 3;
+    }
+    return bytes;
+}
+static int stack_binary_long_mul_bytes(uint32_t c) {
+    int top = 31, bytes = 8;
+    while (top > 0 && ((c >> top) & 1u) == 0u) top--;
+    for (int b = top - 1; b >= 0; b--) {
+        bytes += 10;
+        if ((c >> b) & 1u) bytes += 13;
+    }
+    return bytes;
+}
 static void emit_const_word_mul_binary(cg_emitter_t *e, uint16_t u16) {
     int top = 15;
     while (top > 0 && ((u16 >> top) & 1u) == 0u) top--;
@@ -915,16 +974,19 @@ static bool emit_const_word_mul_plan(cg_emitter_t *e, uint16_t u16) {
         if ((v & 0x8000u) != 0u) {
             uint16_t mag = (uint16_t)(0u - v);
             if (!stack_mul32_plan_pos((uint32_t)mag, false, &mp)) {
+                if (!cg_const_inline_allowed(stack_binary_word_mul_bytes(u16), 7)) return false;
                 emit_const_word_mul_binary(e, u16);
                 return true;
             }
             neg = true;
         } else {
+            if (!cg_const_inline_allowed(stack_binary_word_mul_bytes(u16), 7)) return false;
             emit_const_word_mul_binary(e, u16);
             return true;
         }
     }
     if (mp.d1 == 16 || mp.d2 == 16) return false;
+    if (!cg_const_inline_allowed(stack_word_plan_bytes(&mp, neg), 7)) return false;
     cg_emit_stack_rel(e, "LDA", 1);
     if (mp.d1 > 0) {
         cg_emit_direct(e, "STA", 4);
@@ -969,8 +1031,8 @@ static bool emit_const_word_udivmod(cg_emitter_t *e, uint16_t u16, pcode_t op) {
     }
     if (op == PC_UDI) {
         if (u16 == 10u) { cg_emit_jsl(e, "~UDIVMOD10_16"); return true; }
-        if (u16 == 100u) { cg_emit_jsl(e, "~UDIVMOD10_16"); cg_emit_jsl(e, "~UDIVMOD10_16"); return true; }
-        if (u16 == 1000u) { cg_emit_jsl(e, "~UDIVMOD10_16"); cg_emit_jsl(e, "~UDIVMOD10_16"); cg_emit_jsl(e, "~UDIVMOD10_16"); return true; }
+        if (u16 == 100u && cg_const_inline_allowed(8, 7)) { cg_emit_jsl(e, "~UDIVMOD10_16"); cg_emit_jsl(e, "~UDIVMOD10_16"); return true; }
+        if (u16 == 1000u && cg_const_inline_allowed(12, 7)) { cg_emit_jsl(e, "~UDIVMOD10_16"); cg_emit_jsl(e, "~UDIVMOD10_16"); cg_emit_jsl(e, "~UDIVMOD10_16"); return true; }
         if (u16 == 3u) { cg_emit_jsl(e, "~UDIVMOD3_16"); return true; }
         if (u16 == 5u) { cg_emit_jsl(e, "~UDIVMOD5_16"); return true; }
         if (u16 == 60u) { cg_emit_jsl(e, "~UDIVMOD60_16"); return true; }
@@ -979,6 +1041,7 @@ static bool emit_const_word_udivmod(cg_emitter_t *e, uint16_t u16, pcode_t op) {
         while ((odd & 1u) == 0u) { odd >>= 1; tz++; }
         if (tz > 0 && (odd == 5u || odd == 3u)) {
             int sh = (odd == 5u) ? (tz - 1) : tz;
+            if (sh > 0 && !cg_const_inline_allowed(12, 7)) return false;
             if (sh > 0) emit_const_word_shift(e, sh, PC_SHR);
             cg_emit_jsl(e, odd == 5u ? "~UDIVMOD10_16" : "~UDIVMOD3_16");
             return true;
@@ -1015,14 +1078,15 @@ static bool emit_const_word_sdivmod(cg_emitter_t *e, int16_t s16, pcode_t op) {
     if (s16 <= 0) return false;
     if (op == PC_DVI) {
         if (s16 == 10)   { cg_emit_jsl(e, "~SDIVMOD10_16"); return true; }
-        if (s16 == 100)  { cg_emit_jsl(e, "~SDIVMOD10_16"); cg_emit_jsl(e, "~SDIVMOD10_16"); return true; }
-        if (s16 == 1000) { cg_emit_jsl(e, "~SDIVMOD10_16"); cg_emit_jsl(e, "~SDIVMOD10_16"); cg_emit_jsl(e, "~SDIVMOD10_16"); return true; }
+        if (s16 == 100 && cg_const_inline_allowed(8, 7))  { cg_emit_jsl(e, "~SDIVMOD10_16"); cg_emit_jsl(e, "~SDIVMOD10_16"); return true; }
+        if (s16 == 1000 && cg_const_inline_allowed(12, 7)) { cg_emit_jsl(e, "~SDIVMOD10_16"); cg_emit_jsl(e, "~SDIVMOD10_16"); cg_emit_jsl(e, "~SDIVMOD10_16"); return true; }
         if (s16 == 3)    { cg_emit_jsl(e, "~SDIVMOD3_16"); return true; }
         if (s16 == 5)    { cg_emit_jsl(e, "~SDIVMOD5_16"); return true; }
     } else {
         if (s16 == 10)   { cg_emit_jsl(e, "~SMOD10_16"); return true; }
         if (s16 == 3)    { cg_emit_jsl(e, "~SMOD3_16"); return true; }
         if ((s16 & (s16 - 1)) == 0) {
+            if (!cg_const_inline_allowed(20, 7)) return false;
             int id = cg_lbl_id++;
             cg_emit_stack_rel(e, "LDA", 1);
             cg_emit_branch_lbl(e, "BPL", "WSM", id);
@@ -1094,6 +1158,7 @@ static bool emit_const_long_op(cg_emitter_t *e, uint32_t uval, cg_ir_node_t *use
                     cg_emit_stack_rel(e, "STA", 1);
                 } else if (k == 16) {
                     cg_emit_stack_rel(e, "LDA", 3);
+                    cg_emit_immediate(e, "AND", 0x00FF);
                     cg_emit_stack_rel(e, "STA", 1);
                 } else {
                     cg_emit_stack_rel(e, "LDA", 3);
@@ -1103,6 +1168,20 @@ static bool emit_const_long_op(cg_emitter_t *e, uint32_t uval, cg_ir_node_t *use
                 }
                 cg_emit_immediate(e, "LDA", 0);
                 cg_emit_stack_rel(e, "STA", 3);
+                /* The skipped conversion to byte also narrowed the 32-bit
+                 * stack slot to a word (PLA/PLX/PHA).  Drop the high word
+                 * here, or later arguments and the return address are
+                 * displaced by two bytes. */
+                cg_emit_implied(e, "PLA");
+                cg_emit_implied(e, "PLX");
+                if ((cg_type_t)use->next->r == CG_TYPE_BYTE) {
+                    cg_emit_immediate(e, "CMP", 0x0080);
+                    { int sx = cg_lbl_id++;
+                      cg_emit_bcc_over(e, sx);
+                      cg_emit_immediate(e, "ORA", 0xFF00);
+                      cg_emit_lbl(e, "SX", sx); }
+                }
+                cg_emit_implied(e, "PHA");
                 *end_node = use->next;
                 return true;
             }
@@ -1178,10 +1257,12 @@ static bool emit_const_long_op(cg_emitter_t *e, uint32_t uval, cg_ir_node_t *use
         }
         stack_mul32_plan_t mp;
         if (!stack_mul32_plan(uval, &mp)) {
+            if (!cg_const_inline_allowed(stack_binary_long_mul_bytes(uval), 10)) return false;
             emit_const_long_mul_binary(e, uval);
             *end_node = use;
             return true;
         }
+        if (!cg_const_inline_allowed(stack_long_plan_bytes(&mp), 10)) return false;
         if (mp.d1 > 0) emit_const_long_mul_step(e, mp.d1, mp.sub1);
         if (mp.d2 > 0) emit_const_long_mul_step(e, mp.d2, mp.sub2);
         if (mp.tz > 0) emit_const_long_shift(e, mp.tz, PC_SLL);
@@ -1216,7 +1297,7 @@ static bool emit_const_long_op(cg_emitter_t *e, uint32_t uval, cg_ir_node_t *use
             *end_node = use;
             return true;
         }
-        if (uval == 1000u) {
+        if (uval == 1000u && cg_const_inline_allowed(12, 10)) {
             cg_emit_jsl(e, "~UDIVMOD10_32");
             cg_emit_jsl(e, "~UDIVMOD10_32");
             cg_emit_jsl(e, "~UDIVMOD10_32");
@@ -1227,13 +1308,14 @@ static bool emit_const_long_op(cg_emitter_t *e, uint32_t uval, cg_ir_node_t *use
         if (uval == 5u)     { cg_emit_jsl(e, "~UDIVMOD5_32"); *end_node = use; return true; }
         if (uval == 60u)    { cg_emit_jsl(e, "~UDIVMOD60_32"); *end_node = use; return true; }
         if (uval == 3600u)  { cg_emit_jsl(e, "~UDIVMOD60_32"); cg_emit_jsl(e, "~UDIVMOD60_32"); *end_node = use; return true; }
-        if (uval == 86400u) { cg_emit_jsl(e, "~UDIVMOD60_32"); cg_emit_jsl(e, "~UDIVMOD60_32"); emit_const_long_shift(e, 3, PC_SLR); cg_emit_jsl(e, "~UDIVMOD3_32"); *end_node = use; return true; }
+        if (uval == 86400u && cg_const_inline_allowed(30, 10)) { cg_emit_jsl(e, "~UDIVMOD60_32"); cg_emit_jsl(e, "~UDIVMOD60_32"); emit_const_long_shift(e, 3, PC_SLR); cg_emit_jsl(e, "~UDIVMOD3_32"); *end_node = use; return true; }
         if (uval != 0u) {
             int tz = 0;
             uint32_t odd = uval;
             while ((odd & 1u) == 0u) { odd >>= 1; tz++; }
             if (tz > 0 && (odd == 5u || odd == 3u)) {
                 int sh = (odd == 5u) ? (tz - 1) : tz;
+                if (sh > 0 && !cg_const_inline_allowed(18, 10)) return false;
                 if (sh > 0) emit_const_long_shift(e, sh, PC_SLR);
                 cg_emit_jsl(e, odd == 5u ? "~UDIVMOD10_32" : "~UDIVMOD3_32");
                 *end_node = use;
@@ -1258,9 +1340,9 @@ static bool emit_const_long_op(cg_emitter_t *e, uint32_t uval, cg_ir_node_t *use
         if (s32 <= 0) return false;
         if (s32 == 10)   { cg_emit_jsl(e, "~SDIVMOD10_32"); *end_node = use; return true; }
         if (s32 == 100)  { cg_emit_jsl(e, "~SDIVMOD10_32"); cg_emit_jsl(e, "~SDIVMOD10_32"); *end_node = use; return true; }
-        if (s32 == 1000) { cg_emit_jsl(e, "~SDIVMOD10_32"); cg_emit_jsl(e, "~SDIVMOD10_32"); cg_emit_jsl(e, "~SDIVMOD10_32"); *end_node = use; return true; }
+        if (s32 == 1000 && cg_const_inline_allowed(12, 10)) { cg_emit_jsl(e, "~SDIVMOD10_32"); cg_emit_jsl(e, "~SDIVMOD10_32"); cg_emit_jsl(e, "~SDIVMOD10_32"); *end_node = use; return true; }
         if (s32 == 3)    { cg_emit_jsl(e, "~SDIVMOD3_32"); *end_node = use; return true; }
-        if (lshift >= 0 && lshift <= 30) {
+        if (lshift >= 0 && lshift <= 30 && cg_const_inline_allowed(28, 10)) {
             if (lshift > 0) {
                 int id = cg_lbl_id++;
                 uint32_t bias = uval - 1u;
@@ -1286,7 +1368,7 @@ static bool emit_const_long_op(cg_emitter_t *e, uint32_t uval, cg_ir_node_t *use
         if (s32 <= 0) return false;
         if (s32 == 10) { cg_emit_jsl(e, "~SMOD10_32"); *end_node = use; return true; }
         if (s32 == 3)  { cg_emit_jsl(e, "~SMOD3_32"); *end_node = use; return true; }
-        if (lshift >= 0 && lshift <= 30) {
+        if (lshift >= 0 && lshift <= 30 && cg_const_inline_allowed(36, 10)) {
             int id = cg_lbl_id++;
             uint32_t mask = uval - 1u;
             cg_emit_stack_rel(e, "LDA", 3);
