@@ -2002,6 +2002,7 @@ static void acc_call(cg_emitter_t *e, const acc_t *a, const ax_t *x, int depth) 
  * The result is left on the stack. */
 static void acc_emit_wide_shift(cg_emitter_t *e, int op, int k, int tmp_dp);
 static void acc_wlabel(cg_emitter_t *e, const char *branch, int id);
+static int acc_pow2_u32(uint32_t v);
 
 static bool acc_fits_u16(const ax_t *x) {
     uint32_t v;
@@ -2058,7 +2059,47 @@ static void acc_push_u16_of_wide(cg_emitter_t *e, const acc_t *a, const ax_t *x,
     cg_emit_implied(e, "PHA");
 }
 
+/* Wave 4e: generalized c_num-style div/mod fusion across non-aliasing statements. */
+static const ax_t *acc_fused_mod_node = NULL;
+static int acc_fused_mod_dp = -1;
+static const char *acc_fused_mod_hlp = NULL;
+static bool acc_fused_mod_wide = false;
+static bool acc_fused_mod_signed = false;
+
 static void acc_runtime(cg_emitter_t *e, const acc_t *a, const ax_t *x, int depth) {
+    if (x == acc_fused_mod_node && acc_fused_mod_hlp) {
+        const char *hlp = acc_fused_mod_hlp;
+        int dp = acc_fused_mod_dp;
+        bool wide = acc_fused_mod_wide;
+        bool sgn = acc_fused_mod_signed;
+        acc_fused_mod_node = NULL;
+        acc_push(e, a, x->l, depth);
+        cg_emit_jsl(e, hlp);
+        if (wide) {
+            cg_emit_implied(e, "PLA");
+            acc_direct(e, "STA", dp);
+            cg_emit_implied(e, "PLA");
+            acc_direct(e, "STA", dp + 2);
+            if (sgn) {
+                int id1 = acc_label_seq++;
+                cg_emit_immediate(e, "LDX", 0);
+                cg_emit_implied(e, "TYA");
+                acc_wlabel(e, "BPL", id1);
+                cg_emit_implied(e, "DEX");
+                acc_wlabel(e, NULL, id1);
+                cg_emit_implied(e, "PHX");
+                cg_emit_implied(e, "PHY");
+            } else {
+                cg_emit_pea_value(e, 0);
+                cg_emit_implied(e, "PHY");
+            }
+        } else {
+            cg_emit_implied(e, "PLA");
+            acc_direct(e, "STA", dp);
+            cg_emit_implied(e, "PHY");
+        }
+        return;
+    }
     if (x->n->opcode == PC_MPL || x->n->opcode == PC_UML) {
         if (acc_fits_u16(x->l) && acc_fits_u16(x->r)) {
             acc_push_u16_of_wide(e, a, x->l, depth);
@@ -2101,6 +2142,16 @@ static void acc_runtime(cg_emitter_t *e, const acc_t *a, const ax_t *x, int dept
                     cg_emit_jsl(e, "~UDIVMOD3_16");
                     return;
                 }
+                if (u16 == 5u) {
+                    acc_push(e, a, x->l, depth);
+                    cg_emit_jsl(e, "~UDIVMOD5_16");
+                    return;
+                }
+                if (u16 == 60u) {
+                    acc_push(e, a, x->l, depth);
+                    cg_emit_jsl(e, "~UDIVMOD60_16");
+                    return;
+                }
                 int tz = 0;
                 uint16_t odd = u16;
                 while ((odd & 1u) == 0u) { odd >>= 1; tz++; }
@@ -2126,6 +2177,48 @@ static void acc_runtime(cg_emitter_t *e, const acc_t *a, const ax_t *x, int dept
                 if (u16 == 3u) {
                     acc_push(e, a, x->l, depth);
                     cg_emit_jsl(e, "~UMOD3_16");
+                    return;
+                }
+                if (u16 == 5u) {
+                    acc_push(e, a, x->l, depth);
+                    cg_emit_jsl(e, "~UMOD5_16");
+                    return;
+                }
+                if (u16 == 60u) {
+                    acc_push(e, a, x->l, depth);
+                    cg_emit_jsl(e, "~UMOD60_16");
+                    return;
+                }
+            }
+        }
+    }
+    if (x->n->opcode == PC_DVI || x->n->opcode == PC_MOD) {
+        uint32_t cv = 0;
+        if (acc_const(x->r, &cv)) {
+            int16_t s16 = (int16_t)(cv & 0xFFFFu);
+            if (x->n->opcode == PC_DVI) {
+                if (s16 == 10) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SDIVMOD10_16"); return; }
+                if (s16 == 100) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SDIVMOD10_16"); cg_emit_jsl(e, "~SDIVMOD10_16"); return; }
+                if (s16 == 1000) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SDIVMOD10_16"); cg_emit_jsl(e, "~SDIVMOD10_16"); cg_emit_jsl(e, "~SDIVMOD10_16"); return; }
+                if (s16 == 3) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SDIVMOD3_16"); return; }
+            } else {
+                if (s16 == 10) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SMOD10_16"); return; }
+                if (s16 == 3) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SMOD3_16"); return; }
+                if (s16 > 0 && (s16 & (s16 - 1)) == 0) {
+                    int id1 = acc_label_seq++, id2 = acc_label_seq++;
+                    acc_eval(e, a, x->l, depth);
+                    cg_emit_implied(e, "TAY");
+                    acc_wlabel(e, "BPL", id1);
+                    cg_emit_immediate(e, "EOR", 0xFFFF);
+                    cg_emit_implied(e, "INC A");
+                    cg_emit_immediate(e, "AND", (int)(s16 - 1));
+                    cg_emit_immediate(e, "EOR", 0xFFFF);
+                    cg_emit_implied(e, "INC A");
+                    acc_wlabel(e, "BRA", id2);
+                    acc_wlabel(e, NULL, id1);
+                    cg_emit_immediate(e, "AND", (int)(s16 - 1));
+                    acc_wlabel(e, NULL, id2);
+                    cg_emit_implied(e, "PHA");
                     return;
                 }
             }
@@ -2158,6 +2251,34 @@ static void acc_runtime(cg_emitter_t *e, const acc_t *a, const ax_t *x, int dept
                     cg_emit_jsl(e, "~UDIVMOD3_32");
                     return;
                 }
+                if (cv == 5u) {
+                    acc_push(e, a, x->l, depth);
+                    cg_emit_jsl(e, "~UDIVMOD5_32");
+                    return;
+                }
+                if (cv == 60u) {
+                    acc_push(e, a, x->l, depth);
+                    cg_emit_jsl(e, "~UDIVMOD60_32");
+                    return;
+                }
+                if (cv == 3600u) {
+                    acc_push(e, a, x->l, depth);
+                    cg_emit_jsl(e, "~UDIVMOD60_32");
+                    cg_emit_jsl(e, "~UDIVMOD60_32");
+                    return;
+                }
+                if (cv == 86400u) {
+                    acc_push(e, a, x->l, depth);
+                    cg_emit_jsl(e, "~UDIVMOD60_32");
+                    cg_emit_jsl(e, "~UDIVMOD60_32");
+                    cg_emit_implied(e, "PLA");
+                    cg_emit_implied(e, "PLX");
+                    acc_emit_wide_shift(e, PC_SLR, 3, 0);
+                    cg_emit_implied(e, "PHX");
+                    cg_emit_implied(e, "PHA");
+                    cg_emit_jsl(e, "~UDIVMOD3_32");
+                    return;
+                }
                 int tz = 0;
                 uint32_t odd = cv;
                 while ((odd & 1u) == 0u) { odd >>= 1; tz++; }
@@ -2168,7 +2289,7 @@ static void acc_runtime(cg_emitter_t *e, const acc_t *a, const ax_t *x, int dept
                         cg_emit_jsl(e, "~UDIVMOD10_32");
                         return;
                     }
-                    if (sh >= 16) {
+                    if (sh > 0 && sh < 32) {
                         acc_eval_wide(e, a, x->l, depth);
                         acc_emit_wide_shift(e, PC_SLR, sh, 0);
                         cg_emit_implied(e, "PHX");
@@ -2178,14 +2299,108 @@ static void acc_runtime(cg_emitter_t *e, const acc_t *a, const ax_t *x, int dept
                     }
                 }
             } else {
-                if (cv == 10u) {
-                    acc_push(e, a, x->l, depth);
-                    cg_emit_jsl(e, "~UMOD10_32");
+                if (cv == 10u) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~UMOD10_32"); return; }
+                if (cv == 3u)  { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~UMOD3_32"); return; }
+                if (cv == 5u)  { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~UMOD5_32"); return; }
+                if (cv == 60u) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~UMOD60_32"); return; }
+                if (cv == 100u){ acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~UMOD100_32"); return; }
+                if (cv == 400u) {
+                    acc_eval_wide(e, a, x->l, depth);
+                    cg_emit_implied(e, "PHA");
+                    acc_emit_wide_shift(e, PC_SLR, 2, 0);
+                    cg_emit_implied(e, "PHX");
+                    cg_emit_implied(e, "PHA");
+                    cg_emit_jsl(e, "~UMOD100_32");
+                    cg_emit_implied(e, "PLA");
+                    cg_emit_implied(e, "PLX");
+                    cg_emit_implied(e, "ASL A");
+                    cg_emit_implied(e, "ASL A");
+                    cg_emit_implied(e, "TAX");
+                    cg_emit_implied(e, "PLA");
+                    cg_emit_immediate(e, "AND", 3);
+                    cg_emit_implied(e, "PHX");
+                    cg_emit_stack_rel(e, "ORA", 1);
+                    cg_emit_implied(e, "PLX");
+                    cg_emit_pea_value(e, 0);
+                    cg_emit_implied(e, "PHA");
                     return;
                 }
-                if (cv == 3u) {
-                    acc_push(e, a, x->l, depth);
-                    cg_emit_jsl(e, "~UMOD3_32");
+            }
+        }
+    }
+    if (x->n->opcode == PC_DVL || x->n->opcode == PC_MDL) {
+        uint32_t cv = 0;
+        if (acc_const(x->r, &cv) && (int32_t)cv > 0) {
+            int32_t s32 = (int32_t)cv;
+            if (x->n->opcode == PC_DVL) {
+                if (s32 == 10) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SDIVMOD10_32"); return; }
+                if (s32 == 100) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SDIVMOD10_32"); cg_emit_jsl(e, "~SDIVMOD10_32"); return; }
+                if (s32 == 1000) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SDIVMOD10_32"); cg_emit_jsl(e, "~SDIVMOD10_32"); cg_emit_jsl(e, "~SDIVMOD10_32"); return; }
+                if (s32 == 3) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SDIVMOD3_32"); return; }
+                int sh = acc_pow2_u32(cv);
+                if (sh >= 0 && sh <= 30) {
+                    acc_eval_wide(e, a, x->l, depth);
+                    if (sh > 0) {
+                        int id1 = acc_label_seq++;
+                        uint32_t bias = cv - 1u;
+                        cg_emit_implied(e, "CPX #$0000");
+                        acc_wlabel(e, "BPL", id1);
+                        cg_emit_implied(e, "CLC");
+                        cg_emit_immediate(e, "ADC", (int)(bias & 0xFFFFu));
+                        cg_emit_implied(e, "TAY");
+                        cg_emit_implied(e, "TXA");
+                        cg_emit_immediate(e, "ADC", (int)(bias >> 16));
+                        cg_emit_implied(e, "TAX");
+                        cg_emit_implied(e, "TYA");
+                        acc_wlabel(e, NULL, id1);
+                        acc_emit_wide_shift(e, PC_SAR, sh, 0);
+                    }
+                    cg_emit_implied(e, "PHX");
+                    cg_emit_implied(e, "PHA");
+                    return;
+                }
+            } else {
+                if (s32 == 10) { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SMOD10_32"); return; }
+                if (s32 == 3)  { acc_push(e, a, x->l, depth); cg_emit_jsl(e, "~SMOD3_32"); return; }
+                int sh = acc_pow2_u32(cv);
+                if (sh >= 0 && sh <= 30) {
+                    int id1 = acc_label_seq++, id2 = acc_label_seq++;
+                    uint32_t mask = cv - 1u;
+                    acc_eval_wide(e, a, x->l, depth);
+                    cg_emit_implied(e, "CPX #$0000");
+                    acc_wlabel(e, "BPL", id1);
+                    /* negate |x| -> mask -> negate back */
+                    cg_emit_immediate(e, "EOR", 0xFFFF);
+                    cg_emit_implied(e, "CLC");
+                    cg_emit_immediate(e, "ADC", 1);
+                    cg_emit_implied(e, "TAY");
+                    cg_emit_implied(e, "TXA");
+                    cg_emit_immediate(e, "EOR", 0xFFFF);
+                    cg_emit_immediate(e, "ADC", 0);
+                    cg_emit_immediate(e, "AND", (int)(mask >> 16));
+                    cg_emit_implied(e, "TAX");
+                    cg_emit_implied(e, "TYA");
+                    cg_emit_immediate(e, "AND", (int)(mask & 0xFFFFu));
+                    cg_emit_immediate(e, "EOR", 0xFFFF);
+                    cg_emit_implied(e, "CLC");
+                    cg_emit_immediate(e, "ADC", 1);
+                    cg_emit_implied(e, "TAY");
+                    cg_emit_implied(e, "TXA");
+                    cg_emit_immediate(e, "EOR", 0xFFFF);
+                    cg_emit_immediate(e, "ADC", 0);
+                    cg_emit_implied(e, "TAX");
+                    cg_emit_implied(e, "TYA");
+                    acc_wlabel(e, "BRA", id2);
+                    acc_wlabel(e, NULL, id1);
+                    cg_emit_immediate(e, "AND", (int)(mask & 0xFFFFu));
+                    cg_emit_implied(e, "TAY");
+                    cg_emit_implied(e, "TXA");
+                    cg_emit_immediate(e, "AND", (int)(mask >> 16));
+                    cg_emit_implied(e, "TAX");
+                    cg_emit_implied(e, "TYA");
+                    acc_wlabel(e, NULL, id2);
+                    cg_emit_implied(e, "PHX");
+                    cg_emit_implied(e, "PHA");
                     return;
                 }
             }
@@ -4037,6 +4252,116 @@ static bool acc_same_simple_word(const ax_t *u, const ax_t *v) {
     return false;
 }
 
+static int acc_store_dp_off(const acc_t *a, const as_t *st);
+static int acc_count_dp_refs(const acc_t *a, const ax_t *x, int dp, bool wide) {
+    if (!x || !x->n) return 0;
+    int op = x->n->opcode;
+    if (op == PC_LOD || op == PC_LOP || op == PC_LLA || op == PC_LAP) {
+        int d = dp_of(a, x->n);
+        if (d == dp || (wide && d == dp + 2)) return 1;
+    }
+    int c = acc_count_dp_refs(a, x->l, dp, wide) + acc_count_dp_refs(a, x->r, dp, wide);
+    c += acc_count_dp_refs(a, x->sib, dp, wide);
+    return c;
+}
+
+static bool acc_expr_takes_addr(const acc_t *a, const ax_t *x, int dp, bool wide) {
+    if (!x || !x->n) return false;
+    int op = x->n->opcode;
+    if (op == PC_LLA || op == PC_LAP) {
+        int d = dp_of(a, x->n);
+        if (d == dp || (wide && d == dp + 2)) return true;
+    }
+    if (acc_expr_takes_addr(a, x->l, dp, wide) || acc_expr_takes_addr(a, x->r, dp, wide)) return true;
+    return acc_expr_takes_addr(a, x->sib, dp, wide);
+    return false;
+}
+
+static const ax_t *acc_find_const_mod(const acc_t *a, const ax_t *x,
+                                      int *out_dp, uint32_t *out_c,
+                                      bool *out_wide, bool *out_sgn) {
+    if (!x || !x->n) return NULL;
+    int op = x->n->opcode;
+    if (op == PC_ULM || op == PC_MDL || op == PC_UIM || op == PC_MOD) {
+        bool wide = (op == PC_ULM || op == PC_MDL);
+        bool sgn  = (op == PC_MDL || op == PC_MOD);
+        uint32_t cv = 0;
+        if (acc_const(x->r, &cv)) {
+            uint32_t c = wide ? cv : (cv & 0xFFFFu);
+            bool ok = sgn ? (c == 10u || c == 3u) : (c == 10u || c == 3u || c == 5u || c == 60u);
+            if (ok && x->l && x->l->n &&
+                (x->l->n->opcode == PC_LOD || x->l->n->opcode == PC_LOP) &&
+                (!wide || is_wide_dp(x->l))) {
+                *out_dp = dp_of(a, x->l->n);
+                *out_c = c;
+                *out_wide = wide;
+                *out_sgn = sgn;
+                return x;
+            }
+        }
+    }
+    const ax_t *f = acc_find_const_mod(a, x->l, out_dp, out_c, out_wide, out_sgn);
+    if (f) return f;
+    return acc_find_const_mod(a, x->r, out_dp, out_c, out_wide, out_sgn);
+}
+
+static bool acc_stmt_blocks_divmod_fusion(const acc_t *a, const as_t *st, int dp, bool wide) {
+    if (st->kind != AS_STORE) return true;
+    int d = wide ? acc_store_dp_off(a, st) : acc_store_dp_off_w(a, st, false);
+    if (d == dp || (wide && d == dp + 2)) return true;
+    if (acc_count_dp_refs(a, st->dst, dp, wide) > 0) return true;
+    if (acc_count_dp_refs(a, st->val, dp, wide) > 0) return true;
+    if (st->val && st->val->n && (st->val->n->opcode == PC_CUP || st->val->n->opcode == PC_CUI)) return true;
+    return false;
+}
+
+static int acc_try_fuse_cnum_mod_div(const acc_t *a, int i) {
+    const as_t *si = &a->stmts[i];
+    if (si->kind != AS_STORE) return -1;
+    int dp = -1; uint32_t cv = 0; bool wide = false, sgn = false;
+    const ax_t *mn = acc_find_const_mod(a, si->val, &dp, &cv, &wide, &sgn);
+    if (!mn || dp < 0) return -1;
+    /* Soundness: &v must never be taken as an rvalue anywhere in the function. */
+    for (int k = 0; k < a->stmt_count; k++) {
+        const as_t *sk = &a->stmts[k];
+        if (acc_expr_takes_addr(a, sk->val, dp, wide)) return -1;
+    }
+    int dst_dp = wide ? acc_store_dp_off(a, si) : acc_store_dp_off_w(a, si, false);
+    if (dst_dp == dp) return -1;
+    if (acc_count_dp_refs(a, si->dst, dp, wide) != 0) return -1;
+    if (acc_count_dp_refs(a, si->val, dp, wide) != 1) return -1;
+    pcode_t div_op = wide ? (sgn ? PC_DVL : PC_UDL) : (sgn ? PC_DVI : PC_UDI);
+    for (int j = i + 1; j < a->stmt_count; j++) {
+        const as_t *sj = &a->stmts[j];
+        if (sj->kind == AS_STORE && sj->val && sj->val->n && sj->val->n->opcode == div_op) {
+            int jd = wide ? acc_store_dp_off(a, sj) : acc_store_dp_off_w(a, sj, false);
+            uint32_t jcv = 0;
+            if (jd == dp && sj->val->l && sj->val->l->n &&
+                (sj->val->l->n->opcode == PC_LOD || sj->val->l->n->opcode == PC_LOP) &&
+                dp_of(a, sj->val->l->n) == dp &&
+                acc_const(sj->val->r, &jcv) &&
+                (wide ? jcv : (jcv & 0xFFFFu)) == cv) {
+                const char *hlp = NULL;
+                if (wide) {
+                    if (sgn) hlp = (cv == 10u) ? "~SDIVMOD10_32" : "~SDIVMOD3_32";
+                    else hlp = (cv == 10u) ? "~UDIVMOD10_32" : (cv == 3u) ? "~UDIVMOD3_32" : (cv == 5u) ? "~UDIVMOD5_32" : "~UDIVMOD60_32";
+                } else {
+                    if (sgn) hlp = (cv == 10u) ? "~SDIVMOD10_16" : "~SDIVMOD3_16";
+                    else hlp = (cv == 10u) ? "~UDIVMOD10_16" : (cv == 3u) ? "~UDIVMOD3_16" : (cv == 5u) ? "~UDIVMOD5_16" : "~UDIVMOD60_16";
+                }
+                acc_fused_mod_node = mn;
+                acc_fused_mod_dp = dp;
+                acc_fused_mod_hlp = hlp;
+                acc_fused_mod_wide = wide;
+                acc_fused_mod_signed = sgn;
+                return j;
+            }
+        }
+        if (acc_stmt_blocks_divmod_fusion(a, sj, dp, wide)) return -1;
+    }
+    return -1;
+}
+
 static bool acc_try_fuse_divmod16(cg_emitter_t *e, const acc_t *a,
                                   const as_t *s1, const as_t *s2) {
     if (s1->kind != AS_STORE || s2->kind != AS_STORE) return false;
@@ -4045,33 +4370,44 @@ static bool acc_try_fuse_divmod16(cg_emitter_t *e, const acc_t *a,
     int d2 = acc_store_dp_off_w(a, s2, false);
     if (d1 < 0 || d2 < 0) return false;
     int op1 = s1->val->n->opcode, op2 = s2->val->n->opcode;
-    if (!((op1 == PC_UDI && op2 == PC_UIM) || (op1 == PC_UIM && op2 == PC_UDI)))
-        return false;
+    bool is_u = ((op1 == PC_UDI && op2 == PC_UIM) || (op1 == PC_UIM && op2 == PC_UDI));
+    bool is_s = ((op1 == PC_DVI && op2 == PC_MOD) || (op1 == PC_MOD && op2 == PC_DVI));
+    if (!is_u && !is_s) return false;
     if (s1->val->l->n->opcode != PC_LOD && s1->val->l->n->opcode != PC_LOP) return false;
     if (!acc_same_simple_word(s1->val->l, s2->val->l)) return false;
     if (!acc_same_simple_word(s1->val->r, s2->val->r)) return false;
     if (d1 == dp_of(a, s1->val->l->n)) return false;
     if ((s1->val->r->n->opcode == PC_LOD || s1->val->r->n->opcode == PC_LOP) &&
         d1 == dp_of(a, s1->val->r->n)) return false;
-    int qd = (op1 == PC_UDI) ? d1 : d2;
-    int rd = (op1 == PC_UIM) ? d1 : d2;
+    int qd = (op1 == PC_UDI || op1 == PC_DVI) ? d1 : d2;
+    int rd = (op1 == PC_UIM || op1 == PC_MOD) ? d1 : d2;
     uint32_t cv = 0;
     if (acc_const(s1->val->r, &cv)) {
         uint16_t u16 = (uint16_t)(cv & 0xFFFFu);
-        if (u16 == 10u || u16 == 3u) {
+        const char *hlp = NULL;
+        if (is_u) {
+            if (u16 == 10u) hlp = "~UDIVMOD10_16";
+            else if (u16 == 3u) hlp = "~UDIVMOD3_16";
+            else if (u16 == 5u) hlp = "~UDIVMOD5_16";
+            else if (u16 == 60u) hlp = "~UDIVMOD60_16";
+        } else {
+            if (u16 == 10u) hlp = "~SDIVMOD10_16";
+            else if (u16 == 3u) hlp = "~SDIVMOD3_16";
+        }
+        if (hlp) {
             acc_push(e, a, s1->val->l, 0);
-            cg_emit_jsl(e, u16 == 10u ? "~UDIVMOD10_16" : "~UDIVMOD3_16");
+            cg_emit_jsl(e, hlp);
             cg_emit_implied(e, "PLA");
             acc_direct(e, "STA", qd);
             acc_direct(e, "STY", rd);
             acc_in_a = false;
             return true;
         }
-        if (u16 != 0u && (u16 & (u16 - 1u)) == 0u) return false;
+        if (u16 != 0u && (u16 & (u16 - 1u)) == 0u && (is_u || (int16_t)u16 > 0)) return false;
     }
     acc_push(e, a, s1->val->l, 0);
     acc_push(e, a, s1->val->r, 0);
-    cg_emit_jsl(e, "~UDIVMOD16");
+    cg_emit_jsl(e, is_u ? "~UDIVMOD16" : "~SDIVMOD16");
     cg_emit_implied(e, "PLA");
     acc_direct(e, "STA", rd);
     cg_emit_implied(e, "PLA");
@@ -4106,33 +4442,55 @@ static bool acc_try_fuse_divmod(cg_emitter_t *e, const acc_t *a,
     int d2 = acc_store_dp_off(a, s2);
     if (d1 < 0 || d2 < 0) return false;
     int op1 = s1->val->n->opcode, op2 = s2->val->n->opcode;
-    if (!((op1 == PC_UDL && op2 == PC_ULM) || (op1 == PC_ULM && op2 == PC_UDL)))
-        return false;
+    bool is_u = ((op1 == PC_UDL && op2 == PC_ULM) || (op1 == PC_ULM && op2 == PC_UDL));
+    bool is_s = ((op1 == PC_DVL && op2 == PC_MDL) || (op1 == PC_MDL && op2 == PC_DVL));
+    if (!is_u && !is_s) return false;
     if (!is_wide_dp(s1->val->l)) return false;
     if (!acc_same_simple_wide(s1->val->l, s2->val->l)) return false;
     if (!acc_same_simple_wide(s1->val->r, s2->val->r)) return false;
     if (d1 == dp_of(a, s1->val->l->n)) return false;
     if (is_wide_dp(s1->val->r) && d1 == dp_of(a, s1->val->r->n)) return false;
-    int qd = (op1 == PC_UDL) ? d1 : d2;
-    int rd = (op1 == PC_ULM) ? d1 : d2;
+    int qd = (op1 == PC_UDL || op1 == PC_DVL) ? d1 : d2;
+    int rd = (op1 == PC_ULM || op1 == PC_MDL) ? d1 : d2;
     uint32_t cv = 0;
-    if (acc_const(s1->val->r, &cv) && (cv == 10u || cv == 3u)) {
-        acc_push(e, a, s1->val->l, 0);
-        cg_emit_jsl(e, cv == 10u ? "~UDIVMOD10_32" : "~UDIVMOD3_32");
-        cg_emit_implied(e, "PLA");
-        acc_direct(e, "STA", qd);
-        cg_emit_implied(e, "PLA");
-        acc_direct(e, "STA", qd + 2);
-        acc_direct(e, "STY", rd);
-        acc_direct(e, "STZ", rd + 2);
-        acc_in_a = false;
-        return true;
+    if (acc_const(s1->val->r, &cv)) {
+        const char *hlp = NULL;
+        if (is_u) {
+            if (cv == 10u) hlp = "~UDIVMOD10_32";
+            else if (cv == 3u) hlp = "~UDIVMOD3_32";
+            else if (cv == 5u) hlp = "~UDIVMOD5_32";
+            else if (cv == 60u) hlp = "~UDIVMOD60_32";
+        } else {
+            if (cv == 10u) hlp = "~SDIVMOD10_32";
+            else if (cv == 3u) hlp = "~SDIVMOD3_32";
+        }
+        if (hlp) {
+            acc_push(e, a, s1->val->l, 0);
+            cg_emit_jsl(e, hlp);
+            cg_emit_implied(e, "PLA");
+            acc_direct(e, "STA", qd);
+            cg_emit_implied(e, "PLA");
+            acc_direct(e, "STA", qd + 2);
+            acc_direct(e, "STY", rd);
+            if (is_u) {
+                acc_direct(e, "STZ", rd + 2);
+            } else {
+                int id1 = acc_label_seq++;
+                cg_emit_immediate(e, "LDX", 0);
+                cg_emit_implied(e, "TYA");
+                acc_wlabel(e, "BPL", id1);
+                cg_emit_implied(e, "DEX");
+                acc_wlabel(e, NULL, id1);
+                acc_direct(e, "STX", rd + 2);
+            }
+            acc_in_a = false;
+            return true;
+        }
+        if (acc_pow2_u32(cv) >= 0 && (is_u || (int32_t)cv > 0)) return false;
     }
-    if (acc_const(s1->val->r, &cv) && acc_pow2_u32(cv) >= 0)
-        return false;
     acc_push(e, a, s1->val->l, 0);
     acc_push(e, a, s1->val->r, 0);
-    cg_emit_jsl(e, "~UDIVMOD32");
+    cg_emit_jsl(e, is_u ? "~UDIVMOD32" : "~SDIVMOD32");
     cg_emit_implied(e, "PLA");
     acc_direct(e, "STA", rd);
     cg_emit_implied(e, "PLA");
@@ -4375,7 +4733,9 @@ bool cg_acc_function(cg_emitter_t *e, const char *name, const char *entry_alias,
     bool early = returns > (tail_ret ? 1 : 0);  /* a return that must branch to the exit */
     snprintf(exit_label, sizeof(exit_label), "_ACX%d", acc_label_seq++);
     acc_sw_n = 0;                               /* CG-mpw-switch */
+    int skip_div_idx = -1;
     for (int i = 0; i < a.stmt_count; i++) {
+        if (i == skip_div_idx) { skip_div_idx = -1; continue; }
         const as_t *st = &a.stmts[i];
         acc_mark(e, st->n);                     /* CG-acc-lines */
         switch (st->kind) {
@@ -4383,6 +4743,10 @@ bool cg_acc_function(cg_emitter_t *e, const char *name, const char *entry_alias,
             if (i + 1 < a.stmt_count && (acc_try_fuse_divmod(e, &a, st, &a.stmts[i + 1]) || acc_try_fuse_divmod16(e, &a, st, &a.stmts[i + 1]))) {
                 i++;
                 break;
+            }
+            if (skip_div_idx < 0) {
+                int fj = acc_try_fuse_cnum_mod_div(&a, i);
+                if (fj > i) skip_div_idx = fj;
             }
             acc_store(e, &a, st, i > 0 && acc_in_a && acc_kept(&a.stmts[i - 1], st));
             break;

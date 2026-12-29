@@ -716,7 +716,7 @@ static bool try_fuse_stack_divmod_const(cg_emitter_t *e, cg_ir_node_t *load_node
                                         uint32_t uval, cg_ir_node_t *ulm_node,
                                         int local_size) {
     if (!load_node || !ulm_node || ulm_node->opcode != PC_ULM) return false;
-    if (uval != 10u && uval != 3u) return false;
+    if (uval != 10u && uval != 3u && uval != 5u && uval != 60u) return false;
     if (load_node->opcode != PC_LOD && load_node->opcode != PC_LOP) return false;
     if (!cg_type_is_long_sized(load_node->optype)) return false;
     bool is_param = (load_node->opcode == PC_LOP);
@@ -743,7 +743,7 @@ static bool try_fuse_stack_divmod_const(cg_emitter_t *e, cg_ir_node_t *load_node
                 (uint32_t)n2->operand.long_val == uval &&
                 n3 && n3->opcode == PC_UDL &&
                 n4 && n4->opcode == PC_STO && cg_type_is_long_sized(n4->optype)) {
-                cg_emit_jsl(e, uval == 10u ? "~UDIVMOD10_32" : "~UDIVMOD3_32");
+                cg_emit_jsl(e, uval == 10u ? "~UDIVMOD10_32" : uval == 3u ? "~UDIVMOD3_32" : uval == 5u ? "~UDIVMOD5_32" : "~UDIVMOD60_32");
                 int dp_off = is_param ? (local_size + 4 + slot) : slot;
                 cg_emit_implied(e, "PLA");
                 cg_emit_direct(e, "STA", dp_off);
@@ -769,7 +769,7 @@ static bool try_fuse_stack_divmod_const(cg_emitter_t *e, cg_ir_node_t *load_node
                 n2 && n2->opcode == PC_UDL &&
                 !is_param && n3 && n3->opcode == store_op && n3->q == slot &&
                 cg_type_is_long_sized(n3->optype)) {
-                cg_emit_jsl(e, uval == 10u ? "~UDIVMOD10_32" : "~UDIVMOD3_32");
+                cg_emit_jsl(e, uval == 10u ? "~UDIVMOD10_32" : uval == 3u ? "~UDIVMOD3_32" : uval == 5u ? "~UDIVMOD5_32" : "~UDIVMOD60_32");
                 int dp_off = is_param ? (local_size + 4 + slot) : slot;
                 cg_emit_implied(e, "PLA");
                 cg_emit_direct(e, "STA", dp_off);
@@ -953,6 +953,8 @@ static bool emit_const_word_udivmod(cg_emitter_t *e, uint16_t u16, pcode_t op) {
         if (u16 == 100u) { cg_emit_jsl(e, "~UDIVMOD10_16"); cg_emit_jsl(e, "~UDIVMOD10_16"); return true; }
         if (u16 == 1000u) { cg_emit_jsl(e, "~UDIVMOD10_16"); cg_emit_jsl(e, "~UDIVMOD10_16"); cg_emit_jsl(e, "~UDIVMOD10_16"); return true; }
         if (u16 == 3u) { cg_emit_jsl(e, "~UDIVMOD3_16"); return true; }
+        if (u16 == 5u) { cg_emit_jsl(e, "~UDIVMOD5_16"); return true; }
+        if (u16 == 60u) { cg_emit_jsl(e, "~UDIVMOD60_16"); return true; }
         int tz = 0;
         uint16_t odd = u16;
         while ((odd & 1u) == 0u) { odd >>= 1; tz++; }
@@ -964,7 +966,39 @@ static bool emit_const_word_udivmod(cg_emitter_t *e, uint16_t u16, pcode_t op) {
         }
     } else {
         if (u16 == 10u) { cg_emit_jsl(e, "~UMOD10_16"); return true; }
-        if (u16 == 3u) { cg_emit_jsl(e, "~UMOD3_16"); return true; }
+        if (u16 == 3u)  { cg_emit_jsl(e, "~UMOD3_16"); return true; }
+        if (u16 == 5u)  { cg_emit_jsl(e, "~UMOD5_16"); return true; }
+        if (u16 == 60u) { cg_emit_jsl(e, "~UMOD60_16"); return true; }
+    }
+    return false;
+}
+
+static bool emit_const_word_sdivmod(cg_emitter_t *e, int16_t s16, pcode_t op) {
+    if (s16 <= 0) return false;
+    if (op == PC_DVI) {
+        if (s16 == 10)   { cg_emit_jsl(e, "~SDIVMOD10_16"); return true; }
+        if (s16 == 100)  { cg_emit_jsl(e, "~SDIVMOD10_16"); cg_emit_jsl(e, "~SDIVMOD10_16"); return true; }
+        if (s16 == 1000) { cg_emit_jsl(e, "~SDIVMOD10_16"); cg_emit_jsl(e, "~SDIVMOD10_16"); cg_emit_jsl(e, "~SDIVMOD10_16"); return true; }
+        if (s16 == 3)    { cg_emit_jsl(e, "~SDIVMOD3_16"); return true; }
+    } else {
+        if (s16 == 10)   { cg_emit_jsl(e, "~SMOD10_16"); return true; }
+        if (s16 == 3)    { cg_emit_jsl(e, "~SMOD3_16"); return true; }
+        if ((s16 & (s16 - 1)) == 0) {
+            int id = cg_lbl_id++;
+            cg_emit_stack_rel(e, "LDA", 1);
+            cg_emit_branch_lbl(e, "BPL", "WSM", id);
+            cg_emit_immediate(e, "EOR", 0xFFFF);
+            cg_emit_implied(e, "INC A");
+            cg_emit_immediate(e, "AND", (int)(s16 - 1));
+            cg_emit_immediate(e, "EOR", 0xFFFF);
+            cg_emit_implied(e, "INC A");
+            cg_emit_branch_lbl(e, "BRA", "WSME", id);
+            cg_emit_lbl(e, "WSM", id);
+            cg_emit_immediate(e, "AND", (int)(s16 - 1));
+            cg_emit_lbl(e, "WSME", id);
+            cg_emit_stack_rel(e, "STA", 1);
+            return true;
+        }
     }
     return false;
 }
@@ -1040,11 +1074,11 @@ static bool emit_const_long_op(cg_emitter_t *e, uint32_t uval, cg_ir_node_t *use
             *end_node = use;
             return true;
         }
-        if (uval == 3u) {
-            cg_emit_jsl(e, "~UDIVMOD3_32");
-            *end_node = use;
-            return true;
-        }
+        if (uval == 3u)     { cg_emit_jsl(e, "~UDIVMOD3_32"); *end_node = use; return true; }
+        if (uval == 5u)     { cg_emit_jsl(e, "~UDIVMOD5_32"); *end_node = use; return true; }
+        if (uval == 60u)    { cg_emit_jsl(e, "~UDIVMOD60_32"); *end_node = use; return true; }
+        if (uval == 3600u)  { cg_emit_jsl(e, "~UDIVMOD60_32"); cg_emit_jsl(e, "~UDIVMOD60_32"); *end_node = use; return true; }
+        if (uval == 86400u) { cg_emit_jsl(e, "~UDIVMOD60_32"); cg_emit_jsl(e, "~UDIVMOD60_32"); emit_const_long_shift(e, 3, PC_SLR); cg_emit_jsl(e, "~UDIVMOD3_32"); *end_node = use; return true; }
         if (uval != 0u) {
             int tz = 0;
             uint32_t odd = uval;
@@ -1064,17 +1098,75 @@ static bool emit_const_long_op(cg_emitter_t *e, uint32_t uval, cg_ir_node_t *use
             *end_node = use;
             return true;
         }
-        if (uval == 10u) {
-            cg_emit_jsl(e, "~UMOD10_32");
-            *end_node = use;
-            return true;
-        }
-        if (uval == 3u) {
-            cg_emit_jsl(e, "~UMOD3_32");
+        if (uval == 10u)  { cg_emit_jsl(e, "~UMOD10_32"); *end_node = use; return true; }
+        if (uval == 3u)   { cg_emit_jsl(e, "~UMOD3_32"); *end_node = use; return true; }
+        if (uval == 5u)   { cg_emit_jsl(e, "~UMOD5_32"); *end_node = use; return true; }
+        if (uval == 60u)  { cg_emit_jsl(e, "~UMOD60_32"); *end_node = use; return true; }
+        if (uval == 100u) { cg_emit_jsl(e, "~UMOD100_32"); *end_node = use; return true; }
+        return false;
+    case PC_DVL: {
+        int32_t s32 = (int32_t)uval;
+        if (s32 <= 0) return false;
+        if (s32 == 10)   { cg_emit_jsl(e, "~SDIVMOD10_32"); *end_node = use; return true; }
+        if (s32 == 100)  { cg_emit_jsl(e, "~SDIVMOD10_32"); cg_emit_jsl(e, "~SDIVMOD10_32"); *end_node = use; return true; }
+        if (s32 == 1000) { cg_emit_jsl(e, "~SDIVMOD10_32"); cg_emit_jsl(e, "~SDIVMOD10_32"); cg_emit_jsl(e, "~SDIVMOD10_32"); *end_node = use; return true; }
+        if (s32 == 3)    { cg_emit_jsl(e, "~SDIVMOD3_32"); *end_node = use; return true; }
+        if (lshift >= 0 && lshift <= 30) {
+            if (lshift > 0) {
+                int id = cg_lbl_id++;
+                uint32_t bias = uval - 1u;
+                cg_emit_stack_rel(e, "LDA", 3);
+                cg_emit_branch_lbl(e, "BPL", "LSD", id);
+                cg_emit_stack_rel(e, "LDA", 1);
+                cg_emit_implied(e, "CLC");
+                cg_emit_immediate(e, "ADC", (int)(bias & 0xFFFFu));
+                cg_emit_stack_rel(e, "STA", 1);
+                cg_emit_stack_rel(e, "LDA", 3);
+                cg_emit_immediate(e, "ADC", (int)(bias >> 16));
+                cg_emit_stack_rel(e, "STA", 3);
+                cg_emit_lbl(e, "LSD", id);
+                emit_const_long_shift(e, lshift, PC_SAR);
+            }
             *end_node = use;
             return true;
         }
         return false;
+    }
+    case PC_MDL: {
+        int32_t s32 = (int32_t)uval;
+        if (s32 <= 0) return false;
+        if (s32 == 10) { cg_emit_jsl(e, "~SMOD10_32"); *end_node = use; return true; }
+        if (s32 == 3)  { cg_emit_jsl(e, "~SMOD3_32"); *end_node = use; return true; }
+        if (lshift >= 0 && lshift <= 30) {
+            int id = cg_lbl_id++;
+            uint32_t mask = uval - 1u;
+            cg_emit_stack_rel(e, "LDA", 3);
+            cg_emit_branch_lbl(e, "BPL", "LSM", id);
+            cg_emit_immediate(e, "LDA", 0);
+            cg_emit_implied(e, "SEC");
+            cg_emit_stack_rel(e, "SBC", 1);
+            cg_emit_immediate(e, "AND", (int)(mask & 0xFFFFu));
+            cg_emit_stack_rel(e, "STA", 1);
+            cg_emit_immediate(e, "LDA", 0);
+            cg_emit_stack_rel(e, "SBC", 3);
+            cg_emit_immediate(e, "AND", (int)(mask >> 16));
+            cg_emit_stack_rel(e, "STA", 3);
+            cg_emit_immediate(e, "LDA", 0);
+            cg_emit_implied(e, "SEC");
+            cg_emit_stack_rel(e, "SBC", 1);
+            cg_emit_stack_rel(e, "STA", 1);
+            cg_emit_immediate(e, "LDA", 0);
+            cg_emit_stack_rel(e, "SBC", 3);
+            cg_emit_stack_rel(e, "STA", 3);
+            cg_emit_branch_lbl(e, "BRA", "LSME", id);
+            cg_emit_lbl(e, "LSM", id);
+            emit_const_long_mask(e, mask);
+            cg_emit_lbl(e, "LSME", id);
+            *end_node = use;
+            return true;
+        }
+        return false;
+    }
     case PC_EQU: case PC_NEQ:
     case PC_LES: case PC_GEQ:
     case PC_GRT: case PC_LEQ: {
@@ -7002,6 +7094,10 @@ static void gen_function_stack(cg_emitter_t *e, const gen_func_record_t *func,
                      * so the shift rounds toward zero. */
                     emit_const_word_sdiv(e, word_one_bit_shift(imm));
                     n = use; /* loop steps past the divide */
+                } else if (use && (use->opcode == PC_DVI || use->opcode == PC_MOD) &&
+                           cg_type_size(use->optype) == 2 &&
+                           emit_const_word_sdivmod(e, (int16_t)imm, use->opcode)) {
+                    n = use; /* loop steps past signed word div/mod */
                 } else if (use && use->opcode == PC_UIM &&
                            cg_type_size(use->optype) == 2 &&
                            word_one_bit_shift(imm) >= 0) {

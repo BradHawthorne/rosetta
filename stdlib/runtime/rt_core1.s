@@ -612,6 +612,310 @@ _ok     STA <10
         RTL
         ENDP
 ;=======================================================================
+; ~SDIVMOD16 - 16-bit signed divide + modulo (quot at 3,S; rem at 1,S)
+; ABI => S   args 4 · SP +0 · results in place (1,S rem, 3,S quot)
+; NOTE  IRQ-safe: D = S, 4-byte frame at <1..<4 (strictly above S).
+;=======================================================================
+~SDIVMOD16 START
+        PHD
+        PHA
+        PHA
+        TSC
+        TCD
+        LDA <10             ; b
+        BNE _ok
+        LDA #$8001
+        STA >~IOError
+        STZ <10
+        STZ <12
+        BRA _done
+_ok     STZ <1              ; qsign = 0
+        STZ <3              ; rsign = 0
+        LDA <12             ; a
+        BPL _apos
+        EOR #$FFFF
+        INC A
+        STA <12
+        INC <1
+        INC <3
+_apos   LDA <10             ; b
+        BPL _bpos
+        EOR #$FFFF
+        INC A
+        STA <10
+        LDA <1
+        EOR #1
+        STA <1
+_bpos   LDA #0
+        LDX #16
+_lp     ASL <12
+        ROL A
+        BCS _sb
+        CMP <10
+        BCC _nx
+_sb     SBC <10
+        INC <12
+_nx     DEX
+        BNE _lp
+        STA <10             ; |rem|
+        LDA <1
+        BEQ _rs
+        LDA <12
+        EOR #$FFFF
+        INC A
+        STA <12
+_rs     LDA <3
+        BEQ _done
+        LDA <10
+        EOR #$FFFF
+        INC A
+        STA <10
+_done   PLA
+        PLA
+        PLD
+        RTL
+        ENDP
+;=======================================================================
+; ~SDIVMOD10_16 - 16-bit signed /10 (in-place quot, signed rem in Y)
+; ABI => S   args 2 · SP +0 · result in place; rem in Y
+;=======================================================================
+~SDIVMOD10_16 START
+        LDA 4,S
+        BPL _pos
+        EOR #$FFFF
+        INC A
+        PHA
+        JSL ~UDIVMOD10_16
+        PLA
+        EOR #$FFFF
+        INC A
+        STA 4,S
+        TYA
+        EOR #$FFFF
+        INC A
+        TAY
+        RTL
+_pos    PHA
+        JSL ~UDIVMOD10_16
+        PLA
+        STA 4,S
+        RTL
+        ENDP
+;=======================================================================
+; ~SMOD10_16 - 16-bit signed %10 (in-place remainder)
+; ABI => S   args 2 · SP +0 · result in place
+;=======================================================================
+~SMOD10_16 START
+        LDA 4,S
+        BPL _pos
+        EOR #$FFFF
+        INC A
+        PHA
+        JSL ~UDIVMOD10_16
+        PLA
+        TYA
+        EOR #$FFFF
+        INC A
+        STA 4,S
+        RTL
+_pos    PHA
+        JSL ~UDIVMOD10_16
+        PLA
+        TYA
+        STA 4,S
+        RTL
+        ENDP
+;=======================================================================
+; ~SDIVMOD3_16 - 16-bit signed /3 (in-place quot, signed rem in Y)
+; ABI => S   args 2 · SP +0 · result in place; rem in Y
+;=======================================================================
+~SDIVMOD3_16 START
+        LDA 4,S
+        BPL _pos
+        EOR #$FFFF
+        INC A
+        PHA
+        JSL ~UDIVMOD3_16
+        PLA
+        EOR #$FFFF
+        INC A
+        STA 4,S
+        TYA
+        EOR #$FFFF
+        INC A
+        TAY
+        RTL
+_pos    PHA
+        JSL ~UDIVMOD3_16
+        PLA
+        STA 4,S
+        RTL
+        ENDP
+;=======================================================================
+; ~SMOD3_16 - 16-bit signed %3 (in-place remainder)
+; ABI => S   args 2 · SP +0 · result in place
+;=======================================================================
+~SMOD3_16 START
+        LDA 4,S
+        BPL _pos
+        EOR #$FFFF
+        INC A
+        PHA
+        JSL ~UDIVMOD3_16
+        PLA
+        TYA
+        EOR #$FFFF
+        INC A
+        STA 4,S
+        RTL
+_pos    PHA
+        JSL ~UDIVMOD3_16
+        PLA
+        TYA
+        STA 4,S
+        RTL
+        ENDP
+;=======================================================================
+; ~UDIVMOD5_16 - 16-bit unsigned /5 (in-place quot, rem in Y)
+; ABI => S   args 2 · SP +0 · result in place; rem in Y
+;=======================================================================
+~UDIVMOD5_16 START
+        PHD
+        PHA
+        PHA
+        TSC
+        TCD
+        LDA <10             ; n
+        LSR A
+        STA <1              ; n >> 1
+        LSR A
+        CLC
+        ADC <1              ; q = (n>>1) + (n>>2)
+        STA <1
+        LSR A
+        LSR A
+        LSR A
+        LSR A
+        CLC
+        ADC <1
+        STA <1
+        XBA
+        AND #$00FF
+        CLC
+        ADC <1
+        LSR A
+        LSR A
+        STA <1              ; q
+        ASL A
+        ASL A
+        CLC
+        ADC <1              ; 5*q
+        STA <3
+        LDA <10
+        SEC
+        SBC <3              ; r
+_adj    CMP #5
+        BCC _ok
+        SBC #5
+        INC <1
+        BRA _adj
+_ok     TAY
+        LDA <1
+        STA <10
+        PLA
+        PLA
+        PLD
+        RTL
+        ENDP
+;=======================================================================
+; ~UMOD5_16 - 16-bit unsigned %5 (in-place remainder)
+; ABI => S   args 2 · SP +0 · result in place
+;=======================================================================
+~UMOD5_16 START
+        LDA 4,S
+        PHA
+        JSL ~UDIVMOD5_16
+        PLA
+        TYA
+        STA 4,S
+        RTL
+        ENDP
+;=======================================================================
+; ~UDIVMOD60_16 - 16-bit unsigned /60 (in-place quot, rem in Y)
+; ABI => S   args 2 · SP +0 · result in place; rem in Y
+;=======================================================================
+~UDIVMOD60_16 START
+        PHD
+        PHA
+        PHA
+        PHA
+        TSC
+        TCD
+        LDA <12             ; x
+        AND #$0003
+        STA <5              ; lo2
+        LDA <12
+        LSR A
+        LSR A
+        STA <1              ; n = x >> 2 (<= 16383)
+        LSR A
+        LSR A
+        LSR A
+        LSR A
+        STA <3              ; n >> 4
+        LSR A
+        LSR A
+        LSR A
+        LSR A
+        CLC
+        ADC <3              ; q = (n>>4) + (n>>8)
+        STA <3
+        XBA
+        AND #$00FF
+        CLC
+        ADC <3
+        STA <3              ; q += q >> 8
+        ASL A
+        ASL A
+        ASL A
+        ASL A
+        SEC
+        SBC <3              ; 15*q
+        STA <12             ; scratch
+        LDA <1
+        SEC
+        SBC <12             ; r = n - 15*q
+_adj    CMP #15
+        BCC _ok
+        SBC #15
+        INC <3
+        BRA _adj
+_ok     ASL A
+        ASL A
+        ORA <5
+        TAY
+        LDA <3
+        STA <12
+        PLA
+        PLA
+        PLA
+        PLD
+        RTL
+        ENDP
+;=======================================================================
+; ~UMOD60_16 - 16-bit unsigned %60 (in-place remainder)
+; ABI => S   args 2 · SP +0 · result in place
+;=======================================================================
+~UMOD60_16 START
+        LDA 4,S
+        PHA
+        JSL ~UDIVMOD60_16
+        PLA
+        TYA
+        STA 4,S
+        RTL
+        ENDP
+;=======================================================================
 ; 16-BIT SHIFT LEFT  a << b
 ; Stack on entry: ret(3) b(2) a(2)
 ; ABI => S   args 4 · SP +2 · callee cleans; caller removes nothing
@@ -1210,7 +1514,7 @@ _bpos   STA <10
 ; quotient sign.  D = S, and the byte at address S is the one the next
 ; push (an interrupt frame) overwrites, so the frame is addressed from
 ; <1, not <0: <1/<3 remainder, <5 quotient sign.  The operand slots are
-; reached DP-relative: <13 b_lo, <15 b_hi, <17 a_lo, <19 a_hi.  The
+; reached DP-relative: <12 b_lo, <14 b_hi, <16 a_lo, <18 a_hi.  The
 ; quotient is built directly in the a slot, which is where the result
 ; belongs.  (IRQ safety: fc1521d dropped the INC A that kept <0 at S+1.)
         PHD
@@ -1256,36 +1560,41 @@ _bpos   STZ <1              ; rem_lo = 0
         BNE _full32
         LDA <18             ; 16-bit dividend too?
         BNE _div32_16
+        LDA #0
         LDX #16
 _d16    ASL <16
-        ROL <1
+        ROL A
         BCS _s16
-        LDA <1
         CMP <12
         BCC _n16
-_s16    LDA <1
-        SEC
-        SBC <12
-        STA <1
+_s16    SBC <12
         INC <16
 _n16    DEX
         BNE _d16
-        BRA _sign
-_div32_16 LDX #32
-_d3216  ASL <16
-        ROL <18
-        ROL <1
-        BCS _s3216
-        LDA <1
-        CMP <12
-        BCC _n3216
-_s3216  LDA <1
-        SEC
-        SBC <12
         STA <1
+        BRA _sign
+_div32_16 LDA #0
+        LDX #16
+_d32h   ASL <18
+        ROL A
+        BCS _s32h
+        CMP <12
+        BCC _n32h
+_s32h   SBC <12
+        INC <18
+_n32h   DEX
+        BNE _d32h
+        LDX #16
+_d32l   ASL <16
+        ROL A
+        BCS _s32l
+        CMP <12
+        BCC _n32l
+_s32l   SBC <12
         INC <16
-_n3216  DEX
-        BNE _d3216
+_n32l   DEX
+        BNE _d32l
+        STA <1
         BRA _sign
 _full32 LDX #32
 _dloop  ASL <16
@@ -1348,8 +1657,8 @@ _store  TSC
 ; In-place operands: the 4-byte stack frame holds only the remainder.
 ; D = S, and address S is overwritten by the next push (an interrupt
 ; frame), so the frame is addressed from <1: <1 rem_lo, <3 rem_hi.  The
-; caller's operand slots are reached DP-relative: <11 b_lo, <13 b_hi,
-; <15 a_lo, <17 a_hi.  The quotient is built directly in the a slot,
+; caller's operand slots are reached DP-relative: <10 b_lo, <12 b_hi,
+; <14 a_lo, <16 a_hi.  The quotient is built directly in the a slot,
 ; which is where the result belongs.  (IRQ safety, as ~DIV32.)
         PHD
         TSC
@@ -1369,38 +1678,77 @@ _rt06   STZ <1              ; rem_lo = 0
         STZ <3              ; rem_hi = 0
         LDA <12             ; 16-bit divisor fast path?
         BNE _full32
-        LDA <16             ; 16-bit dividend too?
+        LDA <10             ; power-of-two divisor (e.g. block size)?
+        DEC A
+        BIT <10
+        BNE _np2
+        LDA <10
+        CMP #1
+        BEQ _p2dn
+        BIT #$FF00
+        BEQ _p2lp
+        XBA
+        AND #$00FF
+        TAY
+        LDA <14
+        XBA
+        AND #$00FF
+        STA <1
+        LDA <16
+        XBA
+        AND #$FF00
+        ORA <1
+        STA <14
+        LDA <16
+        XBA
+        AND #$00FF
+        STA <16
+        TYA
+        CMP #1
+        BEQ _p2dn
+_p2lp   LSR <16
+        ROR <14
+        LSR A
+        CMP #1
+        BNE _p2lp
+_p2dn   BRA _done
+_np2    LDA <16             ; 16-bit dividend too?
         BNE _div32_16
+        LDA #0
         LDX #16
 _d16    ASL <14
-        ROL <1
+        ROL A
         BCS _s16
-        LDA <1
         CMP <10
         BCC _n16
-_s16    LDA <1
-        SEC
-        SBC <10
-        STA <1
+_s16    SBC <10
         INC <14
 _n16    DEX
         BNE _d16
-        BRA _done
-_div32_16 LDX #32
-_d3216  ASL <14
-        ROL <16
-        ROL <1
-        BCS _s3216
-        LDA <1
-        CMP <10
-        BCC _n3216
-_s3216  LDA <1
-        SEC
-        SBC <10
         STA <1
+        BRA _done
+_div32_16 LDA #0
+        LDX #16
+_d32h   ASL <16
+        ROL A
+        BCS _s32h
+        CMP <10
+        BCC _n32h
+_s32h   SBC <10
+        INC <16
+_n32h   DEX
+        BNE _d32h
+        LDX #16
+_d32l   ASL <14
+        ROL A
+        BCS _s32l
+        CMP <10
+        BCC _n32l
+_s32l   SBC <10
         INC <14
-_n3216  DEX
-        BNE _d3216
+_n32l   DEX
+        BNE _d32l
+        STA <1
         BRA _done
 _full32 LDX #32
 _dloop  ASL <14
@@ -1453,7 +1801,7 @@ _done   TSC
 ~MOD32  START
 ; In-place operands, as ~DIV32: frame starts at <1 (address S belongs to
 ; the next push): remainder <1/<3 and the remainder sign (<5, = sign of
-; dividend); D = S, <13 b_lo, <15 b_hi, <17 a_lo, <19 a_hi.
+; dividend); D = S, <12 b_lo, <14 b_hi, <16 a_lo, <18 a_hi.
         PHD
         TSC
         SEC
@@ -1494,34 +1842,38 @@ _bpos   STZ <1              ; rem_lo = 0
         BNE _full32
         LDA <18             ; 16-bit dividend too?
         BNE _div32_16
+        LDA #0
         LDX #16
 _d16    ASL <16
-        ROL <1
+        ROL A
         BCS _s16
-        LDA <1
         CMP <12
         BCC _n16
-_s16    LDA <1
-        SEC
-        SBC <12
-        STA <1
+_s16    SBC <12
 _n16    DEX
         BNE _d16
-        BRA _sign
-_div32_16 LDX #32
-_d3216  ASL <16
-        ROL <18
-        ROL <1
-        BCS _s3216
-        LDA <1
-        CMP <12
-        BCC _n3216
-_s3216  LDA <1
-        SEC
-        SBC <12
         STA <1
-_n3216  DEX
-        BNE _d3216
+        BRA _sign
+_div32_16 LDA #0
+        LDX #16
+_d32h   ASL <18
+        ROL A
+        BCS _s32h
+        CMP <12
+        BCC _n32h
+_s32h   SBC <12
+_n32h   DEX
+        BNE _d32h
+        LDX #16
+_d32l   ASL <16
+        ROL A
+        BCS _s32l
+        CMP <12
+        BCC _n32l
+_s32l   SBC <12
+_n32l   DEX
+        BNE _d32l
+        STA <1
         BRA _sign
 _full32 LDX #32
 _dloop  ASL <16
@@ -1604,36 +1956,47 @@ _rt06   STZ <1              ; rem_lo = 0
         STZ <3              ; rem_hi = 0
         LDA <12             ; 16-bit divisor fast path?
         BNE _full32
-        LDA <16             ; 16-bit dividend too?
+        LDA <10             ; power-of-two divisor (e.g. block size)?
+        DEC A
+        BIT <10
+        BNE _np2
+        AND <14
+        STA <1
+        BRA _done
+_np2    LDA <16             ; 16-bit dividend too?
         BNE _div32_16
+        LDA #0
         LDX #16
 _d16    ASL <14
-        ROL <1
+        ROL A
         BCS _s16
-        LDA <1
         CMP <10
         BCC _n16
-_s16    LDA <1
-        SEC
-        SBC <10
-        STA <1
+_s16    SBC <10
 _n16    DEX
         BNE _d16
-        BRA _done
-_div32_16 LDX #32
-_d3216  ASL <14
-        ROL <16
-        ROL <1
-        BCS _s3216
-        LDA <1
-        CMP <10
-        BCC _n3216
-_s3216  LDA <1
-        SEC
-        SBC <10
         STA <1
-_n3216  DEX
-        BNE _d3216
+        BRA _done
+_div32_16 LDA #0
+        LDX #16
+_d32h   ASL <16
+        ROL A
+        BCS _s32h
+        CMP <10
+        BCC _n32h
+_s32h   SBC <10
+_n32h   DEX
+        BNE _d32h
+        LDX #16
+_d32l   ASL <14
+        ROL A
+        BCS _s32l
+        CMP <10
+        BCC _n32l
+_s32l   SBC <10
+_n32l   DEX
+        BNE _d32l
+        STA <1
         BRA _done
 _full32 LDX #32
 _dloop  ASL <14
@@ -1707,36 +2070,41 @@ _ok     STZ <1              ; rem_lo = 0
         BNE _full32
         LDA <16             ; 16-bit dividend too?
         BNE _div32_16
+        LDA #0
         LDX #16
 _d16    ASL <14
-        ROL <1
+        ROL A
         BCS _s16
-        LDA <1
         CMP <10
         BCC _n16
-_s16    LDA <1
-        SEC
-        SBC <10
-        STA <1
+_s16    SBC <10
         INC <14
 _n16    DEX
         BNE _d16
-        BRA _strem
-_div32_16 LDX #32
-_d3216  ASL <14
-        ROL <16
-        ROL <1
-        BCS _s3216
-        LDA <1
-        CMP <10
-        BCC _n3216
-_s3216  LDA <1
-        SEC
-        SBC <10
         STA <1
+        BRA _strem
+_div32_16 LDA #0
+        LDX #16
+_d32h   ASL <16
+        ROL A
+        BCS _s32h
+        CMP <10
+        BCC _n32h
+_s32h   SBC <10
+        INC <16
+_n32h   DEX
+        BNE _d32h
+        LDX #16
+_d32l   ASL <14
+        ROL A
+        BCS _s32l
+        CMP <10
+        BCC _n32l
+_s32l   SBC <10
         INC <14
-_n3216  DEX
-        BNE _d3216
+_n32l   DEX
+        BNE _d32l
+        STA <1
         BRA _strem
 _full32 LDX #32
 _dloop  ASL <14
@@ -2332,6 +2700,637 @@ _done   PLA
         PLA
         PLA
         PLD
+        RTL
+        ENDP
+;=======================================================================
+; ~SDIVMOD32 - 32-bit signed divide + modulo (quot at 5,S; rem at 1,S)
+; ABI => S   args 8 · SP +0 · results in place (1,S rem, 5,S quot)
+; NOTE  IRQ-safe: D = S, 8-byte frame at <1..<8 (strictly above S).
+;=======================================================================
+~SDIVMOD32 START
+        PHD
+        PHA
+        PHA
+        PHA
+        PHA
+        TSC
+        TCD
+        LDA <16             ; b_hi
+        ORA <14             ; b_lo
+        BNE _ok
+        LDA #$8001
+        STA >~IOError
+        STZ <14
+        STZ <16
+        STZ <18
+        STZ <20
+        BRL _done
+_ok     STZ <5              ; qsign = 0
+        STZ <7              ; rsign = 0
+        LDA <20             ; a_hi
+        BPL _apos
+        LDA #0
+        SEC
+        SBC <18
+        STA <18
+        LDA #0
+        SBC <20
+        STA <20
+        INC <5
+        INC <7
+_apos   LDA <16             ; b_hi
+        BPL _bpos
+        LDA #0
+        SEC
+        SBC <14
+        STA <14
+        LDA #0
+        SBC <16
+        STA <16
+        LDA <5
+        EOR #1
+        STA <5
+_bpos   STZ <1              ; rem_lo
+        STZ <3              ; rem_hi
+        LDA <16             ; 16-bit divisor fast path?
+        BNE _full32
+        LDA <20             ; 16-bit dividend?
+        BNE _d3216
+        LDA #0
+        LDX #16
+_d16    ASL <18
+        ROL A
+        BCS _s16
+        CMP <14
+        BCC _n16
+_s16    SBC <14
+        INC <18
+_n16    DEX
+        BNE _d16
+        STA <1
+        BRA _sign
+_d3216  LDA #0
+        LDX #16
+_d32h   ASL <20
+        ROL A
+        BCS _s32h
+        CMP <14
+        BCC _n32h
+_s32h   SBC <14
+        INC <20
+_n32h   DEX
+        BNE _d32h
+        LDX #16
+_d32l   ASL <18
+        ROL A
+        BCS _s32l
+        CMP <14
+        BCC _n32l
+_s32l   SBC <14
+        INC <18
+_n32l   DEX
+        BNE _d32l
+        STA <1
+        BRA _sign
+_full32 LDX #32
+_dloop  ASL <18
+        ROL <20
+        ROL <1
+        ROL <3
+        BCS _fsub
+        LDA <1
+        SEC
+        SBC <14
+        TAY
+        LDA <3
+        SBC <16
+        BCC _dskip
+        STA <3
+        STY <1
+        INC <18
+        BRA _dskip
+_fsub   LDA <1
+        SEC
+        SBC <14
+        STA <1
+        LDA <3
+        SBC <16
+        STA <3
+        INC <18
+_dskip  DEX
+        BNE _dloop
+_sign   LDA <1
+        STA <14
+        LDA <3
+        STA <16
+        LDA <5
+        BEQ _rsign
+        LDA #0
+        SEC
+        SBC <18
+        STA <18
+        LDA #0
+        SBC <20
+        STA <20
+_rsign  LDA <7
+        BEQ _done
+        LDA #0
+        SEC
+        SBC <14
+        STA <14
+        LDA #0
+        SBC <16
+        STA <16
+_done   PLA
+        PLA
+        PLA
+        PLA
+        PLD
+        RTL
+        ENDP
+;=======================================================================
+; ~SDIVMOD10_32 - 32-bit signed /10 (in-place quot, signed rem in Y)
+; ABI => S   args 4 · SP +0 · result in place; rem in Y
+;=======================================================================
+~SDIVMOD10_32 START
+        LDA 6,S
+        BPL _pos
+        LDA #0
+        SEC
+        SBC 4,S
+        STA 4,S
+        LDA #0
+        SBC 6,S
+        STA 6,S
+        PHA
+        LDA 6,S
+        PHA
+        JSL ~UDIVMOD10_32
+        PLA
+        EOR #$FFFF
+        CLC
+        ADC #1
+        STA 6,S
+        PLA
+        EOR #$FFFF
+        ADC #0
+        STA 6,S
+        TYA
+        EOR #$FFFF
+        INC A
+        TAY
+        RTL
+_pos    PHA
+        LDA 6,S
+        PHA
+        JSL ~UDIVMOD10_32
+        PLA
+        STA 6,S
+        PLA
+        STA 6,S
+        RTL
+        ENDP
+;=======================================================================
+; ~SMOD10_32 - 32-bit signed %10 (in-place 32-bit signed remainder)
+; ABI => S   args 4 · SP +0 · result in place
+;=======================================================================
+~SMOD10_32 START
+        LDA 6,S
+        BPL _pos
+        LDA #0
+        SEC
+        SBC 4,S
+        STA 4,S
+        LDA #0
+        SBC 6,S
+        STA 6,S
+        PHA
+        LDA 6,S
+        PHA
+        JSL ~UDIVMOD10_32
+        PLA
+        PLA
+        TYA
+        BEQ _zr
+        EOR #$FFFF
+        INC A
+        STA 4,S
+        LDA #$FFFF
+        STA 6,S
+        RTL
+_zr     STA 4,S
+        STA 6,S
+        RTL
+_pos    PHA
+        LDA 6,S
+        PHA
+        JSL ~UDIVMOD10_32
+        PLA
+        PLA
+        TYA
+        STA 4,S
+        LDA #0
+        STA 6,S
+        RTL
+        ENDP
+;=======================================================================
+; ~SDIVMOD3_32 - 32-bit signed /3 (in-place quot, signed rem in Y)
+; ABI => S   args 4 · SP +0 · result in place; rem in Y
+;=======================================================================
+~SDIVMOD3_32 START
+        LDA 6,S
+        BPL _pos
+        LDA #0
+        SEC
+        SBC 4,S
+        STA 4,S
+        LDA #0
+        SBC 6,S
+        STA 6,S
+        PHA
+        LDA 6,S
+        PHA
+        JSL ~UDIVMOD3_32
+        PLA
+        EOR #$FFFF
+        CLC
+        ADC #1
+        STA 6,S
+        PLA
+        EOR #$FFFF
+        ADC #0
+        STA 6,S
+        TYA
+        EOR #$FFFF
+        INC A
+        TAY
+        RTL
+_pos    PHA
+        LDA 6,S
+        PHA
+        JSL ~UDIVMOD3_32
+        PLA
+        STA 6,S
+        PLA
+        STA 6,S
+        RTL
+        ENDP
+;=======================================================================
+; ~SMOD3_32 - 32-bit signed %3 (in-place 32-bit signed remainder)
+; ABI => S   args 4 · SP +0 · result in place
+;=======================================================================
+~SMOD3_32 START
+        LDA 6,S
+        BPL _pos
+        LDA #0
+        SEC
+        SBC 4,S
+        STA 4,S
+        LDA #0
+        SBC 6,S
+        STA 6,S
+        PHA
+        LDA 6,S
+        PHA
+        JSL ~UDIVMOD3_32
+        PLA
+        PLA
+        TYA
+        BEQ _zr
+        EOR #$FFFF
+        INC A
+        STA 4,S
+        LDA #$FFFF
+        STA 6,S
+        RTL
+_zr     STA 4,S
+        STA 6,S
+        RTL
+_pos    PHA
+        LDA 6,S
+        PHA
+        JSL ~UDIVMOD3_32
+        PLA
+        PLA
+        TYA
+        STA 4,S
+        LDA #0
+        STA 6,S
+        RTL
+        ENDP
+;=======================================================================
+; ~UDIVMOD5_32 - 32-bit unsigned /5 (in-place quot, rem in Y)
+; ABI => S   args 4 · SP +0 · result in place; rem in Y
+;=======================================================================
+~UDIVMOD5_32 START
+        PHD
+        PHA
+        PHA
+        PHA
+        PHA
+        PHA
+        PHA
+        TSC
+        TCD
+        ; <1..4 q, <5..8 tmp, <9..12 n; caller x at <18 (lo), <20 (hi)
+        LDA <20
+        BNE _full
+        LDA <18
+        PHA
+        JSL ~UDIVMOD5_16
+        PLA
+        STA <18
+        BRA _ret
+_full   STA <11
+        LDA <18
+        STA <9
+        ; q = (n >> 1) + (n >> 2)
+        LDA <11
+        LSR A
+        STA <3
+        LDA <9
+        ROR A
+        STA <1
+        LDA <3
+        LSR A
+        STA <7
+        LDA <1
+        ROR A
+        CLC
+        ADC <1
+        STA <1
+        LDA <7
+        ADC <3
+        STA <3
+        ; q += q >> 4
+        LDA <1
+        STA <5
+        LDA <3
+        STA <7
+        LDX #4
+_s4     LSR <7
+        ROR <5
+        DEX
+        BNE _s4
+        LDA <1
+        CLC
+        ADC <5
+        STA <1
+        LDA <3
+        ADC <7
+        STA <3
+        ; q += q >> 8
+        LDA <1
+        XBA
+        AND #$00FF
+        STA <5
+        LDA <3
+        XBA
+        AND #$FF00
+        ORA <5
+        CLC
+        ADC <1
+        STA <1
+        LDA <3
+        XBA
+        AND #$00FF
+        ADC <3
+        STA <3
+        ; q += q >> 16
+        LDA <1
+        CLC
+        ADC <3
+        STA <1
+        LDA <3
+        ADC #0
+        STA <3
+        ; q >>= 2
+        LSR <3
+        ROR <1
+        LSR <3
+        ROR <1
+        ; r = n_lo - 5 * q_lo
+        LDA <1
+        ASL A
+        ASL A
+        CLC
+        ADC <1
+        STA <5
+        LDA <9
+        SEC
+        SBC <5
+_adj    CMP #5
+        BCC _ok
+        SBC #5
+        INC <1
+        BNE _adj
+        INC <3
+        BRA _adj
+_ok     TAY
+        LDA <1
+        STA <18
+        LDA <3
+        STA <20
+_ret    PLA
+        PLA
+        PLA
+        PLA
+        PLA
+        PLA
+        PLD
+        RTL
+        ENDP
+;=======================================================================
+; ~UMOD5_32 - 32-bit unsigned %5 (in-place remainder)
+; ABI => S   args 4 · SP +0 · result in place
+;=======================================================================
+~UMOD5_32 START
+        LDA 6,S
+        PHA
+        LDA 6,S
+        PHA
+        JSL ~UDIVMOD5_32
+        PLA
+        PLA
+        TYA
+        STA 4,S
+        LDA #0
+        STA 6,S
+        RTL
+        ENDP
+;=======================================================================
+; ~UDIVMOD60_32 - 32-bit unsigned /60 (in-place quot, rem 0..59 in Y)
+; ABI => S   args 4 · SP +0 · result in place; rem in Y
+;=======================================================================
+~UDIVMOD60_32 START
+        PHD
+        PHA
+        PHA
+        PHA
+        PHA
+        PHA
+        PHA
+        PHA
+        TSC
+        TCD
+        ; <1..4 n, <5..8 q, <9..12 tmp, <13 lo2; caller x at <20 (lo), <22 (hi)
+        LDA <22
+        BNE _full
+        LDA <20
+        PHA
+        JSL ~UDIVMOD60_16
+        PLA
+        STA <20
+        BRL _ret
+_full   STA <3
+        LDA <20
+        AND #$0003
+        STA <13             ; lo2 = x & 3
+        LDA <20
+        STA <1
+        LSR <3
+        ROR <1
+        LSR <3
+        ROR <1              ; n = x >> 2
+        ; q = (n >> 4) + (n >> 8)
+        LDA <1
+        STA <5
+        LDA <3
+        STA <7
+        LDX #4
+_s4     LSR <7
+        ROR <5
+        DEX
+        BNE _s4
+        LDA <1
+        XBA
+        AND #$00FF
+        STA <9
+        LDA <3
+        XBA
+        AND #$FF00
+        ORA <9
+        CLC
+        ADC <5
+        STA <5
+        LDA <3
+        XBA
+        AND #$00FF
+        ADC <7
+        STA <7
+        ; q += q >> 8
+        LDA <5
+        XBA
+        AND #$00FF
+        STA <9
+        LDA <7
+        XBA
+        AND #$FF00
+        ORA <9
+        CLC
+        ADC <5
+        STA <5
+        LDA <7
+        XBA
+        AND #$00FF
+        ADC <7
+        STA <7
+        ; q += q >> 16
+        LDA <5
+        CLC
+        ADC <7
+        STA <5
+        LDA <7
+        ADC #0
+        STA <7
+        ; r = n_lo - 15 * q_lo
+        LDA <5
+        ASL A
+        ASL A
+        ASL A
+        ASL A
+        SEC
+        SBC <5
+        STA <9
+        LDA <1
+        SEC
+        SBC <9
+_adj    CMP #15
+        BCC _ok
+        SBC #15
+        INC <5
+        BNE _adj
+        INC <7
+        BRA _adj
+_ok     ASL A
+        ASL A
+        ORA <13
+        TAY
+        LDA <5
+        STA <20
+        LDA <7
+        STA <22
+_ret    PLA
+        PLA
+        PLA
+        PLA
+        PLA
+        PLA
+        PLA
+        PLD
+        RTL
+        ENDP
+;=======================================================================
+; ~UMOD60_32 - 32-bit unsigned %60 (in-place remainder)
+; ABI => S   args 4 · SP +0 · result in place
+;=======================================================================
+~UMOD60_32 START
+        LDA 6,S
+        PHA
+        LDA 6,S
+        PHA
+        JSL ~UDIVMOD60_32
+        PLA
+        PLA
+        TYA
+        STA 4,S
+        LDA #0
+        STA 6,S
+        RTL
+        ENDP
+;=======================================================================
+; ~UMOD100_32 - 32-bit unsigned %100 (in-place remainder)
+; ABI => S   args 4 · SP +0 · result in place
+;=======================================================================
+~UMOD100_32 START
+        LDA 6,S
+        PHA
+        LDA 6,S
+        PHA
+        JSL ~UDIVMOD10_32   ; quot at 1,S..4,S, r0 in Y
+        PHY                 ; save r0 at 1,S; quot now at 3,S..6,S
+        LDA 5,S
+        PHA
+        LDA 5,S
+        PHA
+        JSL ~UDIVMOD10_32   ; r1 in Y
+        PLA
+        PLA
+        ; rem = r1 * 10 + r0
+        TYA
+        ASL A               ; 2*r1
+        STA 3,S             ; reuse dead quot slot
+        ASL A
+        ASL A               ; 8*r1
+        CLC
+        ADC 3,S             ; 10*r1
+        ADC 1,S             ; + r0 (C=0 since 10*r1 <= 90)
+        PLY                 ; pop r0
+        PLX                 ; pop dead quot_lo
+        PLX                 ; pop dead quot_hi
+        STA 4,S
+        LDA #0
+        STA 6,S
         RTL
         ENDP
 ;=======================================================================

@@ -83,6 +83,27 @@ CASES = [
     ("~UMOD10_64", 0x0123456789ABCDEF, 0),
     ("~UDIV64", 0x0123456789ABCDEF, 1000),
     ("~UMOD64", 0x0123456789ABCDEF, 65535),
+    ("~UDIV32", 0x12345678, 512),
+    ("~UMOD32", 0x12345678, 4096),
+    ("~SDIVMOD16", -12345, 13),
+    ("~SDIVMOD10_16", -32768, 0),
+    ("~SMOD10_16", -32768, 0),
+    ("~SDIVMOD3_16", -32768, 0),
+    ("~SMOD3_16", -32768, 0),
+    ("~UDIVMOD5_16", 65535, 0),
+    ("~UMOD5_16", 65534, 0),
+    ("~UDIVMOD60_16", 65535, 0),
+    ("~UMOD60_16", 65535, 0),
+    ("~SDIVMOD32", -1234567, 13),
+    ("~SDIVMOD10_32", -2147483648, 0),
+    ("~SMOD10_32", -2147483648, 0),
+    ("~SDIVMOD3_32", -2147483648, 0),
+    ("~SMOD3_32", -2147483648, 0),
+    ("~UDIVMOD5_32", 0xFFFFFFFF, 0),
+    ("~UMOD5_32", 123456789, 0),
+    ("~UDIVMOD60_32", 0xFFFFFFFF, 0),
+    ("~UMOD60_32", 0xFFFFFFFF, 0),
+    ("~UMOD100_32", 0xFFFFFFFF, 0),
 ]
 
 
@@ -132,6 +153,52 @@ def expected(sym, a, b):
     if sym == "~UMOD64":
         r = a % b
         return ((r & 0xFFFFFFFF) ^ ((r >> 32) & 0xFFFFFFFF)) & 0xFFFFFFFF
+    if sym == "~SDIVMOD16":
+        x, y = s16(a), s16(b)
+        q = -(abs(x) // abs(y)) if (x < 0) != (y < 0) else (abs(x) // abs(y))
+        r = -(abs(x) % abs(y)) if x < 0 else (abs(x) % abs(y))
+        return ((q & 0xFFFF) ^ (r & 0xFFFF)) & 0xFFFF
+    if sym in ("~SDIVMOD10_16", "~SDIVMOD3_16"):
+        d = 10 if "10" in sym else 3
+        x = s16(a)
+        q = -(abs(x) // d) if x < 0 else (abs(x) // d)
+        r = -(abs(x) % d) if x < 0 else (abs(x) % d)
+        return ((q & 0xFFFF) ^ (r & 0xFFFF)) & 0xFFFF
+    if sym in ("~SMOD10_16", "~SMOD3_16"):
+        d = 10 if "10" in sym else 3
+        x = s16(a)
+        r = -(abs(x) % d) if x < 0 else (abs(x) % d)
+        return r & 0xFFFF
+    if sym in ("~UDIVMOD5_16", "~UDIVMOD60_16"):
+        d = 5 if "5" in sym else 60
+        u = a & 0xFFFF
+        return ((u // d) ^ (u % d)) & 0xFFFF
+    if sym in ("~UMOD5_16", "~UMOD60_16"):
+        d = 5 if "5" in sym else 60
+        return ((a & 0xFFFF) % d) & 0xFFFF
+    if sym == "~SDIVMOD32":
+        x, y = s32(a), s32(b)
+        q = -(abs(x) // abs(y)) if (x < 0) != (y < 0) else (abs(x) // abs(y))
+        r = -(abs(x) % abs(y)) if x < 0 else (abs(x) % abs(y))
+        return ((q & 0xFFFFFFFF) ^ (r & 0xFFFFFFFF)) & 0xFFFFFFFF
+    if sym in ("~SDIVMOD10_32", "~SDIVMOD3_32"):
+        d = 10 if "10" in sym else 3
+        x = s32(a)
+        q = -(abs(x) // d) if x < 0 else (abs(x) // d)
+        r = -(abs(x) % d) if x < 0 else (abs(x) % d)
+        return ((q & 0xFFFFFFFF) ^ (r & 0xFFFF)) & 0xFFFFFFFF
+    if sym in ("~SMOD10_32", "~SMOD3_32"):
+        d = 10 if "10" in sym else 3
+        x = s32(a)
+        r = -(abs(x) % d) if x < 0 else (abs(x) % d)
+        return r & 0xFFFFFFFF
+    if sym in ("~UDIVMOD5_32", "~UDIVMOD60_32"):
+        d = 5 if "5" in sym else 60
+        u = a & 0xFFFFFFFF
+        return ((u // d) ^ (u % d)) & 0xFFFFFFFF
+    if sym in ("~UMOD5_32", "~UMOD60_32", "~UMOD100_32"):
+        d = 5 if "5_" in sym else (60 if "60" in sym else 100)
+        return ((a & 0xFFFFFFFF) % d) & 0xFFFFFFFF
     if sym == "~UDIV32":
         return (a // b) & 0xFFFFFFFF
     if sym == "~UMOD32":
@@ -161,11 +228,11 @@ def program(sym, a, b):
         "        CLI",
         *(
             ["        PEA $%04X" % (a & 0xFFFF), "        PEA $%04X" % (b & 0xFFFF)]
-            if sym in ("~UMUL16X16", "~MUL16X16", "~UDIVMOD16") else
+            if sym in ("~UMUL16X16", "~MUL16X16", "~UDIVMOD16", "~SDIVMOD16") else
             ["        PEA $%04X" % (a & 0xFFFF)]
-            if sym in ("~UDIVMOD10_16", "~UMOD10_16", "~UDIVMOD3_16", "~UMOD3_16") else
+            if sym in ("~UDIVMOD10_16", "~UMOD10_16", "~UDIVMOD3_16", "~UMOD3_16", "~SDIVMOD10_16", "~SMOD10_16", "~SDIVMOD3_16", "~SMOD3_16", "~UDIVMOD5_16", "~UMOD5_16", "~UDIVMOD60_16", "~UMOD60_16") else
             ["        PEA $%04X" % (a >> 16), "        PEA $%04X" % (a & 0xFFFF)]
-            if sym in ("~UDIVMOD10_32", "~UMOD10_32", "~UDIVMOD3_32", "~UMOD3_32") else
+            if sym in ("~UDIVMOD10_32", "~UMOD10_32", "~UDIVMOD3_32", "~UMOD3_32", "~SDIVMOD10_32", "~SMOD10_32", "~SDIVMOD3_32", "~SMOD3_32", "~UDIVMOD5_32", "~UMOD5_32", "~UDIVMOD60_32", "~UMOD60_32", "~UMOD100_32") else
             [
                 "        PEA $%04X" % ((a >> 48) & 0xFFFF),
                 "        PEA $%04X" % ((a >> 32) & 0xFFFF),
@@ -205,7 +272,7 @@ def program(sym, a, b):
                 "        EOR >$030002",
                 "        STA >$030002",
             ]
-            if sym == "~UDIVMOD32" else
+            if sym in ("~UDIVMOD32", "~SDIVMOD32") else
             [
                 "        TYA",
                 "        STA >$030000",
@@ -215,7 +282,7 @@ def program(sym, a, b):
                 "        PLA",
                 "        STA >$030002",
             ]
-            if sym in ("~UDIVMOD10_32", "~UDIVMOD3_32") else
+            if sym in ("~UDIVMOD10_32", "~UDIVMOD3_32", "~SDIVMOD10_32", "~SDIVMOD3_32", "~UDIVMOD5_32", "~UDIVMOD60_32") else
             [
                 "        PLA",
                 "        STA >$030000",
@@ -225,7 +292,7 @@ def program(sym, a, b):
                 "        LDA #$0000",
                 "        STA >$030002",
             ]
-            if sym == "~UDIVMOD16" else
+            if sym in ("~UDIVMOD16", "~SDIVMOD16") else
             [
                 "        TYA",
                 "        STA >$030000",
@@ -235,14 +302,14 @@ def program(sym, a, b):
                 "        LDA #$0000",
                 "        STA >$030002",
             ]
-            if sym in ("~UDIVMOD10_16", "~UDIVMOD3_16") else
+            if sym in ("~UDIVMOD10_16", "~UDIVMOD3_16", "~SDIVMOD10_16", "~SDIVMOD3_16", "~UDIVMOD5_16", "~UDIVMOD60_16") else
             [
                 "        PLA",
                 "        STA >$030000",
                 "        LDA #$0000",
                 "        STA >$030002",
             ]
-            if sym in ("~UMOD10_16", "~UMOD3_16") else
+            if sym in ("~UMOD10_16", "~UMOD3_16", "~SMOD10_16", "~SMOD3_16", "~UMOD5_16", "~UMOD60_16") else
             [
                 "        PLA",
                 "        STA >$030000",

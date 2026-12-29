@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+- **Wave 4e (signed constant div/mod, time divisors, pow2 fast path, generalized c_num fusion):** Added IRQ-safe `SP +0` signed constant div/mod helpers (`~SDIVMOD10_32`, `~SMOD10_32`, `~SDIVMOD3_32`, `~SMOD3_32`, `~SDIVMOD32`, and 16-bit equivalents), hot unsigned constant divisors (`~UDIVMOD60_32`, `~UMOD60_32`, `~UDIVMOD5_32`, `~UMOD5_32`, `~UMOD100_32`, and 16-bit equivalents, plus `/3600`, `/86400`, `%400`), upgraded 32/16 A-register two-pass loops and runtime power-of-two fast paths in `~UDIV32`/`~UMOD32`, generalized `gen_acc.c` div+mod fusion to collapse real `c_num`-style loops across non-aliasing stores, and fixed stale operand-offset comments in `rt_core1.s`.
 - **Wave 4d (64-bit codegen & runtime):** Inlined all 64-bit constant shifts (`0..63`, byte-shift + bit-shift), 64-bit constant bitwise ops (covering `% 512` and `% 4096`), small constant 64-bit add/sub, and all signed/unsigned 64-bit compare-to-zero forms in `gen.c`; added IRQ-safe 64/16 fast paths in `~UDIV64`/`~UMOD64` (6.5x-11x faster for 16-bit divisors including `/1000`) and dedicated IRQ-safe `SP +0` `~UDIVMOD10_64`/`~UMOD10_64` helpers (`u64_div_10` 9,512 -> 1,471 cycles, 6.47x faster).
 
 ### Added

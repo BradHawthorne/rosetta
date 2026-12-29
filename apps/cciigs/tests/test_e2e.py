@@ -4723,7 +4723,7 @@ int main(void) {
         print(f"  FAIL: {asm_text}")
         return False
     # ptr-ptr diff must divide by sizeof(int)=2, so LSR or shift
-    has_div = "LSR" in asm_text or "ASR" in asm_text or "~DIV" in asm_text
+    has_div = "LSR" in asm_text or "ASR" in asm_text or "ROR" in asm_text or "~DIV" in asm_text
     if not has_div:
         print("  FAIL: ptr-ptr subtraction should divide by sizeof(int)")
         return False

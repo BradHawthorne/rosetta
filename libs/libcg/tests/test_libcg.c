@@ -6012,8 +6012,9 @@ static int test_emit_const_div(void) {
     ASSERT(!range_has(mod3, modsgn, "~UMOD16"));
     ASSERT(!range_has(mod3, modsgn, "AND #"));
 
-    ASSERT(range_has(modsgn, divlong, "~MOD16"));
-    ASSERT(!range_has(modsgn, divlong, "AND #"));
+    /* Wave 4e: signed % 8 inlines as sign-preserving mask. */
+    ASSERT(!range_has(modsgn, divlong, "~MOD16"));
+    ASSERT(range_has(modsgn, divlong, "AND #"));
 
     ASSERT(range_has(divlong, end, "~UDIV32"));
     ASSERT(count_line_range(divlong, end, "        LSR A\n") == 0);
@@ -6154,7 +6155,9 @@ static int test_emit_const_sdiv(void) {
     ASSERT(range_has(sdivmin, sdiv3, "~DIV16"));
     ASSERT(count_line_range(sdivmin, sdiv3, "        ROR A\n") == 0);
 
-    ASSERT(range_has(sdiv3, sdiv0, "~DIV16"));
+    /* Wave 4e: signed / 3 routes to ~SDIVMOD3_16. */
+    ASSERT(range_has(sdiv3, sdiv0, "~SDIVMOD3_16"));
+    ASSERT(!range_has(sdiv3, sdiv0, "~DIV16"));
     ASSERT(count_line_range(sdiv3, sdiv0, "        ROR A\n") == 0);
 
     ASSERT(range_has(sdiv0, sdivleft, "~DIV16"));
@@ -6166,7 +6169,8 @@ static int test_emit_const_sdiv(void) {
     ASSERT(range_has(sdivneg, sdivmod, "~DIV16"));
     ASSERT(count_line_range(sdivneg, sdivmod, "        ROR A\n") == 0);
 
-    ASSERT(range_has(sdivmod, sdivlong, "~MOD16"));
+    /* Wave 4e: signed 16-bit % 8 and signed 32-bit / 8 both inline. */
+    ASSERT(!range_has(sdivmod, sdivlong, "~MOD16"));
     ASSERT(count_line_range(sdivmod, sdivlong, "        ROR A\n") == 0);
 
     ASSERT(range_has(sdivlong, end, "~DIV32"));
@@ -8541,7 +8545,8 @@ static int test_emit_cell_scale(void) {
     ASSERT(!range_has(scsleft, scmod, "TDC"));
     ASSERT(range_has(scsleft, scmod, "        STA 16\n"));
 
-    ASSERT(range_has(scmod, scwide, "~MOD16"));
+    /* Wave 4e: signed % 8 inlines as sign-preserving mask. */
+    ASSERT(!range_has(scmod, scwide, "~MOD16"));
     /* CG-04: a store through the local's address is a store to its slot. */
     ASSERT(!range_has(scmod, scwide, "STA [$02]"));
     ASSERT(!range_has(scmod, scwide, "TDC"));
