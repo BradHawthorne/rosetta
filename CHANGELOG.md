@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+- **Wave 4d (64-bit codegen & runtime):** Inlined all 64-bit constant shifts (`0..63`, byte-shift + bit-shift), 64-bit constant bitwise ops (covering `% 512` and `% 4096`), small constant 64-bit add/sub, and all signed/unsigned 64-bit compare-to-zero forms in `gen.c`; added IRQ-safe 64/16 fast paths in `~UDIV64`/`~UMOD64` (6.5x-11x faster for 16-bit divisors including `/1000`) and dedicated IRQ-safe `SP +0` `~UDIVMOD10_64`/`~UMOD10_64` helpers (`u64_div_10` 9,512 -> 1,471 cycles, 6.47x faster).
 
 ### Added
 

@@ -1123,94 +1123,275 @@ static bool emit_const_long_op(cg_emitter_t *e, uint32_t uval, cg_ir_node_t *use
     }
 }
 
-/* Word-aligned 64-bit constant shift (0, 16, 32, 48) in place at 1,S..7,S,
- * or 64-bit zero compare (== 0, != 0, signed < 0 / >= 0). */
+/* Wave 4d: arbitrary 64-bit constant shift (0..63) in place at 1,S..7,S.
+ * Decomposes k = 8*B + b (byte shift via stack-relative word moves + XBA,
+ * then 0..7 single-bit shifts over only the live words). */
+static void emit_const_quad_shift(cg_emitter_t *e, int k, pcode_t op) {
+    k &= 63;
+    if (k == 0) return;
+    int B = k >> 3;   /* 0..7 bytes */
+    int b = k & 7;    /* 0..7 bits */
+
+    if (op == PC_SLQ) {
+        if (B > 0) {
+            if ((B & 1) == 0) {
+                /* Even byte shift (16, 32, 48) */
+                int w = B >> 1;
+                for (int dst = 3; dst >= w; dst--) {
+                    cg_emit_stack_rel(e, "LDA", 1 + (dst - w) * 2);
+                    cg_emit_stack_rel(e, "STA", 1 + dst * 2);
+                }
+                cg_emit_immediate(e, "LDA", 0);
+                for (int dst = w - 1; dst >= 0; dst--)
+                    cg_emit_stack_rel(e, "STA", 1 + dst * 2);
+            } else {
+                /* Odd byte shift (8, 24, 40, 56): descending word copies at odd offsets */
+                int low_w = B >> 1; /* lowest word that receives byte 0 in its high byte */
+                for (int dst = 3; dst > low_w; dst--) {
+                    int src_byte = dst * 2 - B;
+                    cg_emit_stack_rel(e, "LDA", 1 + src_byte);
+                    cg_emit_stack_rel(e, "STA", 1 + dst * 2);
+                }
+                cg_emit_stack_rel(e, "LDA", 1);
+                cg_emit_implied(e, "XBA");
+                cg_emit_immediate(e, "AND", 0xFF00);
+                cg_emit_stack_rel(e, "STA", 1 + low_w * 2);
+                if (low_w > 0) {
+                    cg_emit_immediate(e, "LDA", 0);
+                    for (int dst = low_w - 1; dst >= 0; dst--)
+                        cg_emit_stack_rel(e, "STA", 1 + dst * 2);
+                }
+            }
+        }
+        if (b > 0) {
+            int first_w = B >> 1;
+            int id = 0;
+            if (b > 1) {
+                id = cg_lbl_id++;
+                cg_emit_immediate(e, "LDX", b);
+                cg_emit_lbl(e, "QSL", id);
+            }
+            cg_emit_stack_rel(e, "LDA", 1 + first_w * 2);
+            cg_emit_implied(e, "ASL A");
+            cg_emit_stack_rel(e, "STA", 1 + first_w * 2);
+            for (int w = first_w + 1; w <= 3; w++) {
+                cg_emit_stack_rel(e, "LDA", 1 + w * 2);
+                cg_emit_implied(e, "ROL A");
+                cg_emit_stack_rel(e, "STA", 1 + w * 2);
+            }
+            if (b > 1) {
+                cg_emit_implied(e, "DEX");
+                cg_emit_branch_lbl(e, "BNE", "QSL", id);
+            }
+        }
+        return;
+    }
+
+    /* Right shifts: PC_SRQ (logical) and PC_SAQ (arithmetic). */
+    bool is_arith = (op == PC_SAQ);
+    if (B > 0) {
+        if ((B & 1) == 0) {
+            int w = B >> 1;
+            for (int dst = 0; dst <= 3 - w; dst++) {
+                cg_emit_stack_rel(e, "LDA", 1 + (dst + w) * 2);
+                cg_emit_stack_rel(e, "STA", 1 + dst * 2);
+            }
+            if (!is_arith) {
+                cg_emit_immediate(e, "LDA", 0);
+            } else {
+                int id = cg_lbl_id++;
+                cg_emit_immediate(e, "LDX", 0);
+                cg_emit_stack_rel(e, "LDA", 7);
+                cg_emit_branch_lbl(e, "BPL", "QSAS", id);
+                cg_emit_implied(e, "DEX");
+                cg_emit_lbl(e, "QSAS", id);
+                cg_emit_implied(e, "TXA");
+            }
+            for (int dst = 4 - w; dst <= 3; dst++)
+                cg_emit_stack_rel(e, "STA", 1 + dst * 2);
+        } else {
+            /* Odd byte right shift (8, 24, 40, 56): ascending word copies, then high byte */
+            int hi_w = (7 - B) >> 1; /* word that receives byte 7 in its low byte */
+            for (int dst = 0; dst < hi_w; dst++) {
+                cg_emit_stack_rel(e, "LDA", 1 + B + dst * 2);
+                cg_emit_stack_rel(e, "STA", 1 + dst * 2);
+            }
+            if (!is_arith) {
+                cg_emit_stack_rel(e, "LDA", 7);
+                cg_emit_implied(e, "XBA");
+                cg_emit_immediate(e, "AND", 0x00FF);
+                cg_emit_stack_rel(e, "STA", 1 + hi_w * 2);
+                if (hi_w < 3) {
+                    cg_emit_immediate(e, "LDA", 0);
+                    for (int dst = hi_w + 1; dst <= 3; dst++)
+                        cg_emit_stack_rel(e, "STA", 1 + dst * 2);
+                }
+            } else {
+                int id = cg_lbl_id++;
+                cg_emit_immediate(e, "LDX", 0);
+                cg_emit_stack_rel(e, "LDA", 7);
+                cg_emit_branch_lbl(e, "BPL", "QSAP", id);
+                cg_emit_implied(e, "DEX");
+                cg_emit_implied(e, "XBA");
+                cg_emit_immediate(e, "ORA", 0xFF00);
+                cg_emit_branch_lbl(e, "BRA", "QSAD", id);
+                cg_emit_lbl(e, "QSAP", id);
+                cg_emit_implied(e, "XBA");
+                cg_emit_immediate(e, "AND", 0x00FF);
+                cg_emit_lbl(e, "QSAD", id);
+                cg_emit_stack_rel(e, "STA", 1 + hi_w * 2);
+                if (hi_w < 3) {
+                    cg_emit_implied(e, "TXA");
+                    for (int dst = hi_w + 1; dst <= 3; dst++)
+                        cg_emit_stack_rel(e, "STA", 1 + dst * 2);
+                }
+            }
+        }
+    }
+    if (b > 0) {
+        int top_w = (7 - B) >> 1;
+        int id = 0;
+        if (b > 1) {
+            id = cg_lbl_id++;
+            cg_emit_immediate(e, "LDX", b);
+            cg_emit_lbl(e, "QSR", id);
+        }
+        cg_emit_stack_rel(e, "LDA", 1 + top_w * 2);
+        if (is_arith) {
+            cg_emit_immediate(e, "CMP", 0x8000);
+            cg_emit_implied(e, "ROR A");
+        } else {
+            cg_emit_implied(e, "LSR A");
+        }
+        cg_emit_stack_rel(e, "STA", 1 + top_w * 2);
+        for (int w = top_w - 1; w >= 0; w--) {
+            cg_emit_stack_rel(e, "LDA", 1 + w * 2);
+            cg_emit_implied(e, "ROR A");
+            cg_emit_stack_rel(e, "STA", 1 + w * 2);
+        }
+        if (b > 1) {
+            cg_emit_implied(e, "DEX");
+            cg_emit_branch_lbl(e, "BNE", "QSR", id);
+        }
+    }
+}
+
+/* Inline 64-bit constant bitwise op (AND/OR/XOR) in place at 1,S..7,S. */
+static void emit_const_quad_bitwise(cg_emitter_t *e, uint64_t uval, pcode_t op) {
+    uint16_t w[4] = {
+        (uint16_t)(uval & 0xFFFFu),
+        (uint16_t)((uval >> 16) & 0xFFFFu),
+        (uint16_t)((uval >> 32) & 0xFFFFu),
+        (uint16_t)((uval >> 48) & 0xFFFFu),
+    };
+    bool has_zero = false, has_ones = false;
+    for (int i = 0; i < 4; i++) {
+        if (op == PC_BNQ) {
+            if (w[i] == 0xFFFFu) continue;
+            if (w[i] == 0u) { has_zero = true; continue; }
+            cg_emit_stack_rel(e, "LDA", 1 + i * 2);
+            cg_emit_immediate(e, "AND", (int32_t)w[i]);
+            cg_emit_stack_rel(e, "STA", 1 + i * 2);
+        } else if (op == PC_BOQ) {
+            if (w[i] == 0u) continue;
+            if (w[i] == 0xFFFFu) { has_ones = true; continue; }
+            cg_emit_stack_rel(e, "LDA", 1 + i * 2);
+            cg_emit_immediate(e, "ORA", (int32_t)w[i]);
+            cg_emit_stack_rel(e, "STA", 1 + i * 2);
+        } else {
+            if (w[i] == 0u) continue;
+            cg_emit_stack_rel(e, "LDA", 1 + i * 2);
+            cg_emit_immediate(e, "EOR", (int32_t)w[i]);
+            cg_emit_stack_rel(e, "STA", 1 + i * 2);
+        }
+    }
+    if (has_zero) {
+        cg_emit_immediate(e, "LDA", 0);
+        for (int i = 0; i < 4; i++)
+            if (w[i] == 0u) cg_emit_stack_rel(e, "STA", 1 + i * 2);
+    }
+    if (has_ones) {
+        cg_emit_immediate(e, "LDA", 0xFFFF);
+        for (int i = 0; i < 4; i++)
+            if (w[i] == 0xFFFFu) cg_emit_stack_rel(e, "STA", 1 + i * 2);
+    }
+}
+
+/* Wave 4d: 64-bit constant shift (0..63), bitwise, small add/sub,
+ * unsigned div/mod by power-of-2 or 10/100, and compare-to-zero. */
 static bool emit_const_quad_op(cg_emitter_t *e, uint64_t uval, cg_ir_node_t *use,
                                cg_ir_node_t **end_node) {
     if (!use) return false;
     switch (use->opcode) {
-    case PC_SLQ: {
-        int k = (int)(uval & 63ULL);
-        if (k == 0) { *end_node = use; return true; }
-        if (k != 16 && k != 32 && k != 48) return false;
-        if (k == 16) {
-            cg_emit_stack_rel(e, "LDA", 5); cg_emit_stack_rel(e, "STA", 7);
-            cg_emit_stack_rel(e, "LDA", 3); cg_emit_stack_rel(e, "STA", 5);
-            cg_emit_stack_rel(e, "LDA", 1); cg_emit_stack_rel(e, "STA", 3);
-            cg_emit_immediate(e, "LDA", 0); cg_emit_stack_rel(e, "STA", 1);
-        } else if (k == 32) {
-            cg_emit_stack_rel(e, "LDA", 3); cg_emit_stack_rel(e, "STA", 7);
-            cg_emit_stack_rel(e, "LDA", 1); cg_emit_stack_rel(e, "STA", 5);
-            cg_emit_immediate(e, "LDA", 0);
-            cg_emit_stack_rel(e, "STA", 3); cg_emit_stack_rel(e, "STA", 1);
-        } else {
-            cg_emit_stack_rel(e, "LDA", 1); cg_emit_stack_rel(e, "STA", 7);
-            cg_emit_immediate(e, "LDA", 0);
-            cg_emit_stack_rel(e, "STA", 5);
-            cg_emit_stack_rel(e, "STA", 3); cg_emit_stack_rel(e, "STA", 1);
-        }
+    case PC_SLQ:
+    case PC_SRQ:
+    case PC_SAQ:
+        emit_const_quad_shift(e, (int)(uval & 63ULL), use->opcode);
         *end_node = use;
         return true;
-    }
-    case PC_SRQ: {
-        int k = (int)(uval & 63ULL);
-        if (k == 0) { *end_node = use; return true; }
-        if (k != 16 && k != 32 && k != 48) return false;
-        if (k == 16) {
-            cg_emit_stack_rel(e, "LDA", 3); cg_emit_stack_rel(e, "STA", 1);
-            cg_emit_stack_rel(e, "LDA", 5); cg_emit_stack_rel(e, "STA", 3);
-            cg_emit_stack_rel(e, "LDA", 7); cg_emit_stack_rel(e, "STA", 5);
-            cg_emit_immediate(e, "LDA", 0); cg_emit_stack_rel(e, "STA", 7);
-        } else if (k == 32) {
-            cg_emit_stack_rel(e, "LDA", 5); cg_emit_stack_rel(e, "STA", 1);
-            cg_emit_stack_rel(e, "LDA", 7); cg_emit_stack_rel(e, "STA", 3);
-            cg_emit_immediate(e, "LDA", 0);
-            cg_emit_stack_rel(e, "STA", 5); cg_emit_stack_rel(e, "STA", 7);
-        } else {
-            cg_emit_stack_rel(e, "LDA", 7); cg_emit_stack_rel(e, "STA", 1);
-            cg_emit_immediate(e, "LDA", 0);
-            cg_emit_stack_rel(e, "STA", 3);
-            cg_emit_stack_rel(e, "STA", 5); cg_emit_stack_rel(e, "STA", 7);
-        }
+    case PC_BNQ:
+    case PC_BOQ:
+    case PC_BXQ:
+        emit_const_quad_bitwise(e, uval, use->opcode);
         *end_node = use;
         return true;
-    }
-    case PC_SAQ: {
-        int k = (int)(uval & 63ULL);
-        if (k == 0) { *end_node = use; return true; }
-        if (k != 16 && k != 32 && k != 48) return false;
+    case PC_ADQ:
+    case PC_SBQ: {
+        if (uval == 0ULL) { *end_node = use; return true; }
+        if ((uval >> 16) != 0ULL) return false;
         int id = cg_lbl_id++;
-        if (k == 16) {
-            cg_emit_stack_rel(e, "LDA", 3); cg_emit_stack_rel(e, "STA", 1);
-            cg_emit_stack_rel(e, "LDA", 5); cg_emit_stack_rel(e, "STA", 3);
-            cg_emit_immediate(e, "LDX", 0);
-            cg_emit_stack_rel(e, "LDA", 7); cg_emit_stack_rel(e, "STA", 5);
-            cg_emit_branch_lbl(e, "BPL", "QSAS", id);
-            cg_emit_implied(e, "DEX");
-            cg_emit_lbl(e, "QSAS", id);
-            cg_emit_implied(e, "TXA");
-            cg_emit_stack_rel(e, "STA", 7);
-        } else if (k == 32) {
-            cg_emit_stack_rel(e, "LDA", 5); cg_emit_stack_rel(e, "STA", 1);
-            cg_emit_immediate(e, "LDX", 0);
-            cg_emit_stack_rel(e, "LDA", 7); cg_emit_stack_rel(e, "STA", 3);
-            cg_emit_branch_lbl(e, "BPL", "QSAS", id);
-            cg_emit_implied(e, "DEX");
-            cg_emit_lbl(e, "QSAS", id);
-            cg_emit_implied(e, "TXA");
-            cg_emit_stack_rel(e, "STA", 5); cg_emit_stack_rel(e, "STA", 7);
-        } else {
-            cg_emit_immediate(e, "LDX", 0);
-            cg_emit_stack_rel(e, "LDA", 7); cg_emit_stack_rel(e, "STA", 1);
-            cg_emit_branch_lbl(e, "BPL", "QSAS", id);
-            cg_emit_implied(e, "DEX");
-            cg_emit_lbl(e, "QSAS", id);
-            cg_emit_implied(e, "TXA");
-            cg_emit_stack_rel(e, "STA", 3);
-            cg_emit_stack_rel(e, "STA", 5); cg_emit_stack_rel(e, "STA", 7);
+        bool is_add = (use->opcode == PC_ADQ);
+        cg_emit_stack_rel(e, "LDA", 1);
+        cg_emit_implied(e, is_add ? "CLC" : "SEC");
+        cg_emit_immediate(e, is_add ? "ADC" : "SBC", (int32_t)(uval & 0xFFFFu));
+        cg_emit_stack_rel(e, "STA", 1);
+        cg_emit_branch_lbl(e, is_add ? "BCC" : "BCS", "QAD", id);
+        for (int w = 1; w <= 3; w++) {
+            cg_emit_stack_rel(e, "LDA", 1 + w * 2);
+            cg_emit_immediate(e, is_add ? "ADC" : "SBC", 0);
+            cg_emit_stack_rel(e, "STA", 1 + w * 2);
+            if (w < 3) cg_emit_branch_lbl(e, is_add ? "BCC" : "BCS", "QAD", id);
         }
+        cg_emit_lbl(e, "QAD", id);
         *end_node = use;
         return true;
+    }
+    case PC_UDQ: {
+        if (uval == 0ULL) return false;
+        if ((uval & (uval - 1ULL)) == 0ULL) {
+            int sh = 0;
+            uint64_t t = uval;
+            while (t > 1ULL) { t >>= 1; sh++; }
+            emit_const_quad_shift(e, sh, PC_SRQ);
+            *end_node = use;
+            return true;
+        }
+        if (uval == 10ULL) {
+            cg_emit_jsl(e, "~UDIVMOD10_64");
+            *end_node = use;
+            return true;
+        }
+        if (uval == 100ULL) {
+            cg_emit_jsl(e, "~UDIVMOD10_64");
+            cg_emit_jsl(e, "~UDIVMOD10_64");
+            *end_node = use;
+            return true;
+        }
+        return false;
+    }
+    case PC_UQM: {
+        if (uval == 0ULL) return false;
+        if ((uval & (uval - 1ULL)) == 0ULL) {
+            emit_const_quad_bitwise(e, uval - 1ULL, PC_BNQ);
+            *end_node = use;
+            return true;
+        }
+        if (uval == 10ULL) {
+            cg_emit_jsl(e, "~UMOD10_64");
+            *end_node = use;
+            return true;
+        }
+        return false;
     }
     case PC_EQU: case PC_NEQ:
         if (uval != 0ULL || !cg_type_is_quad_sized(use->optype)) return false;
@@ -1227,14 +1408,47 @@ static bool emit_const_quad_op(cg_emitter_t *e, uint64_t uval, cg_ir_node_t *use
         emit_wide_cmp_finish(e, use->opcode, cg_type_is_unsigned(use->optype), false, use, end_node);
         return true;
     case PC_LES: case PC_GEQ:
-        if (uval != 0ULL || !cg_type_is_quad_sized(use->optype) ||
-            cg_type_is_unsigned(use->optype)) return false;
+        if (uval != 0ULL || !cg_type_is_quad_sized(use->optype)) return false;
         cg_emit_implied(e, "PLA");
         cg_emit_implied(e, "PLA");
         cg_emit_implied(e, "PLA");
         cg_emit_implied(e, "PLA");
+        if (cg_type_is_unsigned(use->optype)) {
+            /* unsigned x < 0 is always 0; unsigned x >= 0 is always 1. */
+            cg_emit_immediate(e, "LDA", use->opcode == PC_GEQ ? 1 : 0);
+            cg_emit_implied(e, "PHA");
+            *end_node = use;
+            return true;
+        }
         emit_wide_cmp_finish(e, use->opcode, false, true, use, end_node);
         return true;
+    case PC_GRT: case PC_LEQ: {
+        if (uval != 0ULL || !cg_type_is_quad_sized(use->optype)) return false;
+        bool is_u = cg_type_is_unsigned(use->optype);
+        cg_emit_implied(e, "PLA");
+        cg_emit_direct(e, "STA", 4);
+        cg_emit_implied(e, "PLA");
+        cg_emit_direct(e, "ORA", 4);
+        cg_emit_direct(e, "STA", 4);
+        cg_emit_implied(e, "PLA");
+        cg_emit_direct(e, "ORA", 4);
+        cg_emit_direct(e, "STA", 4);
+        cg_emit_implied(e, "PLA");
+        if (is_u) {
+            cg_emit_direct(e, "ORA", 4);
+            emit_wide_cmp_finish(e, use->opcode == PC_GRT ? PC_NEQ : PC_EQU, true, false, use, end_node);
+        } else {
+            int id = cg_lbl_id++;
+            cg_emit_branch_lbl(e, "BPL", "QZP", id);
+            cg_emit_immediate(e, "LDA", 0);
+            cg_emit_branch_lbl(e, "BRA", "QZF", id);
+            cg_emit_lbl(e, "QZP", id);
+            cg_emit_direct(e, "ORA", 4);
+            cg_emit_lbl(e, "QZF", id);
+            emit_wide_cmp_finish(e, use->opcode == PC_GRT ? PC_NEQ : PC_EQU, false, false, use, end_node);
+        }
+        return true;
+    }
     default:
         return false;
     }
@@ -6760,6 +6974,11 @@ static void gen_function_stack(cg_emitter_t *e, const gen_func_record_t *func,
                                               : (uint64_t)(int64_t)(int16_t)imm,
                                        use->next, &wide_end)) {
                     n = wide_end;
+                } else if (use && (use->opcode == PC_SLQ ||
+                            use->opcode == PC_SRQ ||
+                            use->opcode == PC_SAQ)) {
+                    emit_const_quad_shift(e, (int)imm, use->opcode);
+                    n = use; /* loop steps past the 64-bit shift */
                 } else if (use && (use->opcode == PC_SHL ||
                             use->opcode == PC_SHR ||
                             use->opcode == PC_ASR)) {

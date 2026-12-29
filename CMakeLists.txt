@@ -10034,6 +10034,19 @@ if(Python3_Interpreter_FOUND)
     set_tests_properties(cciigs_w4c_word_shift PROPERTIES
         LABELS "cciigs;codegen;behavioral;value-harness;regression" TIMEOUT 180)
 
+    # Wave 4d: 64-bit constant shifts, bitwise, add/sub, cmp0, and fast div/mod.
+    add_test(NAME cciigs_w4d_quad64
+        COMMAND ${ROSETTA_TEST_WRAP} ${Python3_EXECUTABLE}
+                ${CMAKE_SOURCE_DIR}/apps/cciigs/tests/test_w4d_quad64.py
+                $<TARGET_FILE:cciigs>
+                $<TARGET_FILE:asmiigs>
+                $<TARGET_FILE:linkiigs>
+                $<TARGET_FILE:sim_runner>
+                ${CMAKE_BINARY_DIR}/stdlib/crt0.omf
+                ${CMAKE_BINARY_DIR}/stdlib/rt.omf)
+    set_tests_properties(cciigs_w4d_quad64 PROPERTIES
+        LABELS "cciigs;codegen;behavioral;value-harness;regression" TIMEOUT 180)
+
     # 32-bit divide/remainder helpers must survive an IRQ at every instruction
     # (no scratch at or below S).  Reported by GS/NUX.
     add_test(NAME cciigs_rt_div_irq

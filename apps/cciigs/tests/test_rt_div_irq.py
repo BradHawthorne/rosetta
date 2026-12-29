@@ -79,6 +79,10 @@ CASES = [
     ("~UMOD10_16", 65535, 0),
     ("~UDIVMOD3_16", 65535, 0),
     ("~UMOD3_16", 65535, 0),
+    ("~UDIVMOD10_64", 0x0123456789ABCDEF, 0),
+    ("~UMOD10_64", 0x0123456789ABCDEF, 0),
+    ("~UDIV64", 0x0123456789ABCDEF, 1000),
+    ("~UMOD64", 0x0123456789ABCDEF, 65535),
 ]
 
 
@@ -117,6 +121,17 @@ def expected(sym, a, b):
         return (((a & 0xFFFF) // 3) ^ ((a & 0xFFFF) % 3)) & 0xFFFF
     if sym == "~UMOD3_16":
         return ((a & 0xFFFF) % 3) & 0xFFFF
+    if sym == "~UDIVMOD10_64":
+        q = a // 10
+        return ((q & 0xFFFFFFFF) ^ ((q >> 32) & 0xFFFFFFFF) ^ (a % 10)) & 0xFFFFFFFF
+    if sym == "~UMOD10_64":
+        return (a % 10) & 0xFFFFFFFF
+    if sym == "~UDIV64":
+        q = a // b
+        return ((q & 0xFFFFFFFF) ^ ((q >> 32) & 0xFFFFFFFF)) & 0xFFFFFFFF
+    if sym == "~UMOD64":
+        r = a % b
+        return ((r & 0xFFFFFFFF) ^ ((r >> 32) & 0xFFFFFFFF)) & 0xFFFFFFFF
     if sym == "~UDIV32":
         return (a // b) & 0xFFFFFFFF
     if sym == "~UMOD32":
@@ -130,8 +145,9 @@ def expected(sym, a, b):
 
 
 def program(sym, a, b):
-    a &= 0xFFFFFFFF
-    b &= 0xFFFFFFFF
+    mask = 0xFFFFFFFFFFFFFFFF if sym in ("~UDIVMOD10_64", "~UMOD10_64", "~UDIV64", "~UMOD64") else 0xFFFFFFFF
+    a &= mask
+    b &= mask
     return "\n".join([
         "        MACHINE 65816",
         "        LONGA   ON",
@@ -150,6 +166,24 @@ def program(sym, a, b):
             if sym in ("~UDIVMOD10_16", "~UMOD10_16", "~UDIVMOD3_16", "~UMOD3_16") else
             ["        PEA $%04X" % (a >> 16), "        PEA $%04X" % (a & 0xFFFF)]
             if sym in ("~UDIVMOD10_32", "~UMOD10_32", "~UDIVMOD3_32", "~UMOD3_32") else
+            [
+                "        PEA $%04X" % ((a >> 48) & 0xFFFF),
+                "        PEA $%04X" % ((a >> 32) & 0xFFFF),
+                "        PEA $%04X" % ((a >> 16) & 0xFFFF),
+                "        PEA $%04X" % (a & 0xFFFF),
+            ]
+            if sym in ("~UDIVMOD10_64", "~UMOD10_64") else
+            [
+                "        PEA $%04X" % ((a >> 48) & 0xFFFF),
+                "        PEA $%04X" % ((a >> 32) & 0xFFFF),
+                "        PEA $%04X" % ((a >> 16) & 0xFFFF),
+                "        PEA $%04X" % (a & 0xFFFF),
+                "        PEA $%04X" % ((b >> 48) & 0xFFFF),
+                "        PEA $%04X" % ((b >> 32) & 0xFFFF),
+                "        PEA $%04X" % ((b >> 16) & 0xFFFF),
+                "        PEA $%04X" % (b & 0xFFFF),
+            ]
+            if sym in ("~UDIV64", "~UMOD64") else
             [
                 "        PEA $%04X" % (a >> 16),
                 "        PEA $%04X" % (a & 0xFFFF),
@@ -209,6 +243,35 @@ def program(sym, a, b):
                 "        STA >$030002",
             ]
             if sym in ("~UMOD10_16", "~UMOD3_16") else
+            [
+                "        PLA",
+                "        STA >$030000",
+                "        PLA",
+                "        STA >$030002",
+                "        PLA",
+                "        EOR >$030000",
+                "        STA >$030000",
+                "        PLA",
+                "        EOR >$030002",
+                "        STA >$030002",
+                "        TYA",
+                "        EOR >$030000",
+                "        STA >$030000",
+            ]
+            if sym == "~UDIVMOD10_64" else
+            [
+                "        PLA",
+                "        STA >$030000",
+                "        PLA",
+                "        STA >$030002",
+                "        PLA",
+                "        EOR >$030000",
+                "        STA >$030000",
+                "        PLA",
+                "        EOR >$030002",
+                "        STA >$030002",
+            ]
+            if sym in ("~UMOD10_64", "~UDIV64", "~UMOD64") else
             [
                 "        PLA",
                 "        STA >$030000",

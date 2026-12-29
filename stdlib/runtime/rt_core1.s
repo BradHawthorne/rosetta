@@ -5005,7 +5005,33 @@ _rt06   STZ <16             ; rem = 0
         STZ <18
         STZ <20
         STZ <22
-        LDX #64
+        LDA <10
+        ORA <12
+        ORA <14
+        BNE _full64
+        LDA #0
+        LDX #6
+_w16lp  TAY
+        BNE _w16go
+        LDA <0,X
+        BEQ _w16nx
+        LDA #0
+_w16go  LDY #16
+_b16lp  ASL <0,X
+        ROL A
+        BCS _b16sb
+        CMP <8
+        BCC _b16nx
+_b16sb  SBC <8
+        INC <0,X
+_b16nx  DEY
+        BNE _b16lp
+_w16nx  DEX
+        DEX
+        BPL _w16lp
+        STA <16
+        JMP _done
+_full64 LDX #64
 _dloop  ASL <0
         ROL <2
         ROL <4
@@ -5286,7 +5312,33 @@ _rt06   STZ <16             ; rem = 0
         STZ <18
         STZ <20
         STZ <22
-        LDX #64
+        LDA <10
+        ORA <12
+        ORA <14
+        BNE _full64
+        LDA #0
+        LDX #6
+_w16lp  TAY
+        BNE _w16go
+        LDA <0,X
+        BEQ _w16nx
+        LDA #0
+_w16go  LDY #16
+_b16lp  ASL <0,X
+        ROL A
+        BCS _b16sb
+        CMP <8
+        BCC _b16nx
+_b16sb  SBC <8
+        INC <0,X
+_b16nx  DEY
+        BNE _b16lp
+_w16nx  DEX
+        DEX
+        BPL _w16lp
+        STA <16
+        JMP _done
+_full64 LDX #64
 _dloop  ASL <0
         ROL <2
         ROL <4
@@ -5355,6 +5407,73 @@ _done   LDA <16
         PLA
         PLA
         PLA
+        RTL
+        ENDP
+;=======================================================================
+; ~UDIVMOD10_64 - 64-bit unsigned divide by 10 (in-place quot, rem in Y)
+; ABI => S   args 8 · SP +0 · result in place (8 bytes); remainder in Y
+; NOTE  IRQ-safe: D = S, all accesses at >= <6 (strictly above S).
+;=======================================================================
+~UDIVMOD10_64 START
+        PHD
+        TSC
+        TCD
+        LDA #0
+        LDX #6
+_w10lp  TAY
+        BNE _w10go
+        LDA <6,X
+        BEQ _w10nx
+        LDA #0
+_w10go  LDY #16
+_b10lp  ASL <6,X
+        ROL A
+        CMP #10
+        BCC _b10nx
+        SBC #10
+        INC <6,X
+_b10nx  DEY
+        BNE _b10lp
+_w10nx  DEX
+        DEX
+        BPL _w10lp
+        TAY
+        PLD
+        RTL
+        ENDP
+;=======================================================================
+; ~UMOD10_64 - 64-bit unsigned modulo 10 (in-place 8-byte remainder)
+; ABI => S   args 8 · SP +0 · result in place (8 bytes)
+; NOTE  IRQ-safe: D = S, all accesses at >= <6 (strictly above S).
+;=======================================================================
+~UMOD10_64 START
+        PHD
+        TSC
+        TCD
+        LDA #0
+        LDX #6
+_w10lp  TAY
+        BNE _w10go
+        LDA <6,X
+        BEQ _w10nx
+        LDA #0
+_w10go  LDY #16
+_b10lp  ASL <6,X
+        ROL A
+        CMP #10
+        BCC _b10nx
+        SBC #10
+        INC <6,X
+_b10nx  DEY
+        BNE _b10lp
+_w10nx  DEX
+        DEX
+        BPL _w10lp
+        STA <6
+        STZ <8
+        STZ <10
+        STZ <12
+        PLD
         RTL
         ENDP
 ;=======================================================================
