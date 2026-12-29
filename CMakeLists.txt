@@ -10082,7 +10082,7 @@ add_test(NAME cciigs_w4f_rt_fast
         LABELS "cciigs;codegen;behavioral;regression" TIMEOUT 60)
 
     add_test(NAME cciigs_inline_const_mul
-        COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/apps/cciigs/tests/test_inline_const_mul.py
+        COMMAND ${ROSETTA_TEST_WRAP} ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/apps/cciigs/tests/test_inline_const_mul.py
                 $<TARGET_FILE:cciigs>)
     set_tests_properties(cciigs_inline_const_mul PROPERTIES
         LABELS "cciigs;codegen;regression" TIMEOUT 30)
@@ -10099,7 +10099,7 @@ add_test(NAME cciigs_w4f_rt_fast
         LABELS "cciigs;codegen;behavioral;regression" TIMEOUT 60)
 
     add_test(NAME rt_public_entries
-        COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_rt_public_entries.py)
+        COMMAND ${ROSETTA_TEST_WRAP} ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_rt_public_entries.py)
     set_tests_properties(rt_public_entries PROPERTIES
         LABELS "runtime;audit" TIMEOUT 30)
 
