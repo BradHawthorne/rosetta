@@ -288,6 +288,7 @@ typedef struct cg_ir_node {
 
     /* Linked list */
     struct cg_ir_node *next;
+    struct cg_ir_node *lowered_store; /* PC_LLA: the PC_STR its direct store became */
 
     /* Debug info */
     int line_number;

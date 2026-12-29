@@ -706,6 +706,13 @@ static void emit_wide_cmp_finish(cg_emitter_t *e, pcode_t eff_op, bool is_unsign
     }
 }
 
+/* The store that consumes addr as the destination of a direct assignment,
+ * or NULL when the address may escape as a pointer. */
+static const cg_ir_node_t *stack_direct_assignment(cg_ir_node_t *addr) {
+    if (addr->lowered_store) return addr->lowered_store;
+    return cg_local_store_of(addr);
+}
+
 /* Fuse c_num-style (x % 10); x /= 10; in the stack generator.
  * Caller already pushed x from load_node (PC_LOD or PC_LOP of a 32-bit slot).
  * If the same basic block later computes x = x / c (c == 10 or 3) without any
@@ -714,7 +721,7 @@ static void emit_wide_cmp_finish(cg_emitter_t *e, pcode_t eff_op, bool is_unsign
  * later x /= c nodes. */
 static bool try_fuse_stack_divmod_const(cg_emitter_t *e, cg_ir_node_t *load_node,
                                         uint32_t uval, cg_ir_node_t *ulm_node,
-                                        int local_size, const cg_ir_node_t *ir_head) {
+                                        int local_size, cg_ir_node_t *ir_head) {
     if (!load_node || !ulm_node || ulm_node->opcode != PC_ULM) return false;
     if (!cg_const_special32_allowed()) return false;
     if (uval != 10u && uval != 3u && uval != 5u && uval != 60u) return false;
@@ -728,12 +735,16 @@ static bool try_fuse_stack_divmod_const(cg_emitter_t *e, cg_ir_node_t *load_node
     pcode_t store_op = PC_STR;
 
     /* Ledger CG-stack-divfuse-alias.  A pointer to the dividend, taken
-     * anywhere in the function (before this statement included), can read or
-     * replace it between the remainder and the later division through an
-     * indirect load or store, which names no slot.  Decline the fusion
-     * whenever the slot's address is taken at all. */
-    for (const cg_ir_node_t *q = ir_head; q; q = q->next) {
-        if (q->opcode == addr_op && q->q > slot - 4 && q->q < slot + 4) return false;
+     * anywhere in the function, can read or replace it between the remainder
+     * and the later division.  Decline the fusion unless every overlapping
+     * address node is only the destination of a direct assignment to the
+     * whole slot, such as a local's initialization or the quotient itself. */
+    for (cg_ir_node_t *q = ir_head; q; q = q->next) {
+        if (q->opcode == addr_op && q->q > slot - 4 && q->q < slot + 4) {
+            if (q->q != slot) return false;
+            const cg_ir_node_t *st = stack_direct_assignment(q);
+            if (!st || !cg_type_is_long_sized(st->optype)) return false;
+        }
     }
 
     for (cg_ir_node_t *p = ulm_node->next; p; p = p->next) {
@@ -742,6 +753,15 @@ static bool try_fuse_stack_divmod_const(cg_emitter_t *e, cg_ir_node_t *load_node
             p->opcode == PC_TBOX || p->opcode == PC_GSOS || p->opcode == PC_RET ||
             p->opcode == PC_ASM)
             return false;
+        /* An assignment whose destination address was pushed before the
+         * remainder can still store after it: x = x % 10; x /= 10; */
+        if (p->opcode == PC_STO || p->opcode == PC_STR) {
+            for (cg_ir_node_t *q = ir_head; q && q != ulm_node; q = q->next) {
+                if (q->opcode == addr_op && q->q == slot &&
+                    stack_direct_assignment(q) == p)
+                    return false;
+            }
+        }
         if (p->opcode == addr_op && p->q == slot) {
             cg_ir_node_t *n1 = p->next;
             cg_ir_node_t *n2 = n1 ? n1->next : NULL;
@@ -8702,6 +8722,7 @@ static void gen_function_stack(cg_emitter_t *e, const gen_func_record_t *func,
                 if (st) {
                     st->opcode = PC_STR;
                     st->q = n->q;
+                    n->lowered_store = st;
                     break;
                 }
             }

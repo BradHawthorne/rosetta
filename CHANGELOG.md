@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Stack division fusion again combines unaliased divisions when every use
+  of the dividend's address is the destination of a direct assignment,
+  such as a local initialization or the quotient assignment.
 - Division fusion preserves intervening reads and writes through pointers
   to the dividend in both code generators, including a parameter whose
   address is taken and a local whose address is taken earlier.

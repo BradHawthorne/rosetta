@@ -135,6 +135,34 @@ static s32 pair_after32b(s32 x) {
     if (q < 0L) s = s - 1L;
     return s;
 }
+u32 plain_div10(u32 x) {
+    u32 r;
+    r = x % 10UL; x /= 10UL;
+    return r + x;
+}
+u32 plain_local_div10(u32 a) {
+    u32 r, x = a;
+    r = x % 10UL; x /= 10UL;
+    return r + x;
+}
+u32 plain_twice_div10(u32 x) {
+    u32 r, s;
+    r = x % 10UL; x /= 10UL;
+    s = x % 10UL; x /= 10UL;
+    return r + s + x;
+}
+/* The remainder is stored back into the dividend before the division. */
+static u32 alias_selfmod32(u32 x) {
+    x = x % 10UL;
+    x /= 10UL;
+    return x + 5UL;
+}
+static u32 alias_selfmod_local32(u32 a) {
+    u32 x = a;
+    x = x % 10UL;
+    x /= 10UL;
+    return x + 5UL;
+}
 /* The dividend can be read or replaced through a pointer before /=. */
 static u16 alias_write16(u16 x) {
     u16 *p = &x, r;
@@ -251,6 +279,11 @@ int main(void) {
     if (alias_signed32(1234L) != 7L) return 38;
     if (alias_local32(1234UL) != 7UL) return 39;
     if (alias_local_earlier32(1234UL) != 412UL) return 40;
+    if (plain_div10(1234UL) != 127UL) return 41;
+    if (plain_local_div10(1234UL) != 127UL) return 42;
+    if (plain_twice_div10(1234UL) != 19UL) return 43;
+    if (alias_selfmod32(1234UL) != 5UL) return 44;
+    if (alias_selfmod_local32(1234UL) != 5UL) return 45;
     return 0;
 }
 """
@@ -390,6 +423,15 @@ def main():
                         print("FAIL compile", label, c.stderr.strip())
                         failures += 1
                         continue
+                    if name == "divmod" and gen == "stack" and mode == ("-O2",):
+                        with open(s_p) as f:
+                            asm_text = f.read()
+                        for fn, count in (("plain_div10", 1), ("plain_local_div10", 1),
+                                          ("plain_twice_div10", 2)):
+                            body = asm_text.partition("\n" + fn + " PROC")[2].partition("ENDP")[0]
+                            if body.count("JSL ~UDIVMOD10_32") != count or "JSL ~UMOD10_32" in body:
+                                print("FAIL", label, fn, "unaliased quotient assignment lost fusion")
+                                failures += 1
                     a = run([asm, s_p, "-o", o_p])
                     l = run([link, b_o, o_p, rt, "-o", ex]) if a.returncode == 0 else a
                     if a.returncode != 0 or l.returncode != 0:
