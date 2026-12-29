@@ -26,7 +26,7 @@ where an owned golden backs them.
 
 ## Snapshot (2026-08-28)
 
-- **Code version:** `3.2.1` (`CMakeLists.txt`, `platform/include/rosetta_version.h`).
+- **Code version:** `3.2.2` (`CMakeLists.txt`, `platform/include/rosetta_version.h`).
   Only `linkiigs` actually reports it; six tools report a stale version and five have no
   `--version` at all (ledger **DOC-03**).
 - **Full CTest run:** **252 of 252 passing** (serial, `ctest -C Release`), measured
@@ -56,7 +56,7 @@ where an owned golden backs them.
 - **Pipeline:** full C / Pascal → `.s` → `.omf` → linked S16 executable, exercised
   end-to-end by the compiler suites (integer, float, and fixed-point programs) **at the
   default `-O0`**. `-O1` and `-O2` are covered by the value harness, which runs every C case again at `-O2` and requires the same values (**CG-02** is closed).
-- **CIDAR:** the **65816 OMF** round trip holds in 3.2.1 (`deasmiigs_roundtrip_65816` and
+- **CIDAR:** the **65816 OMF** round trip holds in 3.2.2 (`deasmiigs_roundtrip_65816` and
   `deasmiigs_linked_roundtrip`). Raw binaries no longer rewrite low absolute addresses as
   segment offsets; `deasmiigs_opus_raw_low_address` covers 6502, 65C02 and 65816.
 
