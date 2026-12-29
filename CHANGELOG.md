@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The accumulator generator evaluates each 16-bit multiplication operand
+  once when size optimization selects a runtime call.
+- Adjacent division and remainder assignments to the same variable now
+  preserve the second result for signed and unsigned 16-bit and 32-bit values.
+- The stack generator now applies the byte mask after shifting right by
+  16 bits and checks all 32 bits of a mask before selecting a byte or
+  nibble extraction.
+- The accumulator generator no longer narrows a long shifted right by 8 or
+  16 bits to a single byte when the conversion target is a 16-bit type,
+  such as (unsigned short)(x >> 8).
+
 ## [3.2.0] - 2026-12-29
 
 ### Fixed

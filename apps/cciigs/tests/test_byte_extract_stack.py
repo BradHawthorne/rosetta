@@ -17,6 +17,11 @@ static u8 byte2(u32 v) { return (u8)(v >> 16); }
 static u8 byte3(u32 v) { return (u8)(v >> 24); }
 static signed char sbyte1(u32 v) { return (signed char)(v >> 8); }
 
+/* Explicit masks follow a separate path from the casts above. */
+static unsigned short masked_byte2(u32 v) { return (v >> 16) & 255; }
+static u32 alternate_bytes(u32 v) { return (v >> 8) & 0x00FF00FFUL; }
+static u32 mixed_mask(u32 v) { return (v >> 8) & 0x00FF000FUL; }
+
 static volatile u8 sink;
 
 /* The extracted byte is an argument, so a slot that is still 32 bits wide
@@ -34,6 +39,9 @@ int main(void) {
     if (r != (u8)(0x11 + (u8)(0xCD << 1) + (u8)(0x22 << 2))) return 5;
     sink = byte1(0x00001200UL);
     if (sink != 0x12) return 6;
+    if (masked_byte2(v) != 0x00AB) return 7;
+    if (alternate_bytes(v) != 0x008900CDUL) return 8;
+    if (mixed_mask(v) != 0x0089000DUL) return 9;
     return 0;
 }
 """
@@ -61,7 +69,8 @@ def run_one(gen):
         ex = os.path.join(td, "t.exe")
         open(c_p, "w").write(C_SRC)
         open(b_s, "w").write(BOOT_ASM)
-        c = subprocess.run([cciigs, "-O2", "--gen=" + gen, "-S", c_p, "-o", s_p],
+        flags = [] if gen == "default" else ["--gen=" + gen]
+        c = subprocess.run([cciigs, "-O2", *flags, "-S", c_p, "-o", s_p],
                            capture_output=True, text=True)
         if c.returncode != 0:
             print("FAIL compile", gen, c.stderr)
@@ -80,8 +89,8 @@ def run_one(gen):
         if res.returncode != 0:
             print("FAIL (%s): rc=%d\n%s%s" % (gen, res.returncode, res.stdout, res.stderr))
             return 1
-        print("PASS: byte extraction stack slot (--gen=%s)" % gen)
+        print("PASS: byte extraction stack slot (%s)" % gen)
         return 0
 
 if __name__ == "__main__":
-    sys.exit(run_one("stack") or run_one("acc"))
+    sys.exit(run_one("stack") or run_one("acc") or run_one("default"))

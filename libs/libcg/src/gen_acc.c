@@ -2717,13 +2717,15 @@ static bool acc_word_inline(cg_emitter_t *e, const acc_t *a, const ax_t *x, int 
         acc_emit_word_shift_a(e, op, (int)(u16 & 15u));
         return true;
     case PC_MPI: case PC_UMI: {
+        /* Decide before emitting l. On fallback acc_runtime evaluates it,
+         * and a call in that operand must run exactly once. */
+        if (acc_word_inline_temps(x, NULL) < 0) return false;
         acc_eval(e, a, l, depth);
         if (u16 == 0u) { cg_emit_immediate(e, "LDA", 0); return true; }
         if (u16 == 1u) return true;
         acc_wmul_plan_t mp;
         if (!acc_word_mul_plan(u16, &mp)) {
             /* Binary shift-add for any other 16-bit constant. */
-            if (!cg_const_inline_allowed(acc_binary_word_mul_bytes(u16), 7)) return false;
             int tmpb = dp_temp(a, depth);
             int top = 15;
             while (top > 0 && ((u16 >> top) & 1u) == 0u) top--;
@@ -2737,7 +2739,6 @@ static bool acc_word_inline(cg_emitter_t *e, const acc_t *a, const ax_t *x, int 
             }
             return true;
         }
-        if (!cg_const_inline_allowed(acc_word_plan_bytes(&mp), 9)) return false;
         int tmp = dp_temp(a, depth);
         if (mp.d1 > 0) {
             acc_direct(e, "STA", tmp);
@@ -3671,7 +3672,10 @@ static void acc_eval_node(cg_emitter_t *e, const acc_t *a, const ax_t *x, int de
         if (is_wide_t(from)) {          /* a long narrowed: its low word */
             uint32_t sv = 0;
             const ax_t *sh = x->l;
-            if (sh && sh->n->opcode == PC_SLR && acc_const(sh->r, &sv) && ((sv & 31u) == 8u || (sv & 31u) == 16u || (sv & 31u) == 24u)) {
+            /* The sequence leaves one byte, so only a conversion to a byte
+             * type may use it.  (unsigned short)(x >> 8) keeps two bytes. */
+            if (is_byte_t((cg_type_t)x->n->r) &&
+                sh && sh->n->opcode == PC_SLR && acc_const(sh->r, &sv) && ((sv & 31u) == 8u || (sv & 31u) == 16u || (sv & 31u) == 24u)) {
                 int k = (int)(sv & 31u);
                 acc_eval_wide(e, a, sh->l, depth);
                 if (k == 8) {
@@ -4617,7 +4621,8 @@ static bool acc_try_fuse_divmod16(cg_emitter_t *e, const acc_t *a,
     if (!s1->val || !s2->val) return false;
     int d1 = acc_store_dp_off_w(a, s1, false);
     int d2 = acc_store_dp_off_w(a, s2, false);
-    if (d1 < 0 || d2 < 0) return false;
+    /* Fused stores have a fixed order. The last assignment must win. */
+    if (d1 < 0 || d2 < 0 || d1 == d2) return false;
     int op1 = s1->val->n->opcode, op2 = s2->val->n->opcode;
     bool is_u = ((op1 == PC_UDI && op2 == PC_UIM) || (op1 == PC_UIM && op2 == PC_UDI));
     bool is_s = ((op1 == PC_DVI && op2 == PC_MOD) || (op1 == PC_MOD && op2 == PC_DVI));
@@ -4689,7 +4694,8 @@ static bool acc_try_fuse_divmod(cg_emitter_t *e, const acc_t *a,
     if (!s1->val || !s2->val) return false;
     int d1 = acc_store_dp_off(a, s1);
     int d2 = acc_store_dp_off(a, s2);
-    if (d1 < 0 || d2 < 0) return false;
+    /* Fused stores have a fixed order. The last assignment must win. */
+    if (d1 < 0 || d2 < 0 || d1 == d2) return false;
     int op1 = s1->val->n->opcode, op2 = s2->val->n->opcode;
     bool is_u = ((op1 == PC_UDL && op2 == PC_ULM) || (op1 == PC_ULM && op2 == PC_UDL));
     bool is_s = ((op1 == PC_DVL && op2 == PC_MDL) || (op1 == PC_MDL && op2 == PC_DVL));

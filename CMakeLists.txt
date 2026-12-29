@@ -10081,6 +10081,17 @@ add_test(NAME cciigs_w4f_rt_fast
     set_tests_properties(cciigs_byte_extract_stack PROPERTIES
         LABELS "cciigs;codegen;behavioral;regression" TIMEOUT 60)
 
+    add_test(NAME cciigs_audit_miscompiles
+        COMMAND ${ROSETTA_TEST_WRAP} ${Python3_EXECUTABLE}
+                ${CMAKE_SOURCE_DIR}/apps/cciigs/tests/test_audit_miscompiles.py
+                $<TARGET_FILE:cciigs>
+                $<TARGET_FILE:asmiigs>
+                $<TARGET_FILE:linkiigs>
+                $<TARGET_FILE:sim_runner>
+                ${CMAKE_BINARY_DIR}/stdlib/rt.omf)
+    set_tests_properties(cciigs_audit_miscompiles PROPERTIES
+        LABELS "cciigs;codegen;behavioral;regression" TIMEOUT 180)
+
     add_test(NAME cciigs_inline_const_mul
         COMMAND ${ROSETTA_TEST_WRAP} ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/apps/cciigs/tests/test_inline_const_mul.py
                 $<TARGET_FILE:cciigs>)

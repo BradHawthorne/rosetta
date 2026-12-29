@@ -1194,8 +1194,10 @@ static bool emit_const_long_op(cg_emitter_t *e, uint32_t uval, cg_ir_node_t *use
                 cg_ir_node_t *bn = m->next;
                 while (bn && bn->opcode == PC_CNV) bn = bn->next;
                 if (bn && bn->opcode == PC_BNL) {
-                uint32_t mask = (bn->next == NULL) ? 0 : (uint32_t)(m->operand.word_val & 0xFFFF);
-                if (m->operand.long_val) mask = (uint32_t)m->operand.word_val & 0xFFFFu;
+                /* A wider mask may retain bits in the high word. */
+                uint32_t mask = cg_type_is_long_sized(m->optype)
+                    ? (uint32_t)m->operand.long_val
+                    : (uint32_t)m->operand.word_val & 0xFFFFu;
                 int k = (int)(uval & 31u);
                 if (mask == 0xFFu && (k == 8 || k == 16 || k == 24)) {
                     if (k == 8) {
@@ -1205,6 +1207,7 @@ static bool emit_const_long_op(cg_emitter_t *e, uint32_t uval, cg_ir_node_t *use
                         cg_emit_stack_rel(e, "STA", 1);
                     } else if (k == 16) {
                         cg_emit_stack_rel(e, "LDA", 3);
+                        cg_emit_immediate(e, "AND", 0x00FF);
                         cg_emit_stack_rel(e, "STA", 1);
                     } else {
                         cg_emit_stack_rel(e, "LDA", 3);

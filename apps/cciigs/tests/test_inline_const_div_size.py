@@ -12,6 +12,13 @@ typedef unsigned int u16;
 static volatile u32 sink;
 static u32 d32(u32 a, u32 b) { return a / b; }
 static u32 m32(u32 a, u32 b) { return a % b; }
+/* Adjacent assignments to the same local must keep the second result.
+ * Specialized and generic divmod helpers emit their stores in opposite
+ * orders, so check both orders at each width. */
+static u32 q32(u32 x) { u32 r; r = x % 10UL; r = x / 10UL; return r; }
+static u32 r32(u32 x) { u32 r; r = x / 10UL; r = x % 10UL; return r; }
+static int q16(int x) { int r; r = x % 10; r = x / 10; return r; }
+static int r16(int x) { int r; r = x / 7; r = x % 7; return r; }
 int main(void) {
     u32 a = 1000003UL;
     if (a / 10UL != 100000UL) return 1;
@@ -27,6 +34,10 @@ int main(void) {
     if (d32(12345UL, 10UL) != 1234UL) return 11;
     sink = d32(a, 3UL);
     if (sink != 333334UL) return 12;
+    if (q32(1234UL) != 123UL) return 13;
+    if (r32(1234UL) != 4UL) return 14;
+    if (q16(-1234) != -123) return 15;
+    if (r16(-1234) != -2) return 16;
     return 0;
 }
 """

@@ -11,6 +11,10 @@ unsigned long mul_big(unsigned long x) { return x * 1000000UL; }
 unsigned long mul_small(unsigned long x) { return x * 10UL; }
 unsigned long div_86400(unsigned long x) { return x / 86400UL; }
 unsigned div_1000(unsigned x) { return x / 1000u; }
+unsigned count;
+unsigned pulse(void) { return ++count; }
+unsigned binary(void) { return pulse() * 194u; }
+unsigned planned(void) { return 25u * pulse(); }
 """
 
 def asm(cc, flags):
@@ -35,6 +39,13 @@ def main():
     size = asm(cc, ["-O2", "-finline-const-mul=size"])
     osz = asm(cc, ["-Os"])
     osz_speed = asm(cc, ["-Os", "-finline-const-mul=speed"])
+    # A rejected inline plan must not emit the operand before the call path.
+    for mode, output in (("-Os", osz), ("-O2", speed), ("size", size), ("auto", auto)):
+        for fn in ("binary", "planned"):
+            body = output.split(fn + " PROC", 1)[-1].split("ENDP", 1)[0]
+            if body.count("JSL pulse") != 1:
+                print(f"FAIL: {mode} {fn} should evaluate pulse() exactly once")
+                return 1
     if speed != explicit:
         print("FAIL: -O2 differs from -finline-const-mul=speed")
         return 1
