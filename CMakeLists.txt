@@ -10058,6 +10058,16 @@ if(Python3_Interpreter_FOUND)
                 ${CMAKE_BINARY_DIR}/stdlib/rt.omf)
     set_tests_properties(cciigs_w4e_sdiv_const PROPERTIES
         LABELS "cciigs;codegen;behavioral;value-harness;regression" TIMEOUT 180)
+add_test(NAME cciigs_w4f_rt_fast
+        COMMAND ${ROSETTA_TEST_WRAP} ${Python3_EXECUTABLE}
+                ${CMAKE_SOURCE_DIR}/apps/cciigs/tests/test_w4f_rt_fast.py
+                $<TARGET_FILE:cciigs>
+                $<TARGET_FILE:asmiigs>
+                $<TARGET_FILE:linkiigs>
+                $<TARGET_FILE:sim_runner>
+                ${CMAKE_BINARY_DIR}/stdlib/rt.omf)
+    set_tests_properties(cciigs_w4f_rt_fast PROPERTIES
+        LABELS "cciigs;codegen;behavioral;value-harness;regression" TIMEOUT 180)
 
     # 32-bit divide/remainder helpers must survive an IRQ at every instruction
     # (no scratch at or below S).  Reported by GS/NUX.

@@ -36,6 +36,15 @@
         STZ <4              ; res = 0
         LDA <2
         BEQ _done
+        BIT #$FF00
+        BEQ _loop
+        LDA <0
+        BEQ _done
+        BIT #$FF00
+        BNE _loop
+        LDY <2
+        STA <2              ; smaller 8-bit operand in <2 for <=8 iterations
+        STY <0
 _loop   LSR <2
         BCC _shift
         LDA <4
@@ -82,6 +91,15 @@ _done   LDA <4
         STZ <4              ; res = 0
         LDA <2
         BEQ _done
+        BIT #$FF00
+        BEQ _loop
+        LDA <0
+        BEQ _done
+        BIT #$FF00
+        BNE _loop
+        LDY <2
+        STA <2              ; smaller 8-bit operand in <2 for <=8 iterations
+        STY <0
 _loop   LSR <2
         BCC _shift
         LDA <4
@@ -1453,7 +1471,38 @@ _done   LDA <8
         PHD
         TSC
         TCD
-        LDA #0              ; A = res_hi
+        LDA <6
+        BIT #$FF00
+        BEQ _b8
+        LDA <8
+        BIT #$FF00
+        BNE _full16
+        LDY <6              ; a < 256 <= b: swap so 8-bit operand is in <6
+        STA <6
+        STY <8
+_b8     LDA #0              ; 8-iteration fast path: b < 256
+        LDX #8
+        LSR <6
+_lp8    BCC _na8
+        CLC
+        ADC <8
+_na8    ROR A
+        ROR <6
+        DEX
+        BNE _lp8
+        ; A = (prod_b2 << 8) | prod_b1, <6 = (prod_b0 << 8) | 0
+        SEP #$20
+        XBA                 ; A = prod_b2, B = prod_b1
+        STA <8              ; res_hi.lo = prod_b2
+        STZ <9              ; res_hi.hi = 0
+        LDA <7              ; prod_b0
+        STA <6              ; res_lo.lo = prod_b0
+        XBA                 ; A = prod_b1
+        STA <7              ; res_lo.hi = prod_b1
+        REP #$20
+        PLD
+        RTL
+_full16 LDA #0              ; A = res_hi
         LDX #16
         LSR <6              ; shift out bit 0 of b
 _loop   BCC _noadd
@@ -1478,7 +1527,41 @@ _noadd  ROR A
         PHA                 ; reserve 2-byte IRQ-safe frame at <1 (above S)
         TSC
         TCD
-        LDA <8              ; save original b for sign adjustment
+        LDA <8              ; check if both operands are non-negative
+        ORA <10
+        BMI _full16
+        LDA <8
+        BIT #$FF00
+        BEQ _b8
+        LDA <10
+        BIT #$FF00
+        BNE _full16
+        LDY <8              ; 0 <= a < 256 <= b: swap
+        STA <8
+        STY <10
+_b8     LDA #0              ; 8-iteration fast path for non-negative operands
+        LDX #8
+        LSR <8
+_lp8    BCC _na8
+        CLC
+        ADC <10
+_na8    ROR A
+        ROR <8
+        DEX
+        BNE _lp8
+        SEP #$20
+        XBA
+        STA <10
+        STZ <11
+        LDA <9
+        STA <8
+        XBA
+        STA <9
+        REP #$20
+        PLA
+        PLD
+        RTL
+_full16 LDA <8              ; save original b for sign adjustment
         STA <1
         LDA #0              ; A = res_hi
         LDX #16
@@ -3354,8 +3437,30 @@ _ret    PLA
         TCD
         LDA <6              ; count (4,S before PHD)
         AND #$001F
-        TAX
-        LDA <12             ; a_hi (10,S before PHD)
+        CMP #16
+        BCC _chk8
+        SEC
+        SBC #16
+        LDY <10             ; a_hi = a_lo, a_lo = 0
+        STY <12
+        STZ <10
+_chk8   CMP #8
+        BCC _bits
+        SEC
+        SBC #8
+        TAX                 ; save remaining bit count (0..7)
+        SEP #$20
+        LDA <12             ; shift 32-bit left by 8 bits
+        STA <13
+        LDA <11
+        STA <12
+        LDA <10
+        STA <11
+        STZ <10
+        REP #$20
+        BRA _go
+_bits   TAX
+_go     LDA <12             ; a_hi (10,S before PHD)
         BRA _test
 _loop   ASL <10             ; a_lo (8,S before PHD)
         ROL A
@@ -3388,8 +3493,30 @@ _test   DEX
         TCD
         LDA <6              ; count
         AND #$001F
+        CMP #16
+        BCC _chk8
+        SEC
+        SBC #16
+        LDY <12             ; a_lo = a_hi, a_hi = 0
+        STY <10
+        STZ <12
+_chk8   CMP #8
+        BCC _bits
+        SEC
+        SBC #8
         TAX
-        LDA <12             ; a_hi
+        SEP #$20
+        LDA <11             ; shift 32-bit right by 8 bits
+        STA <10
+        LDA <12
+        STA <11
+        LDA <13
+        STA <12
+        STZ <13
+        REP #$20
+        BRA _go
+_bits   TAX
+_go     LDA <12             ; a_hi
         BRA _test
 _loop   LSR A
         ROR <10             ; a_lo
@@ -3422,8 +3549,39 @@ _test   DEX
         TCD
         LDA <6              ; count
         AND #$001F
+        CMP #16
+        BCC _chk8
+        SEC
+        SBC #16
         TAX
-        LDA <12             ; a_hi
+        LDA <12             ; a_lo = a_hi, a_hi = sign_ext(a_hi)
+        STA <10
+        ASL A
+        LDA #0
+        BCC _s16p
+        DEC A               ; $FFFF
+_s16p   STA <12
+        TXA
+_chk8   CMP #8
+        BCC _bits
+        SEC
+        SBC #8
+        TAX
+        SEP #$20
+        LDA <11             ; arithmetic shift right by 8 bits
+        STA <10
+        LDA <12
+        STA <11
+        LDA <13
+        STA <12
+        STZ <13
+        BPL _s8p
+        DEC <13
+_s8p
+        REP #$20
+        BRA _go
+_bits   TAX
+_go     LDA <12             ; a_hi
         BRA _test
 _loop   CMP #$8000
         ROR A
@@ -5642,7 +5800,64 @@ _store  STA 18,S
         STZ <18
         STZ <20
         STZ <22
+        LDA <2
+        ORA <4
+        ORA <6
+        BEQ _f16a
+        LDA <10
+        ORA <12
+        ORA <14
+        BNE _full
+        ; b fits in 16 bits: fast loop shifting <8 right and <0..6 left
+        LDA <8
+        BEQ _done
+_lp16b  LSR <8
+        BCC _sk16b
+        LDA <16
+        CLC
+        ADC <0
+        STA <16
+        LDA <18
+        ADC <2
+        STA <18
+        LDA <20
+        ADC <4
+        STA <20
+        LDA <22
+        ADC <6
+        STA <22
+        LDA <8
+        BEQ _done
+_sk16b  ASL <0
+        ROL <2
+        ROL <4
+        ROL <6
+        BRA _lp16b
+_f16a   LDA <0
+        BEQ _done
+_lp16a  LSR <0
+        BCC _sk16a
+        LDA <16
+        CLC
+        ADC <8
+        STA <16
+        LDA <18
+        ADC <10
+        STA <18
+        LDA <20
+        ADC <12
+        STA <20
+        LDA <22
+        ADC <14
+        STA <22
         LDA <0
+        BEQ _done
+_sk16a  ASL <8
+        ROL <10
+        ROL <12
+        ROL <14
+        BRA _lp16a
+_full   LDA <0
         ORA <2
         ORA <4
         ORA <6
@@ -5733,7 +5948,64 @@ _done   LDA <16
         STZ <18
         STZ <20
         STZ <22
+        LDA <2
+        ORA <4
+        ORA <6
+        BEQ _f16a
+        LDA <10
+        ORA <12
+        ORA <14
+        BNE _full
+        ; b fits in 16 bits: fast loop shifting <8 right and <0..6 left
+        LDA <8
+        BEQ _done
+_lp16b  LSR <8
+        BCC _sk16b
+        LDA <16
+        CLC
+        ADC <0
+        STA <16
+        LDA <18
+        ADC <2
+        STA <18
+        LDA <20
+        ADC <4
+        STA <20
+        LDA <22
+        ADC <6
+        STA <22
+        LDA <8
+        BEQ _done
+_sk16b  ASL <0
+        ROL <2
+        ROL <4
+        ROL <6
+        BRA _lp16b
+_f16a   LDA <0
+        BEQ _done
+_lp16a  LSR <0
+        BCC _sk16a
+        LDA <16
+        CLC
+        ADC <8
+        STA <16
+        LDA <18
+        ADC <10
+        STA <18
+        LDA <20
+        ADC <12
+        STA <20
+        LDA <22
+        ADC <14
+        STA <22
         LDA <0
+        BEQ _done
+_sk16a  ASL <8
+        ROL <10
+        ROL <12
+        ROL <14
+        BRA _lp16a
+_full   LDA <0
         ORA <2
         ORA <4
         ORA <6
@@ -5871,7 +6143,33 @@ _bpos   STZ <16             ; rem = 0
         STZ <18
         STZ <20
         STZ <22
-        LDX #64
+        LDA <10
+        ORA <12
+        ORA <14
+        BNE _full64
+        LDA #0
+        LDX #6
+_w16lp  TAY
+        BNE _w16go
+        LDA <0,X
+        BEQ _w16nx
+        LDA #0
+_w16go  LDY #16
+_b16lp  ASL <0,X
+        ROL A
+        BCS _b16sb
+        CMP <8
+        BCC _b16nx
+_b16sb  SBC <8
+        INC <0,X
+_b16nx  DEY
+        BNE _b16lp
+_w16nx  DEX
+        DEX
+        BPL _w16lp
+        STA <16
+        JMP _sign
+_full64 LDX #64
 _dloop  ASL <0
         ROL <2
         ROL <4
@@ -5919,7 +6217,7 @@ _fsub   LDA <16
         INC <0
 _dskip  DEX
         BNE _dloop
-        LDA <32
+_sign   LDA <32
         BEQ _store
         SEC
         LDA #0
@@ -6180,7 +6478,33 @@ _bpos   STZ <16             ; rem = 0
         STZ <18
         STZ <20
         STZ <22
-        LDX #64
+        LDA <10
+        ORA <12
+        ORA <14
+        BNE _full64
+        LDA #0
+        LDX #6
+_w16lp  TAY
+        BNE _w16go
+        LDA <0,X
+        BEQ _w16nx
+        LDA #0
+_w16go  LDY #16
+_b16lp  ASL <0,X
+        ROL A
+        BCS _b16sb
+        CMP <8
+        BCC _b16nx
+_b16sb  SBC <8
+        INC <0,X
+_b16nx  DEY
+        BNE _b16lp
+_w16nx  DEX
+        DEX
+        BPL _w16lp
+        STA <16
+        JMP _sign
+_full64 LDX #64
 _dloop  ASL <0
         ROL <2
         ROL <4
@@ -6226,7 +6550,7 @@ _fsub   LDA <16
         STA <22
 _dskip  DEX
         BNE _dloop
-        LDA <32
+_sign   LDA <32
         BEQ _store
         SEC
         LDA #0
@@ -6496,7 +6820,42 @@ _w10nx  DEX
         TCD
         LDA <6              ; count_w0 (4,S before PHD)
         AND #$003F
+_w16    CMP #16
+        BCC _chk8
+        SEC
+        SBC #16
+        LDY <18
+        STY <20
+        LDY <16
+        STY <18
+        LDY <14
+        STY <16
+        STZ <14
+        BRA _w16
+_chk8   CMP #8
+        BCC _bits
+        SEC
+        SBC #8
         TAX
+        SEP #$20
+        LDA <20
+        STA <21
+        LDA <19
+        STA <20
+        LDA <18
+        STA <19
+        LDA <17
+        STA <18
+        LDA <16
+        STA <17
+        LDA <15
+        STA <16
+        LDA <14
+        STA <15
+        STZ <14
+        REP #$20
+        BRA _test
+_bits   TAX
         BRA _test
 _loop   ASL <14             ; a_w0 (12,S before PHD)
         ROL <16             ; a_w1
@@ -6530,7 +6889,42 @@ _test   DEX
         TCD
         LDA <6              ; count_w0
         AND #$003F
+_w16    CMP #16
+        BCC _chk8
+        SEC
+        SBC #16
+        LDY <16
+        STY <14
+        LDY <18
+        STY <16
+        LDY <20
+        STY <18
+        STZ <20
+        BRA _w16
+_chk8   CMP #8
+        BCC _bits
+        SEC
+        SBC #8
         TAX
+        SEP #$20
+        LDA <15
+        STA <14
+        LDA <16
+        STA <15
+        LDA <17
+        STA <16
+        LDA <18
+        STA <17
+        LDA <19
+        STA <18
+        LDA <20
+        STA <19
+        LDA <21
+        STA <20
+        STZ <21
+        REP #$20
+        BRA _test
+_bits   TAX
         BRA _test
 _loop   LSR <20             ; a_w3
         ROR <18             ; a_w2
@@ -6564,8 +6958,52 @@ _test   DEX
         TCD
         LDA <6              ; count_w0
         AND #$003F
+_w16    CMP #16
+        BCC _chk8
+        SEC
+        SBC #16
         TAX
-        LDA <20             ; a_w3
+        LDY <16
+        STY <14
+        LDY <18
+        STY <16
+        LDA <20
+        STA <18
+        ASL A
+        LDA #0
+        BCC _s16p
+        DEC A
+_s16p   STA <20
+        TXA
+        BRA _w16
+_chk8   CMP #8
+        BCC _bits
+        SEC
+        SBC #8
+        TAX
+        SEP #$20
+        LDA <15
+        STA <14
+        LDA <16
+        STA <15
+        LDA <17
+        STA <16
+        LDA <18
+        STA <17
+        LDA <19
+        STA <18
+        LDA <20
+        STA <19
+        LDA <21
+        STA <20
+        STZ <21
+        BPL _s8p
+        DEC <21
+_s8p
+        REP #$20
+        BRA _go
+_bits   TAX
+_go     LDA <20             ; a_w3
         BRA _test
 _loop   CMP #$8000
         ROR A

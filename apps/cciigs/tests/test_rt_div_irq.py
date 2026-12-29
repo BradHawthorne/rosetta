@@ -104,6 +104,10 @@ CASES = [
     ("~UDIVMOD60_32", 0xFFFFFFFF, 0),
     ("~UMOD60_32", 0xFFFFFFFF, 0),
     ("~UMOD100_32", 0xFFFFFFFF, 0),
+    ("~UMUL16X16", 12345, 194),
+    ("~UMUL16X16", 37, 1043),
+    ("~MUL16X16", 1234, 93),
+    ("~MUL16X16", 42, 1043),
 ]
 
 
