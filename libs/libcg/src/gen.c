@@ -874,6 +874,101 @@ static void emit_const_long_mul_step(cg_emitter_t *e, int d, int sub) {
     cg_emit_stack_rel(e, "STA", 3);
 }
 
+static bool emit_const_word_mul_plan(cg_emitter_t *e, uint16_t u16) {
+    if (u16 == 0u) {
+        cg_emit_immediate(e, "LDA", 0);
+        cg_emit_stack_rel(e, "STA", 1);
+        return true;
+    }
+    if (u16 == 1u) return true;
+    int ones = word_one_bit_shift(u16);
+    if (ones >= 0) {
+        emit_const_word_shift(e, ones, PC_SHL);
+        return true;
+    }
+    bool neg = false;
+    uint16_t v = u16;
+    if (v == 0xFFFFu) {
+        cg_emit_stack_rel(e, "LDA", 1);
+        cg_emit_immediate(e, "EOR", 0xFFFF);
+        cg_emit_implied(e, "INC A");
+        cg_emit_stack_rel(e, "STA", 1);
+        return true;
+    }
+    stack_mul32_plan_t mp;
+    if (!stack_mul32_plan_pos((uint32_t)v, true, &mp)) {
+        if ((v & 0x8000u) != 0u) {
+            uint16_t mag = (uint16_t)(0u - v);
+            if (!stack_mul32_plan_pos((uint32_t)mag, false, &mp)) return false;
+            neg = true;
+        } else {
+            return false;
+        }
+    }
+    if (mp.d1 == 16 || mp.d2 == 16) return false;
+    cg_emit_stack_rel(e, "LDA", 1);
+    if (mp.d1 > 0) {
+        cg_emit_direct(e, "STA", 4);
+        if (mp.d1 == 8) {
+            cg_emit_implied(e, "XBA");
+            cg_emit_immediate(e, "AND", 0xFF00);
+        } else {
+            for (int i = 0; i < mp.d1; i++) cg_emit_implied(e, "ASL A");
+        }
+        cg_emit_implied(e, mp.sub1 ? "SEC" : "CLC");
+        cg_emit_direct(e, mp.sub1 ? "SBC" : "ADC", 4);
+    }
+    if (mp.d2 > 0) {
+        cg_emit_direct(e, "STA", 4);
+        for (int i = 0; i < mp.d2; i++) cg_emit_implied(e, "ASL A");
+        cg_emit_implied(e, mp.sub2 ? "SEC" : "CLC");
+        cg_emit_direct(e, mp.sub2 ? "SBC" : "ADC", 4);
+    }
+    if (mp.tz >= 8) {
+        cg_emit_implied(e, "XBA");
+        cg_emit_immediate(e, "AND", 0xFF00);
+        for (int i = 0; i < mp.tz - 8; i++) cg_emit_implied(e, "ASL A");
+    } else {
+        for (int i = 0; i < mp.tz; i++) cg_emit_implied(e, "ASL A");
+    }
+    if (neg) {
+        cg_emit_immediate(e, "EOR", 0xFFFF);
+        cg_emit_implied(e, "INC A");
+    }
+    cg_emit_stack_rel(e, "STA", 1);
+    return true;
+}
+
+static void emit_const_word_alu(cg_emitter_t *e, int imm, pcode_t op);
+static bool emit_const_word_udivmod(cg_emitter_t *e, uint16_t u16, pcode_t op) {
+    if (u16 == 0u) return false;
+    int ones = word_one_bit_shift(u16);
+    if (ones >= 0) {
+        if (op == PC_UDI) emit_const_word_shift(e, ones, PC_SHR);
+        else emit_const_word_alu(e, (int)((u16 - 1u) & 0xFFFFu), PC_BAD);
+        return true;
+    }
+    if (op == PC_UDI) {
+        if (u16 == 10u) { cg_emit_jsl(e, "~UDIVMOD10_16"); return true; }
+        if (u16 == 100u) { cg_emit_jsl(e, "~UDIVMOD10_16"); cg_emit_jsl(e, "~UDIVMOD10_16"); return true; }
+        if (u16 == 1000u) { cg_emit_jsl(e, "~UDIVMOD10_16"); cg_emit_jsl(e, "~UDIVMOD10_16"); cg_emit_jsl(e, "~UDIVMOD10_16"); return true; }
+        if (u16 == 3u) { cg_emit_jsl(e, "~UDIVMOD3_16"); return true; }
+        int tz = 0;
+        uint16_t odd = u16;
+        while ((odd & 1u) == 0u) { odd >>= 1; tz++; }
+        if (tz > 0 && (odd == 5u || odd == 3u)) {
+            int sh = (odd == 5u) ? (tz - 1) : tz;
+            if (sh > 0) emit_const_word_shift(e, sh, PC_SHR);
+            cg_emit_jsl(e, odd == 5u ? "~UDIVMOD10_16" : "~UDIVMOD3_16");
+            return true;
+        }
+    } else {
+        if (u16 == 10u) { cg_emit_jsl(e, "~UMOD10_16"); return true; }
+        if (u16 == 3u) { cg_emit_jsl(e, "~UMOD3_16"); return true; }
+    }
+    return false;
+}
+
 /* A long operator whose right operand is the constant uval, done in place
  * on the long at 1,S.  False: not one of these. */
 static bool emit_const_long_op(cg_emitter_t *e, uint32_t uval, cg_ir_node_t *use,
@@ -6673,21 +6768,12 @@ static void gen_function_stack(cg_emitter_t *e, const gen_func_record_t *func,
                 } else if (use && (use->opcode == PC_MPI ||
                                    use->opcode == PC_UMI) &&
                            cg_type_size(use->optype) == 2 &&
-                           word_one_bit_shift(imm) >= 0) {
-                    /* The constant is the right operand. Shift the
-                     * word already at 1,S. A multiplier with more
-                     * than one bit stays ~MUL16 / ~UMUL16. */
-                    emit_const_word_shift(e, word_one_bit_shift(imm), PC_SHL);
+                           emit_const_word_mul_plan(e, (uint16_t)imm)) {
                     n = use; /* loop steps past the multiply */
-                } else if (use && use->opcode == PC_UDI &&
+                } else if (use && (use->opcode == PC_UDI || use->opcode == PC_UIM) &&
                            cg_type_size(use->optype) == 2 &&
-                           word_one_bit_shift(imm) >= 0) {
-                    /* Unsigned divide by one bit is a logical shift.
-                     * Divide by zero is not one bit: ~UDIV16 records
-                     * that and returns 0. A signed divide is not this
-                     * arm. A right shift rounds a negative the other way. */
-                    emit_const_word_shift(e, word_one_bit_shift(imm), PC_SHR);
-                    n = use; /* loop steps past the divide */
+                           emit_const_word_udivmod(e, (uint16_t)imm, use->opcode)) {
+                    n = use; /* loop steps past the divide/mod */
                 } else if (use && use->opcode == PC_DVI &&
                            cg_type_size(use->optype) == 2 &&
                            (imm & 0x8000u) == 0 &&

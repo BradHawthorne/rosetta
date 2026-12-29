@@ -5840,8 +5840,9 @@ static int test_emit_const_mul(void) {
     ASSERT(count_line_range(mulhi, mul3, "        ASL A\n") == 15);
     ASSERT(!range_has(mulhi, mul3, "~MUL16"));
 
-    ASSERT(range_has(mul3, mulleft, "~MUL16"));
-    ASSERT(count_line_range(mul3, mulleft, "        ASL A\n") == 0);
+    /* Wave 4c: x * 3 inlines as shift-add instead of calling ~MUL16. */
+    ASSERT(!range_has(mul3, mulleft, "~MUL16"));
+    ASSERT(count_line_range(mul3, mulleft, "        ASL A\n") == 1);
 
     ASSERT(range_has(mulleft, mullong, "~MUL16"));
     ASSERT(count_line_range(mulleft, mullong, "        ASL A\n") == 0);
@@ -5978,7 +5979,9 @@ static int test_emit_const_div(void) {
     ASSERT(count_line_range(divhi, div3, "        LSR A\n") == 15);
     ASSERT(!range_has(divhi, div3, "~UDIV16"));
 
-    ASSERT(range_has(div3, div0, "~UDIV16"));
+    /* Wave 4c: unsigned / 3 routes to exact reciprocal ~UDIVMOD3_16. */
+    ASSERT(range_has(div3, div0, "~UDIVMOD3_16"));
+    ASSERT(!range_has(div3, div0, "~UDIV16"));
     ASSERT(count_line_range(div3, div0, "        LSR A\n") == 0);
 
     ASSERT(range_has(div0, divleft, "~UDIV16"));
@@ -6004,7 +6007,9 @@ static int test_emit_const_div(void) {
         "        STA 1,S\n"));
     ASSERT(!range_has(mod1, mod3, "~UMOD16"));
 
-    ASSERT(range_has(mod3, modsgn, "~UMOD16"));
+    /* Wave 4c: unsigned % 3 routes to exact reciprocal ~UMOD3_16. */
+    ASSERT(range_has(mod3, modsgn, "~UMOD3_16"));
+    ASSERT(!range_has(mod3, modsgn, "~UMOD16"));
     ASSERT(!range_has(mod3, modsgn, "AND #"));
 
     ASSERT(range_has(modsgn, divlong, "~MOD16"));
@@ -8464,7 +8469,8 @@ static int test_emit_cell_scale(void) {
     ASSERT(range_has(scmhi, scm3, "        STA 16\n"));
     ASSERT(!range_has(scmhi, scm3, "~MUL16"));
 
-    ASSERT(range_has(scm3, scmleft, "~MUL16"));
+    /* Wave 4c: x * 3 inlines as shift-add instead of calling ~MUL16. */
+    ASSERT(!range_has(scm3, scmleft, "~MUL16"));
     /* CG-04: a store through the local's address is a store to its slot. */
     ASSERT(!range_has(scm3, scmleft, "STA [$02]"));
     ASSERT(!range_has(scm3, scmleft, "TDC"));

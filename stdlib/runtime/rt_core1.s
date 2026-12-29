@@ -363,6 +363,255 @@ _done   LDA <4
         RTL
         ENDP
 ;=======================================================================
+; 16-BIT UNSIGNED DIVIDE+MODULUS  (a / b, a % b)
+; ABI => S   args 4 (16-bit a, 16-bit b) · SP +0 · in-place 4-byte result
+;            result: 1,S = remainder, 3,S = quotient
+; IRQ-safe: 2-byte frame via PHA, D = S, scratch at <1 (above S).
+;=======================================================================
+~UDIVMOD16 START
+        PHD
+        PHA
+        TSC
+        TCD
+        LDA <8              ; b
+        BNE _ok
+        LDA #$8001
+        STA >~IOError
+        STZ <8
+        STZ <10
+        BRA _done
+_ok     STZ <1              ; rem = 0
+        LDX #16
+_loop   ASL <10             ; shift a/quotient left
+        ROL <1              ; into rem
+        BCS _sub
+        LDA <1
+        CMP <8
+        BCC _next
+_sub    LDA <1
+        SEC
+        SBC <8
+        STA <1
+        INC <10
+_next   DEX
+        BNE _loop
+        LDA <1
+        STA <8              ; b slot -> remainder (a slot already quotient)
+_done   PLA
+        PLD
+        RTL
+        ENDP
+;=======================================================================
+; 16-BIT UNSIGNED DIVIDE+MODULUS BY 10 (exact Hacker's Delight reciprocal)
+; ABI => S   args 2 (16-bit n) · SP +0 · in-place quotient, Y = rem (0..9)
+; IRQ-safe: 4-byte frame via PHA;PHA, D = S, scratch at <1/<3 (above S).
+;=======================================================================
+~UDIVMOD10_16 START
+        PHD
+        PHA
+        PHA
+        TSC
+        TCD
+        LDA <10             ; n
+        LSR A
+        STA <1              ; n >> 1
+        LSR A               ; n >> 2
+        CLC
+        ADC <1
+        STA <1              ; q = (n>>1) + (n>>2)
+        LSR A
+        LSR A
+        LSR A
+        LSR A
+        CLC
+        ADC <1
+        STA <1              ; q += q >> 4
+        XBA
+        AND #$00FF
+        CLC
+        ADC <1              ; q += q >> 8
+        LSR A
+        LSR A
+        LSR A
+        STA <1              ; q >>= 3
+        ASL A
+        ASL A
+        CLC
+        ADC <1
+        ASL A               ; 10 * q
+        STA <3
+        LDA <10
+        SEC
+        SBC <3              ; r = n - 10*q (0..19)
+        CMP #10
+        BCC _ok
+        SEC
+        SBC #10
+        INC <1
+_ok     TAY
+        LDA <1
+        STA <10
+        PLA
+        PLA
+        PLD
+        RTL
+        ENDP
+;=======================================================================
+; 16-BIT UNSIGNED MODULUS BY 10 (exact Hacker's Delight reciprocal)
+; ABI => S   args 2 (16-bit n) · SP +0 · in-place remainder (0..9)
+; IRQ-safe: 4-byte frame via PHA;PHA, D = S, scratch at <1/<3 (above S).
+;=======================================================================
+~UMOD10_16 START
+        PHD
+        PHA
+        PHA
+        TSC
+        TCD
+        LDA <10
+        LSR A
+        STA <1
+        LSR A
+        CLC
+        ADC <1
+        STA <1
+        LSR A
+        LSR A
+        LSR A
+        LSR A
+        CLC
+        ADC <1
+        STA <1
+        XBA
+        AND #$00FF
+        CLC
+        ADC <1
+        LSR A
+        LSR A
+        LSR A
+        STA <1
+        ASL A
+        ASL A
+        CLC
+        ADC <1
+        ASL A
+        STA <3
+        LDA <10
+        SEC
+        SBC <3
+        CMP #10
+        BCC _ok
+        SEC
+        SBC #10
+_ok     STA <10
+        PLA
+        PLA
+        PLD
+        RTL
+        ENDP
+;=======================================================================
+; 16-BIT UNSIGNED DIVIDE+MODULUS BY 3 (exact Hacker's Delight reciprocal)
+; ABI => S   args 2 (16-bit n) · SP +0 · in-place quotient, Y = rem (0..2)
+; IRQ-safe: 4-byte frame via PHA;PHA, D = S, scratch at <1/<3 (above S).
+;=======================================================================
+~UDIVMOD3_16 START
+        PHD
+        PHA
+        PHA
+        TSC
+        TCD
+        LDA <10
+        LSR A
+        LSR A
+        STA <1              ; n >> 2
+        LSR A
+        LSR A
+        CLC
+        ADC <1
+        STA <1              ; (n>>2) + (n>>4)
+        LSR A
+        LSR A
+        LSR A
+        LSR A
+        CLC
+        ADC <1
+        STA <1              ; q += q >> 4
+        XBA
+        AND #$00FF
+        CLC
+        ADC <1
+        STA <1              ; q += q >> 8
+        ASL A
+        CLC
+        ADC <1              ; 3 * q
+        STA <3
+        LDA <10
+        SEC
+        SBC <3              ; r (0..8)
+_fix    CMP #3
+        BCC _ok
+        SEC
+        SBC #3
+        INC <1
+        BRA _fix
+_ok     TAY
+        LDA <1
+        STA <10
+        PLA
+        PLA
+        PLD
+        RTL
+        ENDP
+;=======================================================================
+; 16-BIT UNSIGNED MODULUS BY 3 (exact Hacker's Delight reciprocal)
+; ABI => S   args 2 (16-bit n) · SP +0 · in-place remainder (0..2)
+; IRQ-safe: 4-byte frame via PHA;PHA, D = S, scratch at <1/<3 (above S).
+;=======================================================================
+~UMOD3_16 START
+        PHD
+        PHA
+        PHA
+        TSC
+        TCD
+        LDA <10
+        LSR A
+        LSR A
+        STA <1
+        LSR A
+        LSR A
+        CLC
+        ADC <1
+        STA <1
+        LSR A
+        LSR A
+        LSR A
+        LSR A
+        CLC
+        ADC <1
+        STA <1
+        XBA
+        AND #$00FF
+        CLC
+        ADC <1
+        STA <1
+        ASL A
+        CLC
+        ADC <1
+        STA <3
+        LDA <10
+        SEC
+        SBC <3
+_fix    CMP #3
+        BCC _ok
+        SEC
+        SBC #3
+        BRA _fix
+_ok     STA <10
+        PLA
+        PLA
+        PLD
+        RTL
+        ENDP
+;=======================================================================
 ; 16-BIT SHIFT LEFT  a << b
 ; Stack on entry: ret(3) b(2) a(2)
 ; ABI => S   args 4 · SP +2 · callee cleans; caller removes nothing

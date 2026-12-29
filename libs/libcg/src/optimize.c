@@ -140,6 +140,15 @@ static int fold_constant_widen(cg_ir_node_t **head) {
     int changes = 0;
     for (cg_ir_node_t *n = *head; n && n->next; n = n->next) {
         cg_ir_node_t *c = n->next;
+        if (n->opcode == PC_LDC && (c->opcode == PC_NGI || c->opcode == PC_BNT) &&
+            cg_type_is_word_sized(n->optype)) {
+            uint16_t u = (uint16_t)n->operand.word_val;
+            n->operand.word_val = (int16_t)(c->opcode == PC_NGI ? (uint16_t)(0u - u) : (uint16_t)~u);
+            n->next = c->next;
+            nop_node(c);
+            changes++;
+            continue;
+        }
         if (n->opcode == PC_LDC && (c->opcode == PC_NGL || c->opcode == PC_BTL) &&
             cg_type_is_long_sized(n->optype)) {
             uint32_t u = (uint32_t)n->operand.long_val;

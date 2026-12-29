@@ -1451,6 +1451,7 @@ static void acc_logic_sides(const ax_t *x, const ax_t **l, const ax_t **r) {
 }
 
 static int acc_wide_inline_temps(const ax_t *x, const ax_t **out_l);
+static int acc_word_inline_temps(const ax_t *x, const ax_t **out_l);
 static int acc_temps_of(const ax_t *x, int depth);
 
 /* Temporaries an expression needs, evaluated from temporary `depth` up.  A
@@ -1534,6 +1535,7 @@ static int acc_temps_of(const ax_t *x, int depth) {
     if (acc_rt_name(x->n->opcode)) {            /* each operand is pushed in turn */
         const ax_t *il = NULL;
         int need = acc_wide_inline_temps(x, &il);
+        if (need < 0) need = acc_word_inline_temps(x, &il);
         if (need >= 0) {
             int tl = acc_temps(il, depth);
             int tn = depth + need;
@@ -1999,6 +2001,7 @@ static void acc_call(cg_emitter_t *e, const acc_t *a, const ax_t *x, int depth) 
 /* An operator the owned runtime does: both operands pushed, the left first.
  * The result is left on the stack. */
 static void acc_emit_wide_shift(cg_emitter_t *e, int op, int k, int tmp_dp);
+static void acc_wlabel(cg_emitter_t *e, const char *branch, int id);
 
 static bool acc_fits_u16(const ax_t *x) {
     uint32_t v;
@@ -2070,6 +2073,64 @@ static void acc_runtime(cg_emitter_t *e, const acc_t *a, const ax_t *x, int dept
             return;
         }
     }
+    if (x->n->opcode == PC_UDI || x->n->opcode == PC_UIM) {
+        uint32_t cv = 0;
+        if (acc_const(x->r, &cv) && (cv & 0xFFFFu) != 0u) {
+            uint16_t u16 = (uint16_t)(cv & 0xFFFFu);
+            if (x->n->opcode == PC_UDI) {
+                if (u16 == 10u) {
+                    acc_push(e, a, x->l, depth);
+                    cg_emit_jsl(e, "~UDIVMOD10_16");
+                    return;
+                }
+                if (u16 == 100u) {
+                    acc_push(e, a, x->l, depth);
+                    cg_emit_jsl(e, "~UDIVMOD10_16");
+                    cg_emit_jsl(e, "~UDIVMOD10_16");
+                    return;
+                }
+                if (u16 == 1000u) {
+                    acc_push(e, a, x->l, depth);
+                    cg_emit_jsl(e, "~UDIVMOD10_16");
+                    cg_emit_jsl(e, "~UDIVMOD10_16");
+                    cg_emit_jsl(e, "~UDIVMOD10_16");
+                    return;
+                }
+                if (u16 == 3u) {
+                    acc_push(e, a, x->l, depth);
+                    cg_emit_jsl(e, "~UDIVMOD3_16");
+                    return;
+                }
+                int tz = 0;
+                uint16_t odd = u16;
+                while ((odd & 1u) == 0u) { odd >>= 1; tz++; }
+                if (tz > 0 && (odd == 5u || odd == 3u)) {
+                    int sh = (odd == 5u) ? (tz - 1) : tz;
+                    acc_eval(e, a, x->l, depth);
+                    if (sh >= 8) {
+                        cg_emit_implied(e, "XBA");
+                        cg_emit_immediate(e, "AND", 0x00FF);
+                        sh -= 8;
+                    }
+                    for (int i = 0; i < sh; i++) cg_emit_raw(e, "        LSR A");
+                    cg_emit_implied(e, "PHA");
+                    cg_emit_jsl(e, odd == 5u ? "~UDIVMOD10_16" : "~UDIVMOD3_16");
+                    return;
+                }
+            } else {
+                if (u16 == 10u) {
+                    acc_push(e, a, x->l, depth);
+                    cg_emit_jsl(e, "~UMOD10_16");
+                    return;
+                }
+                if (u16 == 3u) {
+                    acc_push(e, a, x->l, depth);
+                    cg_emit_jsl(e, "~UMOD3_16");
+                    return;
+                }
+            }
+        }
+    }
     if (x->n->opcode == PC_UDL || x->n->opcode == PC_ULM) {
         uint32_t cv = 0;
         if (acc_const(x->r, &cv) && cv != 0u) {
@@ -2135,41 +2196,84 @@ static void acc_runtime(cg_emitter_t *e, const acc_t *a, const ax_t *x, int dept
     cg_emit_jsl(e, acc_rt_name(x->n->opcode));
 }
 
-/* A word operator done in line: a shift by a constant; a multiply by a power
- * of two; an unsigned divide by one, or its remainder.  False: not one. */
-static bool acc_word_inline(cg_emitter_t *e, const acc_t *a, const ax_t *x, int depth) {
-    int op = x->n->opcode, k = -1;
-    const ax_t *l = x->l;
-    uint32_t v;
-    if ((op == PC_MPI || op == PC_UMI) && acc_const(x->l, &v) && !acc_const(x->r, &v))
-        l = x->r;
-    if (!acc_const(l == x->l ? x->r : x->l, &v)) return false;
-    switch (op) {
-    case PC_SHL: case PC_SHR: case PC_ASR:
-        if (v > 15) return false;
-        k = (int)v;
-        break;
-    case PC_MPI: case PC_UMI: case PC_UDI: case PC_UIM:
-        for (int b = 0; b < 16; b++)
-            if (v == (1u << b)) k = b;
-        if (k < 0) return false;
-        if (op == PC_UIM) {
-            acc_eval(e, a, l, depth);
-            cg_emit_immediate(e, "AND", (int32_t)(v - 1));
+typedef struct {
+    int tz;
+    int d1, sub1;
+    int d2, sub2;
+    bool neg;
+} acc_wmul_plan_t;
+
+static bool acc_wmul_odd_2term(uint16_t odd, int *out_d, int *out_sub) {
+    static const int ds[] = { 1, 2, 3, 4, 5, 8 };
+    for (int i = 0; i < (int)(sizeof(ds) / sizeof(ds[0])); i++) {
+        int d = ds[i];
+        uint16_t p = (uint16_t)(1u << d);
+        if (odd == (uint16_t)(p + 1u)) { *out_d = d; *out_sub = 0; return true; }
+        if (odd == (uint16_t)(p - 1u)) { *out_d = d; *out_sub = 1; return true; }
+    }
+    return false;
+}
+
+static bool acc_wmul_plan_pos(uint16_t v, bool allow_2step, acc_wmul_plan_t *p) {
+    if (v <= 1u) return false;
+    int tz = 0;
+    while ((v & 1u) == 0u) { v >>= 1; tz++; }
+    if (v == 1u) {
+        p->tz = tz; p->d1 = 0; p->sub1 = 0; p->d2 = 0; p->sub2 = 0; p->neg = false;
+        return true;
+    }
+    int d1 = 0, sub1 = 0;
+    if (acc_wmul_odd_2term(v, &d1, &sub1)) {
+        p->tz = tz; p->d1 = d1; p->sub1 = sub1; p->d2 = 0; p->sub2 = 0; p->neg = false;
+        return true;
+    }
+    if (allow_2step) {
+        static const struct { uint16_t f; int d; int sub; } fs[] = {
+            { 3u, 1, 0 }, { 5u, 2, 0 }, { 7u, 3, 1 }, { 9u, 3, 0 }
+        };
+        for (int i = 0; i < 4; i++) {
+            if (v % fs[i].f == 0u) {
+                uint16_t q = (uint16_t)(v / fs[i].f);
+                for (int j = i; j < 4; j++) {
+                    if (q == fs[j].f) {
+                        p->tz = tz;
+                        p->d1 = fs[i].d; p->sub1 = fs[i].sub;
+                        p->d2 = fs[j].d; p->sub2 = fs[j].sub;
+                        p->neg = false;
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+    return false;
+}
+
+static bool acc_word_mul_plan(uint16_t v, acc_wmul_plan_t *p) {
+    if (v == 0xFFFFu) {
+        p->tz = 0; p->d1 = 0; p->sub1 = 0; p->d2 = 0; p->sub2 = 0; p->neg = true;
+        return true;
+    }
+    if (acc_wmul_plan_pos(v, true, p)) return true;
+    if ((v & 0x8000u) != 0u) {
+        uint16_t mag = (uint16_t)(0u - v);
+        if (acc_wmul_plan_pos(mag, false, p)) {
+            p->neg = true;
             return true;
         }
-        op = op == PC_UDI ? PC_SHR : PC_SHL;
-        break;
-    default:
-        return false;
     }
-    acc_eval(e, a, l, depth);
+    return false;
+}
+
+static void acc_emit_word_shift_a(cg_emitter_t *e, int op, int k) {
+    k &= 15;
+    if (k == 0) return;
     if (op == PC_ASR) {
         for (; k > 0; k--) {
             cg_emit_immediate(e, "CMP", 0x8000);
             cg_emit_raw(e, "        ROR A");
         }
-        return true;
+        return;
     }
     if (k >= 8) {
         cg_emit_implied(e, "XBA");
@@ -2177,7 +2281,147 @@ static bool acc_word_inline(cg_emitter_t *e, const acc_t *a, const ax_t *x, int 
         k -= 8;
     }
     for (; k > 0; k--) cg_emit_raw(e, op == PC_SHL ? "        ASL A" : "        LSR A");
-    return true;
+}
+
+static int acc_word_inline_temps(const ax_t *x, const ax_t **out_l) {
+    int op = x->n->opcode;
+    const ax_t *l = x->l;
+    uint32_t v;
+    if ((op == PC_MPI || op == PC_UMI) && acc_const(x->l, &v) && !acc_const(x->r, &v))
+        l = x->r;
+    if (!acc_const(l == x->l ? x->r : x->l, &v)) return -1;
+    uint16_t u16 = (uint16_t)(v & 0xFFFFu);
+    if (op == PC_MPI || op == PC_UMI) {
+        if (u16 == 0u || u16 == 1u) {
+            if (out_l) *out_l = l;
+            return 0;
+        }
+        acc_wmul_plan_t mp;
+        if (acc_word_mul_plan(u16, &mp)) {
+            if (out_l) *out_l = l;
+            return (mp.d1 > 0 || mp.d2 > 0) ? 1 : 0;
+        }
+    }
+    return -1;
+}
+
+/* A word operator done in line: constant or simple-operand shift; constant
+ * shift-add multiply; unsigned or signed power-of-two divide/mod. */
+static bool acc_word_inline(cg_emitter_t *e, const acc_t *a, const ax_t *x, int depth) {
+    int op = x->n->opcode, k = -1;
+    const ax_t *l = x->l;
+    uint32_t v;
+    if ((op == PC_MPI || op == PC_UMI) && acc_const(x->l, &v) && !acc_const(x->r, &v))
+        l = x->r;
+    if (!acc_const(l == x->l ? x->r : x->l, &v)) {
+        /* Variable 16-bit shift when either operand is simple: inline loop
+         * (same size as JSL ~SHL16/~LSHR16/~ASHR16, ~65 cycles faster). */
+        if (op == PC_SHL || op == PC_SHR || op == PC_ASR) {
+            if (is_simple(x->l)) {
+                int id_l = acc_label_seq++, id_t = acc_label_seq++;
+                acc_eval(e, a, x->r, depth);
+                cg_emit_immediate(e, "AND", 0x000F);
+                cg_emit_implied(e, "TAX");
+                acc_operand(e, a, "LDA", x->l);
+                acc_wlabel(e, "BRA", id_t);
+                acc_wlabel(e, NULL, id_l);
+                if (op == PC_SHL) cg_emit_raw(e, "        ASL A");
+                else if (op == PC_SHR) cg_emit_raw(e, "        LSR A");
+                else {
+                    cg_emit_immediate(e, "CMP", 0x8000);
+                    cg_emit_raw(e, "        ROR A");
+                }
+                acc_wlabel(e, NULL, id_t);
+                cg_emit_implied(e, "DEX");
+                acc_wlabel(e, "BPL", id_l);
+                return true;
+            }
+            if (is_simple(x->r)) {
+                int id_l = acc_label_seq++, id_t = acc_label_seq++;
+                acc_eval(e, a, x->l, depth);
+                cg_emit_implied(e, "TAY");
+                acc_operand(e, a, "LDA", x->r);
+                cg_emit_immediate(e, "AND", 0x000F);
+                cg_emit_implied(e, "TAX");
+                cg_emit_implied(e, "TYA");
+                acc_wlabel(e, "BRA", id_t);
+                acc_wlabel(e, NULL, id_l);
+                if (op == PC_SHL) cg_emit_raw(e, "        ASL A");
+                else if (op == PC_SHR) cg_emit_raw(e, "        LSR A");
+                else {
+                    cg_emit_immediate(e, "CMP", 0x8000);
+                    cg_emit_raw(e, "        ROR A");
+                }
+                acc_wlabel(e, NULL, id_t);
+                cg_emit_implied(e, "DEX");
+                acc_wlabel(e, "BPL", id_l);
+                return true;
+            }
+        }
+        return false;
+    }
+    uint16_t u16 = (uint16_t)(v & 0xFFFFu);
+    switch (op) {
+    case PC_SHL: case PC_SHR: case PC_ASR:
+        acc_eval(e, a, l, depth);
+        acc_emit_word_shift_a(e, op, (int)(u16 & 15u));
+        return true;
+    case PC_MPI: case PC_UMI: {
+        acc_eval(e, a, l, depth);
+        if (u16 == 0u) { cg_emit_immediate(e, "LDA", 0); return true; }
+        if (u16 == 1u) return true;
+        acc_wmul_plan_t mp;
+        if (!acc_word_mul_plan(u16, &mp)) return false;
+        int tmp = dp_temp(a, depth);
+        if (mp.d1 > 0) {
+            acc_direct(e, "STA", tmp);
+            acc_emit_word_shift_a(e, PC_SHL, mp.d1);
+            cg_emit_implied(e, mp.sub1 ? "SEC" : "CLC");
+            acc_direct(e, mp.sub1 ? "SBC" : "ADC", tmp);
+        }
+        if (mp.d2 > 0) {
+            acc_direct(e, "STA", tmp);
+            acc_emit_word_shift_a(e, PC_SHL, mp.d2);
+            cg_emit_implied(e, mp.sub2 ? "SEC" : "CLC");
+            acc_direct(e, mp.sub2 ? "SBC" : "ADC", tmp);
+        }
+        if (mp.tz > 0) acc_emit_word_shift_a(e, PC_SHL, mp.tz);
+        if (mp.neg) {
+            cg_emit_immediate(e, "EOR", 0xFFFF);
+            cg_emit_raw(e, "        INC A");
+        }
+        return true;
+    }
+    case PC_DVI: {
+        if ((u16 & 0x8000u) != 0u) return false;
+        for (int b = 0; b < 15; b++)
+            if (u16 == (uint16_t)(1u << b)) k = b;
+        if (k < 0) return false;
+        acc_eval(e, a, l, depth);
+        if (k == 0) return true;
+        int id = acc_label_seq++;
+        cg_emit_immediate(e, "BIT", 0x8000);
+        acc_wlabel(e, "BEQ", id);
+        cg_emit_implied(e, "CLC");
+        cg_emit_immediate(e, "ADC", (int32_t)((1u << k) - 1u));
+        acc_wlabel(e, NULL, id);
+        acc_emit_word_shift_a(e, PC_ASR, k);
+        return true;
+    }
+    case PC_UDI: case PC_UIM:
+        for (int b = 0; b < 16; b++)
+            if (u16 == (uint16_t)(1u << b)) k = b;
+        if (k < 0) return false;
+        acc_eval(e, a, l, depth);
+        if (op == PC_UIM) {
+            cg_emit_immediate(e, "AND", (int32_t)(u16 - 1u));
+            return true;
+        }
+        acc_emit_word_shift_a(e, PC_SHR, k);
+        return true;
+    default:
+        return false;
+    }
 }
 
 static int acc_pow2_u32(uint32_t v) {
@@ -3765,6 +4009,77 @@ static bool acc_same_simple_wide(const ax_t *u, const ax_t *v) {
     return false;
 }
 
+static int acc_store_dp_off_w(const acc_t *a, const as_t *st, bool wide) {
+    if (!st || st->kind != AS_STORE || !st->n) return -1;
+    if (wide ? !is_wide_t(st->n->optype) : !is_word(st->n->optype)) return -1;
+    if (st->n->opcode == PC_STR && !st->dst) {
+        if (acc_local(a, st->n->q) < 0) return -1;
+        if (wide && acc_local(a, st->n->q + 2) < 0) return -1;
+        return dp_local(a, st->n->q);
+    }
+    if (st->dst && st->dst->n->opcode == PC_LLA) {
+        if (acc_local(a, st->dst->n->q) < 0) return -1;
+        if (wide && acc_local(a, st->dst->n->q + 2) < 0) return -1;
+        return dp_local(a, st->dst->n->q);
+    }
+    if (st->dst && st->dst->n->opcode == PC_LAP)
+        return dp_param(a, st->dst->n->q);
+    return -1;
+}
+
+static bool acc_same_simple_word(const ax_t *u, const ax_t *v) {
+    uint32_t cu, cv;
+    if (!u || !v) return false;
+    if (acc_const(u, &cu) && acc_const(v, &cv)) return (cu & 0xFFFFu) == (cv & 0xFFFFu);
+    if ((u->n->opcode == PC_LOD || u->n->opcode == PC_LOP) &&
+        (v->n->opcode == PC_LOD || v->n->opcode == PC_LOP))
+        return u->n->opcode == v->n->opcode && u->n->q == v->n->q;
+    return false;
+}
+
+static bool acc_try_fuse_divmod16(cg_emitter_t *e, const acc_t *a,
+                                  const as_t *s1, const as_t *s2) {
+    if (s1->kind != AS_STORE || s2->kind != AS_STORE) return false;
+    if (!s1->val || !s2->val) return false;
+    int d1 = acc_store_dp_off_w(a, s1, false);
+    int d2 = acc_store_dp_off_w(a, s2, false);
+    if (d1 < 0 || d2 < 0) return false;
+    int op1 = s1->val->n->opcode, op2 = s2->val->n->opcode;
+    if (!((op1 == PC_UDI && op2 == PC_UIM) || (op1 == PC_UIM && op2 == PC_UDI)))
+        return false;
+    if (s1->val->l->n->opcode != PC_LOD && s1->val->l->n->opcode != PC_LOP) return false;
+    if (!acc_same_simple_word(s1->val->l, s2->val->l)) return false;
+    if (!acc_same_simple_word(s1->val->r, s2->val->r)) return false;
+    if (d1 == dp_of(a, s1->val->l->n)) return false;
+    if ((s1->val->r->n->opcode == PC_LOD || s1->val->r->n->opcode == PC_LOP) &&
+        d1 == dp_of(a, s1->val->r->n)) return false;
+    int qd = (op1 == PC_UDI) ? d1 : d2;
+    int rd = (op1 == PC_UIM) ? d1 : d2;
+    uint32_t cv = 0;
+    if (acc_const(s1->val->r, &cv)) {
+        uint16_t u16 = (uint16_t)(cv & 0xFFFFu);
+        if (u16 == 10u || u16 == 3u) {
+            acc_push(e, a, s1->val->l, 0);
+            cg_emit_jsl(e, u16 == 10u ? "~UDIVMOD10_16" : "~UDIVMOD3_16");
+            cg_emit_implied(e, "PLA");
+            acc_direct(e, "STA", qd);
+            acc_direct(e, "STY", rd);
+            acc_in_a = false;
+            return true;
+        }
+        if (u16 != 0u && (u16 & (u16 - 1u)) == 0u) return false;
+    }
+    acc_push(e, a, s1->val->l, 0);
+    acc_push(e, a, s1->val->r, 0);
+    cg_emit_jsl(e, "~UDIVMOD16");
+    cg_emit_implied(e, "PLA");
+    acc_direct(e, "STA", rd);
+    cg_emit_implied(e, "PLA");
+    acc_direct(e, "STA", qd);
+    acc_in_a = false;
+    return true;
+}
+
 static int acc_store_dp_off(const acc_t *a, const as_t *st) {
     if (!st || st->kind != AS_STORE || !st->n) return -1;
     if (!is_wide_t(st->n->optype)) return -1;
@@ -4065,7 +4380,7 @@ bool cg_acc_function(cg_emitter_t *e, const char *name, const char *entry_alias,
         acc_mark(e, st->n);                     /* CG-acc-lines */
         switch (st->kind) {
         case AS_STORE:
-            if (i + 1 < a.stmt_count && acc_try_fuse_divmod(e, &a, st, &a.stmts[i + 1])) {
+            if (i + 1 < a.stmt_count && (acc_try_fuse_divmod(e, &a, st, &a.stmts[i + 1]) || acc_try_fuse_divmod16(e, &a, st, &a.stmts[i + 1]))) {
                 i++;
                 break;
             }

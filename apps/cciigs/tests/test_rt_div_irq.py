@@ -73,6 +73,12 @@ CASES = [
     ("~UDIVMOD3_32", 0xFFFFFFFF, 0),
     ("~UMOD3_32", 12345, 0),
     ("~UMOD3_32", 0xFFFFFFFF, 0),
+    ("~UDIVMOD16", 12345, 7),
+    ("~UDIVMOD16", 65535, 13),
+    ("~UDIVMOD10_16", 65535, 0),
+    ("~UMOD10_16", 65535, 0),
+    ("~UDIVMOD3_16", 65535, 0),
+    ("~UMOD3_16", 65535, 0),
 ]
 
 
@@ -101,6 +107,16 @@ def expected(sym, a, b):
         return (((a // 3) ^ (a % 3)) & 0xFFFFFFFF)
     if sym == "~UMOD3_32":
         return (a % 3) & 0xFFFFFFFF
+    if sym == "~UDIVMOD16":
+        return (((a & 0xFFFF) // (b & 0xFFFF)) ^ ((a & 0xFFFF) % (b & 0xFFFF))) & 0xFFFF
+    if sym == "~UDIVMOD10_16":
+        return (((a & 0xFFFF) // 10) ^ ((a & 0xFFFF) % 10)) & 0xFFFF
+    if sym == "~UMOD10_16":
+        return ((a & 0xFFFF) % 10) & 0xFFFF
+    if sym == "~UDIVMOD3_16":
+        return (((a & 0xFFFF) // 3) ^ ((a & 0xFFFF) % 3)) & 0xFFFF
+    if sym == "~UMOD3_16":
+        return ((a & 0xFFFF) % 3) & 0xFFFF
     if sym == "~UDIV32":
         return (a // b) & 0xFFFFFFFF
     if sym == "~UMOD32":
@@ -129,7 +145,9 @@ def program(sym, a, b):
         "        CLI",
         *(
             ["        PEA $%04X" % (a & 0xFFFF), "        PEA $%04X" % (b & 0xFFFF)]
-            if sym in ("~UMUL16X16", "~MUL16X16") else
+            if sym in ("~UMUL16X16", "~MUL16X16", "~UDIVMOD16") else
+            ["        PEA $%04X" % (a & 0xFFFF)]
+            if sym in ("~UDIVMOD10_16", "~UMOD10_16", "~UDIVMOD3_16", "~UMOD3_16") else
             ["        PEA $%04X" % (a >> 16), "        PEA $%04X" % (a & 0xFFFF)]
             if sym in ("~UDIVMOD10_32", "~UMOD10_32", "~UDIVMOD3_32", "~UMOD3_32") else
             [
@@ -164,6 +182,33 @@ def program(sym, a, b):
                 "        STA >$030002",
             ]
             if sym in ("~UDIVMOD10_32", "~UDIVMOD3_32") else
+            [
+                "        PLA",
+                "        STA >$030000",
+                "        PLA",
+                "        EOR >$030000",
+                "        STA >$030000",
+                "        LDA #$0000",
+                "        STA >$030002",
+            ]
+            if sym == "~UDIVMOD16" else
+            [
+                "        TYA",
+                "        STA >$030000",
+                "        PLA",
+                "        EOR >$030000",
+                "        STA >$030000",
+                "        LDA #$0000",
+                "        STA >$030002",
+            ]
+            if sym in ("~UDIVMOD10_16", "~UDIVMOD3_16") else
+            [
+                "        PLA",
+                "        STA >$030000",
+                "        LDA #$0000",
+                "        STA >$030002",
+            ]
+            if sym in ("~UMOD10_16", "~UMOD3_16") else
             [
                 "        PLA",
                 "        STA >$030000",
