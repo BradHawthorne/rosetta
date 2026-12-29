@@ -10022,6 +10022,18 @@ if(Python3_Interpreter_FOUND)
     set_tests_properties(cciigs_w4b_divmod32 PROPERTIES
         LABELS "cciigs;codegen;behavioral;value-harness;regression" TIMEOUT 180)
 
+    # Wave 4c: 16-bit mul/div/mod tuning and constant/simple-operand 16-bit shifts.
+    add_test(NAME cciigs_w4c_word_shift
+        COMMAND ${ROSETTA_TEST_WRAP} ${Python3_EXECUTABLE}
+                ${CMAKE_SOURCE_DIR}/apps/cciigs/tests/test_w4c_word_shift.py
+                --cc $<TARGET_FILE:cciigs>
+                --as $<TARGET_FILE:asmiigs>
+                --ln $<TARGET_FILE:linkiigs>
+                --sim $<TARGET_FILE:sim_runner>
+                --rt ${CMAKE_BINARY_DIR}/stdlib/rt.omf)
+    set_tests_properties(cciigs_w4c_word_shift PROPERTIES
+        LABELS "cciigs;codegen;behavioral;value-harness;regression" TIMEOUT 180)
+
     # 32-bit divide/remainder helpers must survive an IRQ at every instruction
     # (no scratch at or below S).  Reported by GS/NUX.
     add_test(NAME cciigs_rt_div_irq
