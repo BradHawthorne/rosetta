@@ -30,7 +30,7 @@ DIV_VALS = [1, 2, 4, 8, 16, 256, 512, 1024, 65536, 0x80000000]
 MUL_ALL = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 32, 33, 69, 194, 256, 512, 1024, 1043,
            65535, 65536, 65537]
 MUL_POW2 = [c for c in MUL_ALL if c == 0 or (c & (c - 1)) == 0]
-MUL_INLINED_ACC = MUL_POW2 + [3, 5, 65535, 65537]
+MUL_INLINED_ACC = MUL_POW2 + [3, 5, 6, 7, 9, 10, 33, 65535, 65537]
 MUL_OUTLINE = [c for c in MUL_ALL if c not in MUL_INLINED_ACC]
 
 
@@ -260,7 +260,7 @@ def main():
             t = compile_asm(cc, td, "mul", build_mul_asm_src(), flags)
             if t is not None:
                 stack = "--gen=stack" in flags
-                inlined = MUL_POW2 if stack else MUL_INLINED_ACC
+                inlined = MUL_INLINED_ACC
                 bad = []
                 for c in inlined:
                     for fn in (f"umul_{c}", f"smul_{c}"):

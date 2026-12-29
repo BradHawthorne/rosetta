@@ -9998,6 +9998,18 @@ if(Python3_Interpreter_FOUND)
         LABELS "asmiigs;stdlib;graphics;regression;value-harness"
         TIMEOUT 120)
 
+    # Wave 4a: 32-bit constant multiply shift-add inlining and 16x16->32 range analysis.
+    add_test(NAME cciigs_w4a_mul32
+        COMMAND ${ROSETTA_TEST_WRAP} ${Python3_EXECUTABLE}
+                ${CMAKE_SOURCE_DIR}/apps/cciigs/tests/test_w4a_mul32.py
+                --cc $<TARGET_FILE:cciigs>
+                --as $<TARGET_FILE:asmiigs>
+                --ln $<TARGET_FILE:linkiigs>
+                --sim $<TARGET_FILE:sim_runner>
+                --rt ${CMAKE_BINARY_DIR}/stdlib/rt.omf)
+    set_tests_properties(cciigs_w4a_mul32 PROPERTIES
+        LABELS "cciigs;codegen;behavioral;value-harness;regression" TIMEOUT 180)
+
     # 32-bit divide/remainder helpers must survive an IRQ at every instruction
     # (no scratch at or below S).  Reported by GS/NUX.
     add_test(NAME cciigs_rt_div_irq

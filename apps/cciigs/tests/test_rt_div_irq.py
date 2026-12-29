@@ -58,6 +58,10 @@ CASES = [
     ("~MOD32", 1000000, -7),
     ("~MOD32", -0x70000000, -3),
     ("~MOD32", -123456789, 0x80000001),
+    ("~UMUL16X16", 0xFFFF, 0xFFFF),
+    ("~UMUL16X16", 1234, 5678),
+    ("~MUL16X16", -32768, -32768),
+    ("~MUL16X16", -1234, 5678),
 ]
 
 
@@ -66,7 +70,16 @@ def s32(v):
     return v - 0x100000000 if v & 0x80000000 else v
 
 
+def s16(v):
+    v &= 0xFFFF
+    return v - 0x10000 if v & 0x8000 else v
+
+
 def expected(sym, a, b):
+    if sym == "~UMUL16X16":
+        return ((a & 0xFFFF) * (b & 0xFFFF)) & 0xFFFFFFFF
+    if sym == "~MUL16X16":
+        return (s16(a) * s16(b)) & 0xFFFFFFFF
     if sym == "~UDIV32":
         return (a // b) & 0xFFFFFFFF
     if sym == "~UMOD32":
@@ -93,10 +106,16 @@ def program(sym, a, b):
         "        LDA #$0420",
         "        TCD                 ; non-zero caller DP",
         "        CLI",
-        "        PEA $%04X" % (a >> 16),
-        "        PEA $%04X" % (a & 0xFFFF),
-        "        PEA $%04X" % (b >> 16),
-        "        PEA $%04X" % (b & 0xFFFF),
+        *(
+            ["        PEA $%04X" % (a & 0xFFFF), "        PEA $%04X" % (b & 0xFFFF)]
+            if sym in ("~UMUL16X16", "~MUL16X16") else
+            [
+                "        PEA $%04X" % (a >> 16),
+                "        PEA $%04X" % (a & 0xFFFF),
+                "        PEA $%04X" % (b >> 16),
+                "        PEA $%04X" % (b & 0xFFFF),
+            ]
+        ),
         "        JSL %s" % sym,
         "        PLA",
         "        STA >$030000",

@@ -1998,7 +1998,76 @@ static void acc_call(cg_emitter_t *e, const acc_t *a, const ax_t *x, int depth) 
 
 /* An operator the owned runtime does: both operands pushed, the left first.
  * The result is left on the stack. */
+static bool acc_fits_u16(const ax_t *x) {
+    uint32_t v;
+    if (!x) return false;
+    if (acc_const(x, &v)) return v <= 0xFFFFu;
+    if (x->n->opcode == PC_CNV && x->l) {
+        cg_type_t from = (cg_type_t)x->n->q;
+        return from == CG_TYPE_UWORD || from == CG_TYPE_UBYTE;
+    }
+    if (x->n->opcode == PC_BNL) {
+        if (acc_const(x->r, &v) && v <= 0xFFFFu) return true;
+        if (acc_const(x->l, &v) && v <= 0xFFFFu) return true;
+    }
+    if (x->n->opcode == PC_SLR && acc_const(x->r, &v) && (v & 31u) >= 16u)
+        return true;
+    return false;
+}
+
+static bool acc_fits_s16(const ax_t *x) {
+    uint32_t v;
+    if (!x) return false;
+    if (acc_const(x, &v)) {
+        int32_t sv = (int32_t)v;
+        return sv >= -32768 && sv <= 32767;
+    }
+    if (x->n->opcode == PC_CNV && x->l) {
+        cg_type_t from = (cg_type_t)x->n->q;
+        return from == CG_TYPE_WORD || from == CG_TYPE_BYTE || from == CG_TYPE_UBYTE;
+    }
+    if (x->n->opcode == PC_SAR && acc_const(x->r, &v) && (v & 31u) >= 16u)
+        return true;
+    return false;
+}
+
+static void acc_push_u16_of_wide(cg_emitter_t *e, const acc_t *a, const ax_t *x, int depth) {
+    uint32_t v;
+    if (acc_const(x, &v)) {
+        cg_emit_pea_value(e, (int32_t)(v & 0xFFFFu));
+        return;
+    }
+    if (x->n->opcode == PC_CNV && x->l) {
+        cg_type_t from = (cg_type_t)x->n->q;
+        if (is_word(from)) {
+            acc_push(e, a, x->l, depth);
+            return;
+        }
+        if (is_byte_t(from)) {
+            acc_widen_byte(e, a, x->l, from, depth);
+            cg_emit_implied(e, "PHA");
+            return;
+        }
+    }
+    acc_eval_wide(e, a, x, depth);
+    cg_emit_implied(e, "PHA");
+}
+
 static void acc_runtime(cg_emitter_t *e, const acc_t *a, const ax_t *x, int depth) {
+    if (x->n->opcode == PC_MPL || x->n->opcode == PC_UML) {
+        if (acc_fits_u16(x->l) && acc_fits_u16(x->r)) {
+            acc_push_u16_of_wide(e, a, x->l, depth);
+            acc_push_u16_of_wide(e, a, x->r, depth);
+            cg_emit_jsl(e, "~UMUL16X16");
+            return;
+        }
+        if (acc_fits_s16(x->l) && acc_fits_s16(x->r)) {
+            acc_push_u16_of_wide(e, a, x->l, depth);
+            acc_push_u16_of_wide(e, a, x->r, depth);
+            cg_emit_jsl(e, "~MUL16X16");
+            return;
+        }
+    }
     acc_push(e, a, x->l, depth);
     acc_push(e, a, x->r, depth);
     cg_emit_jsl(e, acc_rt_name(x->n->opcode));
@@ -2056,17 +2125,74 @@ static int acc_pow2_u32(uint32_t v) {
     return k;
 }
 
-/* A compact two-term 32-bit constant multiply: v = (1 << d) +/- 1.
- * Only * 3, * 5, * 65535 and * 65537, whose bytes stay at or under a
- * runtime call; every other constant stays on ~MUL32 / ~UMUL32. */
-static bool acc_wide_mul_plan(uint32_t v, int *out_d, int *out_sub) {
-    switch (v) {
-    case 3u: *out_d = 1; *out_sub = 0; return true;
-    case 5u: *out_d = 2; *out_sub = 0; return true;
-    case 65537u: *out_d = 16; *out_sub = 0; return true;
-    case 65535u: *out_d = 16; *out_sub = 1; return true;
-    default: return false;
+typedef struct {
+    int tz;         /* trailing left shift: result <<= tz */
+    int d1, sub1;   /* step 1: (x << d1) +/- x, or d1 == 0 if pure pow2/neg */
+    int d2, sub2;   /* optional step 2: (x << d2) +/- x (e.g. *25 = *5 then *5) */
+    bool neg;       /* negate 32-bit result at the end */
+} acc_mul_plan_t;
+
+static bool acc_odd_2term(uint32_t odd, int *out_d, int *out_sub) {
+    static const int ds[] = { 1, 2, 3, 4, 5, 8, 16 };
+    for (int i = 0; i < (int)(sizeof(ds) / sizeof(ds[0])); i++) {
+        int d = ds[i];
+        uint32_t p = 1u << d;
+        if (odd == p + 1u) { *out_d = d; *out_sub = 0; return true; }
+        if (odd == p - 1u) { *out_d = d; *out_sub = 1; return true; }
     }
+    return false;
+}
+
+static bool acc_wide_mul_plan_pos(uint32_t v, bool allow_2step, acc_mul_plan_t *p) {
+    if (v <= 1u) return false;
+    int tz = 0;
+    while ((v & 1u) == 0u) { v >>= 1; tz++; }
+    if (v == 1u) {
+        p->tz = tz; p->d1 = 0; p->sub1 = 0; p->d2 = 0; p->sub2 = 0; p->neg = false;
+        return true;
+    }
+    int d1 = 0, sub1 = 0;
+    if (acc_odd_2term(v, &d1, &sub1)) {
+        p->tz = tz; p->d1 = d1; p->sub1 = sub1; p->d2 = 0; p->sub2 = 0; p->neg = false;
+        return true;
+    }
+    if (allow_2step) {
+        static const struct { uint32_t f; int d; int sub; } fs[] = {
+            { 3u, 1, 0 }, { 5u, 2, 0 }, { 7u, 3, 1 }, { 9u, 3, 0 }
+        };
+        for (int i = 0; i < 4; i++) {
+            if (v % fs[i].f == 0u) {
+                uint32_t q = v / fs[i].f;
+                for (int j = i; j < 4; j++) {
+                    if (q == fs[j].f) {
+                        p->tz = tz;
+                        p->d1 = fs[i].d; p->sub1 = fs[i].sub;
+                        p->d2 = fs[j].d; p->sub2 = fs[j].sub;
+                        p->neg = false;
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+    return false;
+}
+
+/* Plan a compact 32-bit constant multiply as shift-add/sub steps. */
+static bool acc_wide_mul_plan(uint32_t v, acc_mul_plan_t *p) {
+    if (v == 0xFFFFFFFFu) {
+        p->tz = 0; p->d1 = 0; p->sub1 = 0; p->d2 = 0; p->sub2 = 0; p->neg = true;
+        return true;
+    }
+    if (acc_wide_mul_plan_pos(v, true, p)) return true;
+    if ((v & 0x80000000u) != 0u) {
+        uint32_t mag = 0u - v;
+        if (acc_wide_mul_plan_pos(mag, false, p)) {
+            p->neg = true;
+            return true;
+        }
+    }
+    return false;
 }
 
 /* A long widened from a word in the direct page. */
@@ -2110,15 +2236,21 @@ static int acc_wide_inline_temps(const ax_t *x, const ax_t **out_l) {
             if (out_l) *out_l = l;
             return (k <= 15) ? 1 : 0;
         }
-        int d, sub;
-        if (acc_wide_mul_plan(v, &d, &sub)) {
+        acc_mul_plan_t mp;
+        if (acc_wide_mul_plan(v, &mp)) {
             place_t gp;
-            int need;
-            if (is_wide_dp(l) || acc_wide_global(l, &gp)) need = d == 16 ? 0 : 1;
-            else if (d == 16) need = 1;
-            else if (acc_wide_word_dp(l))
-                need = cg_type_is_unsigned((cg_type_t)l->n->q) ? 1 : 2;
-            else return -1;
+            int need = 0;
+            if (mp.d2 > 0) {
+                need = 3;
+            } else if (mp.d1 == 16) {
+                need = (is_wide_dp(l) || acc_wide_global(l, &gp)) ? 0 : 1;
+            } else if (mp.d1 > 0) {
+                if (is_wide_dp(l) || acc_wide_global(l, &gp)) need = 1;
+                else if (acc_wide_word_dp(l))
+                    need = cg_type_is_unsigned((cg_type_t)l->n->q) ? 1 : 2;
+                else need = 3;
+            }
+            if (mp.tz >= 1 && mp.tz <= 15 && need < 1) need = 1;
             if (out_l) *out_l = l;
             return need;
         }
@@ -2391,17 +2523,18 @@ static bool acc_wide_inline(cg_emitter_t *e, const acc_t *a, const ax_t *x, int 
             acc_emit_wide_shift(e, PC_SLL, k, dp_temp(a, depth));
             return true;
         }
-        int d = 0, sub = 0;
+        acc_mul_plan_t mp;
         place_t gp;
         memset(&gp, 0, sizeof(gp));
-        acc_wide_mul_plan(v, &d, &sub);
+        acc_wide_mul_plan(v, &mp);
         bool dp = is_wide_dp(l);
         bool gl = !dp && acc_wide_global(l, &gp);
-        const char *mn = sub ? "SBC" : "ADC";
-        if (d == 16) {
+        bool wdp = !dp && !gl && acc_wide_word_dp(l);
+
+        if (mp.d1 == 16) {
             int t_lo = dp ? dp_of(a, l->n) : dp_temp(a, depth);
             if (!dp && !gl) acc_direct(e, "STA", t_lo);
-            if (!sub) {
+            if (!mp.sub1) {
                 /* x * 65537: the low word is x's, the high word hi + lo. */
                 cg_emit_implied(e, "TAY");
                 cg_emit_implied(e, "TXA");
@@ -2420,41 +2553,73 @@ static bool acc_wide_inline(cg_emitter_t *e, const acc_t *a, const ax_t *x, int 
             else acc_direct(e, "ADC", t_lo);
             cg_emit_implied(e, "TAX");
             cg_emit_implied(e, "TYA");
-            return true;
-        }
-        int t_lo = 0, t_hi = 0, t_sh;
-        bool zero_hi = false;
-        if (dp) {
-            t_lo = dp_of(a, l->n);
-            t_hi = t_lo + 2;
-            t_sh = dp_temp(a, depth);
-        } else if (gl) {
-            t_sh = dp_temp(a, depth);
-        } else {                    /* a word in the direct page, widened */
-            t_lo = dp_of(a, l->l->n);
-            t_sh = dp_temp(a, depth);
-            if (cg_type_is_unsigned((cg_type_t)l->n->q)) {
-                zero_hi = true;
+        } else if (mp.d1 > 0) {
+            const char *mn = mp.sub1 ? "SBC" : "ADC";
+            int t_lo = 0, t_hi = 0, t_sh;
+            bool zero_hi = false;
+            if (dp) {
+                t_lo = dp_of(a, l->n);
+                t_hi = t_lo + 2;
+                t_sh = dp_temp(a, depth);
+            } else if (gl) {
+                t_sh = dp_temp(a, depth);
+            } else if (wdp) {
+                t_lo = dp_of(a, l->l->n);
+                t_sh = dp_temp(a, depth);
+                if (cg_type_is_unsigned((cg_type_t)l->n->q)) {
+                    zero_hi = true;
+                } else {
+                    t_hi = t_sh + 2;
+                    acc_direct(e, "STX", t_hi);
+                }
             } else {
-                t_hi = t_sh + 2;
+                t_lo = dp_temp(a, depth);
+                t_hi = t_lo + 2;
+                t_sh = t_lo + 4;
+                acc_direct(e, "STA", t_lo);
                 acc_direct(e, "STX", t_hi);
             }
+            acc_emit_wide_shift(e, PC_SLL, mp.d1, t_sh);
+            cg_emit_implied(e, mp.sub1 ? "SEC" : "CLC");
+            if (gl) acc_global(e, mn, gp.name, gp.off, gp.far);
+            else acc_direct(e, mn, t_lo);
+            cg_emit_implied(e, "TAY");
+            cg_emit_implied(e, "TXA");
+            if (gl) acc_global(e, mn, gp.name, gp.off + 2, gp.far);
+            else if (zero_hi) cg_emit_immediate(e, mn, 0);
+            else acc_direct(e, mn, t_hi);
+            cg_emit_implied(e, "TAX");
+            cg_emit_implied(e, "TYA");
         }
-        acc_direct(e, zero_hi ? "STZ" : "STX", t_sh);
-        for (int i = 0; i < d; i++) {
-            cg_emit_raw(e, "        ASL A");
-            acc_direct(e, "ROL", t_sh);
+        if (mp.d2 > 0) {
+            const char *mn2 = mp.sub2 ? "SBC" : "ADC";
+            int t_lo = dp_temp(a, depth);
+            int t_hi = t_lo + 2;
+            int t_sh = t_lo + 4;
+            acc_direct(e, "STA", t_lo);
+            acc_direct(e, "STX", t_hi);
+            acc_emit_wide_shift(e, PC_SLL, mp.d2, t_sh);
+            cg_emit_implied(e, mp.sub2 ? "SEC" : "CLC");
+            acc_direct(e, mn2, t_lo);
+            cg_emit_implied(e, "TAY");
+            cg_emit_implied(e, "TXA");
+            acc_direct(e, mn2, t_hi);
+            cg_emit_implied(e, "TAX");
+            cg_emit_implied(e, "TYA");
         }
-        cg_emit_implied(e, sub ? "SEC" : "CLC");
-        if (gl) acc_global(e, mn, gp.name, gp.off, gp.far);
-        else acc_direct(e, mn, t_lo);
-        cg_emit_implied(e, "TAY");
-        acc_direct(e, "LDA", t_sh);
-        if (gl) acc_global(e, mn, gp.name, gp.off + 2, gp.far);
-        else if (zero_hi) cg_emit_immediate(e, mn, 0);
-        else acc_direct(e, mn, t_hi);
-        cg_emit_implied(e, "TAX");
-        cg_emit_implied(e, "TYA");
+        if (mp.tz > 0)
+            acc_emit_wide_shift(e, PC_SLL, mp.tz, dp_temp(a, depth));
+        if (mp.neg) {
+            cg_emit_immediate(e, "EOR", 0xFFFF);
+            cg_emit_implied(e, "CLC");
+            cg_emit_immediate(e, "ADC", 1);
+            cg_emit_implied(e, "TAY");
+            cg_emit_implied(e, "TXA");
+            cg_emit_immediate(e, "EOR", 0xFFFF);
+            cg_emit_immediate(e, "ADC", 0);
+            cg_emit_implied(e, "TAX");
+            cg_emit_implied(e, "TYA");
+        }
         return true;
     }
 

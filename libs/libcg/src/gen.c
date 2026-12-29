@@ -706,6 +706,90 @@ static void emit_wide_cmp_finish(cg_emitter_t *e, pcode_t eff_op, bool is_unsign
     }
 }
 
+typedef struct {
+    int tz;
+    int d1, sub1;
+    int d2, sub2;
+    bool neg;
+} stack_mul32_plan_t;
+
+static bool stack_odd_2term(uint32_t odd, int *out_d, int *out_sub) {
+    static const int ds[] = { 1, 2, 3, 4, 5, 8, 16 };
+    for (int i = 0; i < (int)(sizeof(ds) / sizeof(ds[0])); i++) {
+        int d = ds[i];
+        uint32_t p = 1u << d;
+        if (odd == p + 1u) { *out_d = d; *out_sub = 0; return true; }
+        if (odd == p - 1u) { *out_d = d; *out_sub = 1; return true; }
+    }
+    return false;
+}
+
+static bool stack_mul32_plan_pos(uint32_t v, bool allow_2step, stack_mul32_plan_t *p) {
+    if (v <= 1u) return false;
+    int tz = 0;
+    while ((v & 1u) == 0u) { v >>= 1; tz++; }
+    if (v == 1u) {
+        p->tz = tz; p->d1 = 0; p->sub1 = 0; p->d2 = 0; p->sub2 = 0; p->neg = false;
+        return true;
+    }
+    int d1 = 0, sub1 = 0;
+    if (stack_odd_2term(v, &d1, &sub1)) {
+        p->tz = tz; p->d1 = d1; p->sub1 = sub1; p->d2 = 0; p->sub2 = 0; p->neg = false;
+        return true;
+    }
+    if (allow_2step) {
+        static const struct { uint32_t f; int d; int sub; } fs[] = {
+            { 3u, 1, 0 }, { 5u, 2, 0 }, { 7u, 3, 1 }, { 9u, 3, 0 }
+        };
+        for (int i = 0; i < 4; i++) {
+            if (v % fs[i].f == 0u) {
+                uint32_t q = v / fs[i].f;
+                for (int j = i; j < 4; j++) {
+                    if (q == fs[j].f) {
+                        p->tz = tz;
+                        p->d1 = fs[i].d; p->sub1 = fs[i].sub;
+                        p->d2 = fs[j].d; p->sub2 = fs[j].sub;
+                        p->neg = false;
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+    return false;
+}
+
+static bool stack_mul32_plan(uint32_t v, stack_mul32_plan_t *p) {
+    if (v == 0xFFFFFFFFu) {
+        p->tz = 0; p->d1 = 0; p->sub1 = 0; p->d2 = 0; p->sub2 = 0; p->neg = true;
+        return true;
+    }
+    if (stack_mul32_plan_pos(v, true, p)) return true;
+    if ((v & 0x80000000u) != 0u) {
+        uint32_t mag = 0u - v;
+        if (stack_mul32_plan_pos(mag, false, p)) {
+            p->neg = true;
+            return true;
+        }
+    }
+    return false;
+}
+
+static void emit_const_long_mul_step(cg_emitter_t *e, int d, int sub) {
+    cg_emit_stack_rel(e, "LDA", 1);
+    cg_emit_direct(e, "STA", 4);
+    cg_emit_stack_rel(e, "LDA", 3);
+    cg_emit_direct(e, "STA", 6);
+    emit_const_long_shift(e, d, PC_SLL);
+    cg_emit_stack_rel(e, "LDA", 1);
+    cg_emit_implied(e, sub ? "SEC" : "CLC");
+    cg_emit_direct(e, sub ? "SBC" : "ADC", 4);
+    cg_emit_stack_rel(e, "STA", 1);
+    cg_emit_stack_rel(e, "LDA", 3);
+    cg_emit_direct(e, sub ? "SBC" : "ADC", 6);
+    cg_emit_stack_rel(e, "STA", 3);
+}
+
 /* A long operator whose right operand is the constant uval, done in place
  * on the long at 1,S.  False: not one of these. */
 static bool emit_const_long_op(cg_emitter_t *e, uint32_t uval, cg_ir_node_t *use,
@@ -717,7 +801,7 @@ static bool emit_const_long_op(cg_emitter_t *e, uint32_t uval, cg_ir_node_t *use
         emit_const_long_shift(e, (int)(uval & 31u), use->opcode);
         *end_node = use;
         return true;
-    case PC_MPL: case PC_UML:
+    case PC_MPL: case PC_UML: {
         if (uval == 0u) {
             cg_emit_immediate(e, "LDA", 0);
             cg_emit_stack_rel(e, "STA", 1);
@@ -725,10 +809,34 @@ static bool emit_const_long_op(cg_emitter_t *e, uint32_t uval, cg_ir_node_t *use
             *end_node = use;
             return true;
         }
-        if (lshift < 0) return false;
-        emit_const_long_shift(e, lshift, PC_SLL);
+        if (uval == 1u) {
+            *end_node = use;
+            return true;
+        }
+        if (lshift >= 0) {
+            emit_const_long_shift(e, lshift, PC_SLL);
+            *end_node = use;
+            return true;
+        }
+        stack_mul32_plan_t mp;
+        if (!stack_mul32_plan(uval, &mp)) return false;
+        if (mp.d1 > 0) emit_const_long_mul_step(e, mp.d1, mp.sub1);
+        if (mp.d2 > 0) emit_const_long_mul_step(e, mp.d2, mp.sub2);
+        if (mp.tz > 0) emit_const_long_shift(e, mp.tz, PC_SLL);
+        if (mp.neg) {
+            cg_emit_stack_rel(e, "LDA", 1);
+            cg_emit_immediate(e, "EOR", 0xFFFF);
+            cg_emit_implied(e, "CLC");
+            cg_emit_immediate(e, "ADC", 1);
+            cg_emit_stack_rel(e, "STA", 1);
+            cg_emit_stack_rel(e, "LDA", 3);
+            cg_emit_immediate(e, "EOR", 0xFFFF);
+            cg_emit_immediate(e, "ADC", 0);
+            cg_emit_stack_rel(e, "STA", 3);
+        }
         *end_node = use;
         return true;
+    }
     case PC_UDL:
         if (lshift < 0) return false;
         emit_const_long_shift(e, lshift, PC_SLR);

@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Wave 4a 32-bit multiply tuning (libs/libcg/src/gen_acc.c, gen.c, stdlib/runtime/rt_core1.s):**
+  Expanded constant 32-bit multiply shift-add inlining in both --gen=acc and
+  --gen=stack to cover ((1<<d) +/- 1) << tz (d in 1..5, 8, 16), two-step
+  factored odd products ({3,5,7,9} * {3,5,7,9} << tz, including *25/*100),
+  negated small constants, general non-DP expressions, and struct array strides
+  (12B, 20B, 24B, 48B, etc.). Added 16x16->32 range analysis in --gen=acc
+  dispatching proven 16-bit operands to new IRQ-safe, bank-independent runtime
+  helpers ~UMUL16X16 and ~MUL16X16 (SP + 0, in-place 4-byte result).
+  Added cciigs_w4a_mul32 and extended cciigs_rt_div_irq to fire IRQs at
+  every instruction of ~UMUL16X16 and ~MUL16X16.
+
 ### Fixed
 
 - **32-bit divide/remainder IRQ safety (stdlib/runtime/rt_core1.s):** ~UDIV32,

@@ -891,6 +891,66 @@ _done   LDA <8
         RTL
         ENDP
 ;=======================================================================
+; 16x16->32 UNSIGNED MULTIPLY
+; ABI => S   args 4 (16-bit a, 16-bit b) · SP +0 · result replaces args
+;            result: 4 bytes on stack (1,S = lo, 3,S = hi)
+; IRQ-safe: D = S after PHD, only <6 (b/res_lo) and <8 (a/res_hi) touched.
+;=======================================================================
+~UMUL16X16 START
+        PHD
+        TSC
+        TCD
+        LDA #0              ; A = res_hi
+        LDX #16
+        LSR <6              ; shift out bit 0 of b
+_loop   BCC _noadd
+        CLC
+        ADC <8              ; res_hi += a (carry = bit 16)
+_noadd  ROR A
+        ROR <6              ; shift carry into res_lo, next bit of b out
+        DEX
+        BNE _loop
+        STA <8              ; res_hi -> a slot (res_lo is already in <6)
+        PLD
+        RTL
+        ENDP
+;=======================================================================
+; 16x16->32 SIGNED MULTIPLY
+; ABI => S   args 4 (16-bit signed a, 16-bit signed b) · SP +0
+;            result: 4 bytes on stack (1,S = lo, 3,S = hi)
+; IRQ-safe: 2-byte frame at <1 (above S); <8 = b/res_lo, <10 = a/res_hi.
+;=======================================================================
+~MUL16X16 START
+        PHD
+        PHA                 ; reserve 2-byte IRQ-safe frame at <1 (above S)
+        TSC
+        TCD
+        LDA <8              ; save original b for sign adjustment
+        STA <1
+        LDA #0              ; A = res_hi
+        LDX #16
+        LSR <8
+_loop   BCC _noadd
+        CLC
+        ADC <10
+_noadd  ROR A
+        ROR <8
+        DEX
+        BNE _loop
+        BIT <10             ; if a < 0: res_hi -= orig_b
+        BPL _apos
+        SEC
+        SBC <1
+_apos   BIT <1              ; if orig_b < 0: res_hi -= a
+        BPL _bpos
+        SEC
+        SBC <10
+_bpos   STA <10
+        PLA
+        PLD
+        RTL
+        ENDP
+;=======================================================================
 ; 32-BIT SIGNED DIVIDE  a / b -> quotient
 ; ABI => S   args 8 · SP +4 · callee cleans; caller removes nothing
 ;            result: 4 bytes on stack
