@@ -706,6 +706,90 @@ static void emit_wide_cmp_finish(cg_emitter_t *e, pcode_t eff_op, bool is_unsign
     }
 }
 
+/* Fuse c_num-style (x % 10); x /= 10; in the stack generator.
+ * Caller already pushed x from load_node (PC_LOD or PC_LOP of a 32-bit slot).
+ * If the same basic block later computes x = x / c (c == 10 or 3) without any
+ * intervening read/write/call/branch/label touching x, emit ~UDIVMOD10_32 (or 3),
+ * store the quotient directly into x, push the remainder from Y, and NOP the
+ * later x /= c nodes. */
+static bool try_fuse_stack_divmod_const(cg_emitter_t *e, cg_ir_node_t *load_node,
+                                        uint32_t uval, cg_ir_node_t *ulm_node,
+                                        int local_size) {
+    if (!load_node || !ulm_node || ulm_node->opcode != PC_ULM) return false;
+    if (uval != 10u && uval != 3u) return false;
+    if (load_node->opcode != PC_LOD && load_node->opcode != PC_LOP) return false;
+    if (!cg_type_is_long_sized(load_node->optype)) return false;
+    bool is_param = (load_node->opcode == PC_LOP);
+    int slot = load_node->q;
+    int dp_chk = is_param ? (local_size + 4 + slot) : slot;
+    if (dp_chk < 0 || dp_chk + 2 > 255) return false;
+    pcode_t addr_op = is_param ? PC_LAP : PC_LLA;
+    pcode_t store_op = PC_STR;
+
+    for (cg_ir_node_t *p = ulm_node->next; p; p = p->next) {
+        if (p->opcode == DC_LAB || p->opcode == PC_UJP || p->opcode == PC_FJP ||
+            p->opcode == PC_TJP || p->opcode == PC_CUP || p->opcode == PC_CUI ||
+            p->opcode == PC_TBOX || p->opcode == PC_GSOS || p->opcode == PC_RET ||
+            p->opcode == PC_ASM)
+            return false;
+        if (p->opcode == addr_op && p->q == slot) {
+            cg_ir_node_t *n1 = p->next;
+            cg_ir_node_t *n2 = n1 ? n1->next : NULL;
+            cg_ir_node_t *n3 = n2 ? n2->next : NULL;
+            cg_ir_node_t *n4 = n3 ? n3->next : NULL;
+            if (n1 && n1->opcode == load_node->opcode && n1->q == slot &&
+                cg_type_is_long_sized(n1->optype) &&
+                n2 && n2->opcode == PC_LDC && cg_type_is_long_sized(n2->optype) &&
+                (uint32_t)n2->operand.long_val == uval &&
+                n3 && n3->opcode == PC_UDL &&
+                n4 && n4->opcode == PC_STO && cg_type_is_long_sized(n4->optype)) {
+                cg_emit_jsl(e, uval == 10u ? "~UDIVMOD10_32" : "~UDIVMOD3_32");
+                int dp_off = is_param ? (local_size + 4 + slot) : slot;
+                cg_emit_implied(e, "PLA");
+                cg_emit_direct(e, "STA", dp_off);
+                cg_emit_implied(e, "PLA");
+                cg_emit_direct(e, "STA", dp_off + 2);
+                cg_emit_pea_value(e, 0);
+                cg_emit_implied(e, "PHY");
+                p->opcode = PC_NOP;
+                n1->opcode = PC_NOP;
+                n2->opcode = PC_NOP;
+                n3->opcode = PC_NOP;
+                n4->opcode = PC_NOP;
+                return true;
+            }
+            return false;
+        }
+        if (p->opcode == load_node->opcode && p->q == slot) {
+            cg_ir_node_t *n1 = p->next;
+            cg_ir_node_t *n2 = n1 ? n1->next : NULL;
+            cg_ir_node_t *n3 = n2 ? n2->next : NULL;
+            if (n1 && n1->opcode == PC_LDC && cg_type_is_long_sized(n1->optype) &&
+                (uint32_t)n1->operand.long_val == uval &&
+                n2 && n2->opcode == PC_UDL &&
+                !is_param && n3 && n3->opcode == store_op && n3->q == slot &&
+                cg_type_is_long_sized(n3->optype)) {
+                cg_emit_jsl(e, uval == 10u ? "~UDIVMOD10_32" : "~UDIVMOD3_32");
+                int dp_off = is_param ? (local_size + 4 + slot) : slot;
+                cg_emit_implied(e, "PLA");
+                cg_emit_direct(e, "STA", dp_off);
+                cg_emit_implied(e, "PLA");
+                cg_emit_direct(e, "STA", dp_off + 2);
+                cg_emit_pea_value(e, 0);
+                cg_emit_implied(e, "PHY");
+                p->opcode = PC_NOP;
+                n1->opcode = PC_NOP;
+                n2->opcode = PC_NOP;
+                n3->opcode = PC_NOP;
+                return true;
+            }
+            return false;
+        }
+        if (!is_param && p->opcode == store_op && p->q == slot) return false;
+    }
+    return false;
+}
+
 typedef struct {
     int tz;
     int d1, sub1;
@@ -838,15 +922,64 @@ static bool emit_const_long_op(cg_emitter_t *e, uint32_t uval, cg_ir_node_t *use
         return true;
     }
     case PC_UDL:
-        if (lshift < 0) return false;
-        emit_const_long_shift(e, lshift, PC_SLR);
-        *end_node = use;
-        return true;
+        if (lshift >= 0) {
+            emit_const_long_shift(e, lshift, PC_SLR);
+            *end_node = use;
+            return true;
+        }
+        if (uval == 10u) {
+            cg_emit_jsl(e, "~UDIVMOD10_32");
+            *end_node = use;
+            return true;
+        }
+        if (uval == 100u) {
+            cg_emit_jsl(e, "~UDIVMOD10_32");
+            cg_emit_jsl(e, "~UDIVMOD10_32");
+            *end_node = use;
+            return true;
+        }
+        if (uval == 1000u) {
+            cg_emit_jsl(e, "~UDIVMOD10_32");
+            cg_emit_jsl(e, "~UDIVMOD10_32");
+            cg_emit_jsl(e, "~UDIVMOD10_32");
+            *end_node = use;
+            return true;
+        }
+        if (uval == 3u) {
+            cg_emit_jsl(e, "~UDIVMOD3_32");
+            *end_node = use;
+            return true;
+        }
+        if (uval != 0u) {
+            int tz = 0;
+            uint32_t odd = uval;
+            while ((odd & 1u) == 0u) { odd >>= 1; tz++; }
+            if (tz > 0 && (odd == 5u || odd == 3u)) {
+                int sh = (odd == 5u) ? (tz - 1) : tz;
+                if (sh > 0) emit_const_long_shift(e, sh, PC_SLR);
+                cg_emit_jsl(e, odd == 5u ? "~UDIVMOD10_32" : "~UDIVMOD3_32");
+                *end_node = use;
+                return true;
+            }
+        }
+        return false;
     case PC_ULM:
-        if (lshift < 0) return false;
-        emit_const_long_mask(e, uval - 1u);
-        *end_node = use;
-        return true;
+        if (lshift >= 0) {
+            emit_const_long_mask(e, uval - 1u);
+            *end_node = use;
+            return true;
+        }
+        if (uval == 10u) {
+            cg_emit_jsl(e, "~UMOD10_32");
+            *end_node = use;
+            return true;
+        }
+        if (uval == 3u) {
+            cg_emit_jsl(e, "~UMOD3_32");
+            *end_node = use;
+            return true;
+        }
+        return false;
     case PC_EQU: case PC_NEQ:
     case PC_LES: case PC_GEQ:
     case PC_GRT: case PC_LEQ: {
@@ -6284,7 +6417,8 @@ static void gen_function_stack(cg_emitter_t *e, const gen_func_record_t *func,
 
     /* Walk the IR and generate code */
     const char *debug_file=NULL;int debug_line=0;
-    for (cg_ir_node_t *n = func->ir_head; n; n = n->next) {
+    cg_ir_node_t *prev_ir_node = NULL;
+    for (cg_ir_node_t *n = func->ir_head; n; prev_ir_node = n, n = n->next) {
         if(config->debug_info) {
             /* A marker covers every instruction up to the next one, so a node
              * WITHOUT a location must close the open range explicitly rather
@@ -6673,7 +6807,11 @@ static void gen_function_stack(cg_emitter_t *e, const gen_func_record_t *func,
                 }
             } else if (cg_type_is_long_sized(n->optype)) {
                 cg_ir_node_t *long_end = NULL;
-                if (emit_const_long_op(e, (uint32_t)n->operand.long_val, n->next, &long_end)) {
+                if (try_fuse_stack_divmod_const(e, prev_ir_node,
+                                                (uint32_t)n->operand.long_val,
+                                                n->next, func->local_size)) {
+                    n = n->next;
+                } else if (emit_const_long_op(e, (uint32_t)n->operand.long_val, n->next, &long_end)) {
                     n = long_end; /* loop steps past operation and any fused branch */
                 } else {
                     /* Push 32-bit value: high word first, then low word */

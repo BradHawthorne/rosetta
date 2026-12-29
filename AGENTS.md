@@ -4,9 +4,9 @@ Guidance for contributors and coding agents working in this repository.
 
 Rosetta Toolchain is a cross-platform development toolchain and source-recovery system for the Apple IIgs (65816), Apple IIe/IIc (65C02) and Apple II/II+ (6502). It is MIT licensed. The current version is **3.1.0**.
 
-The toolchain has **13 command-line tools** and **4 shared libraries**. The documented test inventory is **981 CTest registrations**, including the two optional Python suites.
+The toolchain has **13 command-line tools** and **4 shared libraries**. The documented test inventory is **982 CTest registrations**, including the two optional Python suites.
 
-981 registered | 971 distinct commands | 2 optional Python suites
+982 registered | 972 distinct commands | 2 optional Python suites
 
 Linux configures 976 of those registrations when `romiigs_core` dependencies (`pytest`, `tomli-w`) are installed (975 without them). The other four are the two optional Python suites and two Windows-only platform tests. Some registered tests skip with a declared reason when an optional licensed input or the private oracle checkout is absent. A skip is not a pass.
 

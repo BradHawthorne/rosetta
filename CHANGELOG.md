@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Wave 4b 32-bit divide/mod tuning (libs/libcg/src/gen_acc.c, gen.c, stdlib/runtime/rt_core1.s):**
+  Added IRQ-safe, bank-independent SP +0 runtime helpers ~UDIVMOD32 (returns
+  both quotient and remainder in place), ~UDIVMOD10_32 / ~UMOD10_32 and
+  ~UDIVMOD3_32 / ~UMOD3_32 using exact Hacker's Delight shift-add reciprocals
+  with 16-bit dividend fast paths. Routed unsigned /10, %10, /100, /1000,
+  /(10<<k), /3, %3, and /(3<<k) through them in both --gen=acc and --gen=stack.
+  Added paired div+mod fusion in --gen=acc (q = a/b; r = a%b -> ~UDIVMOD32 /
+  ~UDIVMOD10_32 / ~UDIVMOD3_32) and c_num-style (x % 10; x /= 10) fusion in
+  --gen=stack. Added cciigs_w4b_divmod32 and extended cciigs_rt_div_irq to
+  fire IRQs at every instruction of all five new helpers.
+
 - **Wave 4a 32-bit multiply tuning (libs/libcg/src/gen_acc.c, gen.c, stdlib/runtime/rt_core1.s):**
   Expanded constant 32-bit multiply shift-add inlining in both --gen=acc and
   --gen=stack to cover ((1<<d) +/- 1) << tz (d in 1..5, 8, 16), two-step

@@ -1998,6 +1998,8 @@ static void acc_call(cg_emitter_t *e, const acc_t *a, const ax_t *x, int depth) 
 
 /* An operator the owned runtime does: both operands pushed, the left first.
  * The result is left on the stack. */
+static void acc_emit_wide_shift(cg_emitter_t *e, int op, int k, int tmp_dp);
+
 static bool acc_fits_u16(const ax_t *x) {
     uint32_t v;
     if (!x) return false;
@@ -2066,6 +2068,66 @@ static void acc_runtime(cg_emitter_t *e, const acc_t *a, const ax_t *x, int dept
             acc_push_u16_of_wide(e, a, x->r, depth);
             cg_emit_jsl(e, "~MUL16X16");
             return;
+        }
+    }
+    if (x->n->opcode == PC_UDL || x->n->opcode == PC_ULM) {
+        uint32_t cv = 0;
+        if (acc_const(x->r, &cv) && cv != 0u) {
+            if (x->n->opcode == PC_UDL) {
+                if (cv == 10u) {
+                    acc_push(e, a, x->l, depth);
+                    cg_emit_jsl(e, "~UDIVMOD10_32");
+                    return;
+                }
+                if (cv == 100u) {
+                    acc_push(e, a, x->l, depth);
+                    cg_emit_jsl(e, "~UDIVMOD10_32");
+                    cg_emit_jsl(e, "~UDIVMOD10_32");
+                    return;
+                }
+                if (cv == 1000u) {
+                    acc_push(e, a, x->l, depth);
+                    cg_emit_jsl(e, "~UDIVMOD10_32");
+                    cg_emit_jsl(e, "~UDIVMOD10_32");
+                    cg_emit_jsl(e, "~UDIVMOD10_32");
+                    return;
+                }
+                if (cv == 3u) {
+                    acc_push(e, a, x->l, depth);
+                    cg_emit_jsl(e, "~UDIVMOD3_32");
+                    return;
+                }
+                int tz = 0;
+                uint32_t odd = cv;
+                while ((odd & 1u) == 0u) { odd >>= 1; tz++; }
+                if (tz > 0 && (odd == 5u || odd == 3u)) {
+                    int sh = (odd == 5u) ? (tz - 1) : tz;
+                    if (sh == 0 && odd == 5u) {
+                        acc_push(e, a, x->l, depth);
+                        cg_emit_jsl(e, "~UDIVMOD10_32");
+                        return;
+                    }
+                    if (sh >= 16) {
+                        acc_eval_wide(e, a, x->l, depth);
+                        acc_emit_wide_shift(e, PC_SLR, sh, 0);
+                        cg_emit_implied(e, "PHX");
+                        cg_emit_implied(e, "PHA");
+                        cg_emit_jsl(e, odd == 5u ? "~UDIVMOD10_32" : "~UDIVMOD3_32");
+                        return;
+                    }
+                }
+            } else {
+                if (cv == 10u) {
+                    acc_push(e, a, x->l, depth);
+                    cg_emit_jsl(e, "~UMOD10_32");
+                    return;
+                }
+                if (cv == 3u) {
+                    acc_push(e, a, x->l, depth);
+                    cg_emit_jsl(e, "~UMOD3_32");
+                    return;
+                }
+            }
         }
     }
     acc_push(e, a, x->l, depth);
@@ -3694,6 +3756,80 @@ static void acc_mark(cg_emitter_t *e, const cg_ir_node_t *n) {
  * returns), immediate, PEA, JSL / JML, JSR / JMP to a name, or long to an
  * address above $FFFF.  Anything else may address the direct page or the
  * stack (an absolute name could be a direct-page equate). */
+static bool acc_same_simple_wide(const ax_t *u, const ax_t *v) {
+    uint32_t cu, cv;
+    if (!u || !v) return false;
+    if (acc_const(u, &cu) && acc_const(v, &cv)) return cu == cv;
+    if (is_wide_dp(u) && is_wide_dp(v))
+        return u->n->opcode == v->n->opcode && u->n->q == v->n->q;
+    return false;
+}
+
+static int acc_store_dp_off(const acc_t *a, const as_t *st) {
+    if (!st || st->kind != AS_STORE || !st->n) return -1;
+    if (!is_wide_t(st->n->optype)) return -1;
+    if (st->n->opcode == PC_STR && !st->dst) {
+        if (acc_local(a, st->n->q) < 0 || acc_local(a, st->n->q + 2) < 0) return -1;
+        return dp_local(a, st->n->q);
+    }
+    if (st->dst && st->dst->n->opcode == PC_LLA) {
+        if (acc_local(a, st->dst->n->q) < 0 || acc_local(a, st->dst->n->q + 2) < 0) return -1;
+        return dp_local(a, st->dst->n->q);
+    }
+    if (st->dst && st->dst->n->opcode == PC_LAP)
+        return dp_param(a, st->dst->n->q);
+    return -1;
+}
+
+/* Fuse paired consecutive stores: q = x / y; r = x % y; (or r = x % y; q = x / y;)
+ * into a single ~UDIVMOD10_32, ~UDIVMOD3_32, or ~UDIVMOD32 call. */
+static bool acc_try_fuse_divmod(cg_emitter_t *e, const acc_t *a,
+                                const as_t *s1, const as_t *s2) {
+    if (s1->kind != AS_STORE || s2->kind != AS_STORE) return false;
+    if (!s1->val || !s2->val) return false;
+    int d1 = acc_store_dp_off(a, s1);
+    int d2 = acc_store_dp_off(a, s2);
+    if (d1 < 0 || d2 < 0) return false;
+    int op1 = s1->val->n->opcode, op2 = s2->val->n->opcode;
+    if (!((op1 == PC_UDL && op2 == PC_ULM) || (op1 == PC_ULM && op2 == PC_UDL)))
+        return false;
+    if (!is_wide_dp(s1->val->l)) return false;
+    if (!acc_same_simple_wide(s1->val->l, s2->val->l)) return false;
+    if (!acc_same_simple_wide(s1->val->r, s2->val->r)) return false;
+    if (d1 == dp_of(a, s1->val->l->n)) return false;
+    if (is_wide_dp(s1->val->r) && d1 == dp_of(a, s1->val->r->n)) return false;
+    int qd = (op1 == PC_UDL) ? d1 : d2;
+    int rd = (op1 == PC_ULM) ? d1 : d2;
+    uint32_t cv = 0;
+    if (acc_const(s1->val->r, &cv) && (cv == 10u || cv == 3u)) {
+        acc_push(e, a, s1->val->l, 0);
+        cg_emit_jsl(e, cv == 10u ? "~UDIVMOD10_32" : "~UDIVMOD3_32");
+        cg_emit_implied(e, "PLA");
+        acc_direct(e, "STA", qd);
+        cg_emit_implied(e, "PLA");
+        acc_direct(e, "STA", qd + 2);
+        acc_direct(e, "STY", rd);
+        acc_direct(e, "STZ", rd + 2);
+        acc_in_a = false;
+        return true;
+    }
+    if (acc_const(s1->val->r, &cv) && acc_pow2_u32(cv) >= 0)
+        return false;
+    acc_push(e, a, s1->val->l, 0);
+    acc_push(e, a, s1->val->r, 0);
+    cg_emit_jsl(e, "~UDIVMOD32");
+    cg_emit_implied(e, "PLA");
+    acc_direct(e, "STA", rd);
+    cg_emit_implied(e, "PLA");
+    acc_direct(e, "STA", rd + 2);
+    cg_emit_implied(e, "PLA");
+    acc_direct(e, "STA", qd);
+    cg_emit_implied(e, "PLA");
+    acc_direct(e, "STA", qd + 2);
+    acc_in_a = false;
+    return true;
+}
+
 static bool acc_asm_blind(const char *text) {
     static const char *const seen[] = { "TCD", "TDC", "PHD", "PLD", "TSC", "TCS", "TSX",
                                         "TXS", "RTS", "RTL", "RTI", "PEI", NULL };
@@ -3929,6 +4065,10 @@ bool cg_acc_function(cg_emitter_t *e, const char *name, const char *entry_alias,
         acc_mark(e, st->n);                     /* CG-acc-lines */
         switch (st->kind) {
         case AS_STORE:
+            if (i + 1 < a.stmt_count && acc_try_fuse_divmod(e, &a, st, &a.stmts[i + 1])) {
+                i++;
+                break;
+            }
             acc_store(e, &a, st, i > 0 && acc_in_a && acc_kept(&a.stmts[i - 1], st));
             break;
         case AS_CALL:  acc_eval(e, &a, st->val, 0); break;

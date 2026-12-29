@@ -1431,6 +1431,661 @@ _exit   TSC
         RTL
         ENDP
 ;=======================================================================
+; 32-BIT UNSIGNED DIVIDE+MODULUS  (a / b, a % b)
+; ABI => S   args 8 (a, b) · SP +0 · in-place 8-byte result
+;            result: 1,S..4,S = remainder, 5,S..8,S = quotient
+; IRQ-safe: 4-byte frame via PHA;PHA, D = S, scratch at <1/<3 (above S).
+;=======================================================================
+~UDIVMOD32 START
+        PHD
+        PHA
+        PHA
+        TSC
+        TCD
+        LDA <12             ; b_hi
+        ORA <10             ; b_lo
+        BNE _ok
+        LDA #$8001
+        STA >~IOError
+        STZ <10
+        STZ <12
+        STZ <14
+        STZ <16
+        BRA _done
+_ok     STZ <1              ; rem_lo = 0
+        STZ <3              ; rem_hi = 0
+        LDA <12             ; 16-bit divisor fast path?
+        BNE _full32
+        LDA <16             ; 16-bit dividend too?
+        BNE _div32_16
+        LDX #16
+_d16    ASL <14
+        ROL <1
+        BCS _s16
+        LDA <1
+        CMP <10
+        BCC _n16
+_s16    LDA <1
+        SEC
+        SBC <10
+        STA <1
+        INC <14
+_n16    DEX
+        BNE _d16
+        BRA _strem
+_div32_16 LDX #32
+_d3216  ASL <14
+        ROL <16
+        ROL <1
+        BCS _s3216
+        LDA <1
+        CMP <10
+        BCC _n3216
+_s3216  LDA <1
+        SEC
+        SBC <10
+        STA <1
+        INC <14
+_n3216  DEX
+        BNE _d3216
+        BRA _strem
+_full32 LDX #32
+_dloop  ASL <14
+        ROL <16
+        ROL <1
+        ROL <3
+        BCS _fsub
+        LDA <1
+        SEC
+        SBC <10
+        TAY
+        LDA <3
+        SBC <12
+        BCC _dskip
+        STA <3
+        STY <1
+        INC <14
+        BRA _dskip
+_fsub   LDA <1
+        SEC
+        SBC <10
+        STA <1
+        LDA <3
+        SBC <12
+        STA <3
+        INC <14
+_dskip  DEX
+        BNE _dloop
+_strem  LDA <1
+        STA <10
+        LDA <3
+        STA <12
+_done   PLA
+        PLA
+        PLD
+        RTL
+        ENDP
+;=======================================================================
+; 32-BIT UNSIGNED DIVIDE+MODULUS BY 10 (exact Hacker's Delight reciprocal)
+; ABI => S   args 4 (32-bit n) · SP +0 · in-place quotient, Y = rem (0..9)
+; IRQ-safe: 8-byte frame via 4xPHA, D = S, scratch at <1/<3/<5/<7 (> S).
+;=======================================================================
+~UDIVMOD10_32 START
+        PHD
+        PHA
+        PHA
+        PHA
+        PHA
+        TSC
+        TCD
+        LDA <16             ; n_hi == 0? (16-bit fast path)
+        BNE _full32
+        LDA <14
+        LSR A
+        STA <1              ; n >> 1
+        LSR A               ; n >> 2
+        CLC
+        ADC <1
+        STA <1              ; q = (n>>1) + (n>>2)
+        LSR A
+        LSR A
+        LSR A
+        LSR A
+        CLC
+        ADC <1
+        STA <1              ; q += q >> 4
+        XBA
+        AND #$00FF
+        CLC
+        ADC <1              ; q += q >> 8
+        LSR A
+        LSR A
+        LSR A
+        STA <1              ; q >>= 3
+        ASL A
+        ASL A
+        CLC
+        ADC <1
+        ASL A               ; 10 * q
+        STA <5
+        LDA <14
+        SEC
+        SBC <5              ; r = n - 10*q (0..19)
+        CMP #10
+        BCC _ok16
+        SEC
+        SBC #10
+        INC <1
+_ok16   TAY                 ; Y = remainder (0..9)
+        LDA <1
+        STA <14             ; quot_lo (<16 already 0)
+        BRA _done
+_full32 LDA <16
+        LSR A
+        STA <3              ; (n>>1)_hi
+        LDA <14
+        ROR A
+        STA <1              ; (n>>1)_lo
+        LDA <3
+        LSR A
+        STA <7              ; (n>>2)_hi
+        LDA <1
+        ROR A               ; (n>>2)_lo
+        CLC
+        ADC <1
+        STA <1
+        LDA <3
+        ADC <7
+        STA <3              ; q = (n>>1) + (n>>2)
+        LDA <1
+        STA <5
+        LDA <3
+        LDX #4
+_sh4    LSR A
+        ROR <5
+        DEX
+        BNE _sh4
+        STA <7
+        LDA <1
+        CLC
+        ADC <5
+        STA <1
+        LDA <3
+        ADC <7
+        STA <3              ; q += q >> 4
+        LDA <1
+        XBA
+        AND #$00FF
+        STA <5
+        LDA <3
+        XBA
+        TAY
+        AND #$FF00
+        ORA <5
+        CLC
+        ADC <1
+        STA <1
+        TYA
+        AND #$00FF
+        ADC <3
+        STA <3              ; q += q >> 8
+        LDA <1
+        CLC
+        ADC <3
+        STA <1
+        BCC _no16c
+        INC <3
+_no16c  LDA <3
+        LSR A
+        ROR <1
+        LSR A
+        ROR <1
+        LSR A
+        ROR <1
+        STA <3              ; q >>= 3
+        LDA <1
+        ASL A
+        ASL A
+        CLC
+        ADC <1
+        ASL A               ; (10 * q_lo) & 0xFFFF
+        STA <5
+        LDA <14
+        SEC
+        SBC <5              ; r = n - 10*q (0..19)
+        CMP #10
+        BCC _ok32
+        SEC
+        SBC #10
+        INC <1
+        BNE _ok32
+        INC <3
+_ok32   TAY                 ; Y = remainder (0..9)
+        LDA <1
+        STA <14
+        LDA <3
+        STA <16
+_done   PLA
+        PLA
+        PLA
+        PLA
+        PLD
+        RTL
+        ENDP
+;=======================================================================
+; 32-BIT UNSIGNED MODULUS BY 10 (exact Hacker's Delight reciprocal)
+; ABI => S   args 4 (32-bit n) · SP +0 · in-place 32-bit remainder (0..9)
+; IRQ-safe: 8-byte frame via 4xPHA, D = S, scratch at <1/<3/<5/<7 (> S).
+;=======================================================================
+~UMOD10_32 START
+        PHD
+        PHA
+        PHA
+        PHA
+        PHA
+        TSC
+        TCD
+        LDA <16
+        BNE _full32
+        LDA <14
+        LSR A
+        STA <1
+        LSR A
+        CLC
+        ADC <1
+        STA <1
+        LSR A
+        LSR A
+        LSR A
+        LSR A
+        CLC
+        ADC <1
+        STA <1
+        XBA
+        AND #$00FF
+        CLC
+        ADC <1
+        LSR A
+        LSR A
+        LSR A
+        STA <1
+        ASL A
+        ASL A
+        CLC
+        ADC <1
+        ASL A
+        STA <5
+        LDA <14
+        SEC
+        SBC <5
+        CMP #10
+        BCC _st16
+        SEC
+        SBC #10
+_st16   STA <14
+        BRA _done
+_full32 LDA <16
+        LSR A
+        STA <3
+        LDA <14
+        ROR A
+        STA <1
+        LDA <3
+        LSR A
+        STA <7
+        LDA <1
+        ROR A
+        CLC
+        ADC <1
+        STA <1
+        LDA <3
+        ADC <7
+        STA <3
+        LDA <1
+        STA <5
+        LDA <3
+        LDX #4
+_sh4    LSR A
+        ROR <5
+        DEX
+        BNE _sh4
+        STA <7
+        LDA <1
+        CLC
+        ADC <5
+        STA <1
+        LDA <3
+        ADC <7
+        STA <3
+        LDA <1
+        XBA
+        AND #$00FF
+        STA <5
+        LDA <3
+        XBA
+        TAY
+        AND #$FF00
+        ORA <5
+        CLC
+        ADC <1
+        STA <1
+        TYA
+        AND #$00FF
+        ADC <3
+        STA <3
+        LDA <1
+        CLC
+        ADC <3
+        STA <1
+        BCC _no16c
+        INC <3
+_no16c  LDA <3
+        LSR A
+        ROR <1
+        LSR A
+        ROR <1
+        LSR A
+        ROR <1
+        STA <3
+        LDA <1
+        ASL A
+        ASL A
+        CLC
+        ADC <1
+        ASL A
+        STA <5
+        LDA <14
+        SEC
+        SBC <5
+        CMP #10
+        BCC _st32
+        SEC
+        SBC #10
+_st32   STA <14
+        STZ <16
+_done   PLA
+        PLA
+        PLA
+        PLA
+        PLD
+        RTL
+        ENDP
+;=======================================================================
+; 32-BIT UNSIGNED DIVIDE+MODULUS BY 3 (exact Hacker's Delight reciprocal)
+; ABI => S   args 4 (32-bit n) · SP +0 · in-place quotient, Y = rem (0..2)
+; IRQ-safe: 8-byte frame via 4xPHA, D = S, scratch at <1/<3/<5/<7 (> S).
+;=======================================================================
+~UDIVMOD3_32 START
+        PHD
+        PHA
+        PHA
+        PHA
+        PHA
+        TSC
+        TCD
+        LDA <16
+        BNE _full32
+        LDA <14
+        LSR A
+        LSR A
+        STA <1              ; n >> 2
+        LSR A
+        LSR A               ; n >> 4
+        CLC
+        ADC <1
+        STA <1
+        LSR A
+        LSR A
+        LSR A
+        LSR A
+        CLC
+        ADC <1
+        STA <1
+        XBA
+        AND #$00FF
+        CLC
+        ADC <1
+        STA <1              ; q
+        ASL A
+        CLC
+        ADC <1              ; 3 * q
+        STA <5
+        LDA <14
+        SEC
+        SBC <5              ; r (0..8)
+_fix16  CMP #3
+        BCC _ok16
+        SEC
+        SBC #3
+        INC <1
+        BRA _fix16
+_ok16   TAY
+        LDA <1
+        STA <14
+        BRA _done
+_full32 LDA <14
+        STA <1
+        LDA <16
+        LSR A
+        ROR <1
+        LSR A
+        ROR <1
+        STA <3              ; q = n >> 2
+        LDA <1
+        STA <5
+        LDA <3
+        LSR A
+        ROR <5
+        LSR A
+        ROR <5
+        STA <7              ; t = n >> 4
+        LDA <1
+        CLC
+        ADC <5
+        STA <1
+        LDA <3
+        ADC <7
+        STA <3              ; q = (n>>2) + (n>>4)
+        LDA <1
+        STA <5
+        LDA <3
+        LDX #4
+_sh4    LSR A
+        ROR <5
+        DEX
+        BNE _sh4
+        STA <7
+        LDA <1
+        CLC
+        ADC <5
+        STA <1
+        LDA <3
+        ADC <7
+        STA <3              ; q += q >> 4
+        LDA <1
+        XBA
+        AND #$00FF
+        STA <5
+        LDA <3
+        XBA
+        TAY
+        AND #$FF00
+        ORA <5
+        CLC
+        ADC <1
+        STA <1
+        TYA
+        AND #$00FF
+        ADC <3
+        STA <3              ; q += q >> 8
+        LDA <1
+        CLC
+        ADC <3
+        STA <1
+        BCC _no16c
+        INC <3
+_no16c  LDA <1
+        ASL A
+        CLC
+        ADC <1              ; (3 * q_lo) & 0xFFFF
+        STA <5
+        LDA <14
+        SEC
+        SBC <5              ; r (0..8)
+_fix32  CMP #3
+        BCC _ok32
+        SEC
+        SBC #3
+        INC <1
+        BNE _fix32
+        INC <3
+        BRA _fix32
+_ok32   TAY
+        LDA <1
+        STA <14
+        LDA <3
+        STA <16
+_done   PLA
+        PLA
+        PLA
+        PLA
+        PLD
+        RTL
+        ENDP
+;=======================================================================
+; 32-BIT UNSIGNED MODULUS BY 3 (exact Hacker's Delight reciprocal)
+; ABI => S   args 4 (32-bit n) · SP +0 · in-place 32-bit remainder (0..2)
+; IRQ-safe: 8-byte frame via 4xPHA, D = S, scratch at <1/<3/<5/<7 (> S).
+;=======================================================================
+~UMOD3_32 START
+        PHD
+        PHA
+        PHA
+        PHA
+        PHA
+        TSC
+        TCD
+        LDA <16
+        BNE _full32
+        LDA <14
+        LSR A
+        LSR A
+        STA <1
+        LSR A
+        LSR A
+        CLC
+        ADC <1
+        STA <1
+        LSR A
+        LSR A
+        LSR A
+        LSR A
+        CLC
+        ADC <1
+        STA <1
+        XBA
+        AND #$00FF
+        CLC
+        ADC <1
+        STA <1
+        ASL A
+        CLC
+        ADC <1
+        STA <5
+        LDA <14
+        SEC
+        SBC <5
+_fix16  CMP #3
+        BCC _st16
+        SEC
+        SBC #3
+        BRA _fix16
+_st16   STA <14
+        BRA _done
+_full32 LDA <14
+        STA <1
+        LDA <16
+        LSR A
+        ROR <1
+        LSR A
+        ROR <1
+        STA <3
+        LDA <1
+        STA <5
+        LDA <3
+        LSR A
+        ROR <5
+        LSR A
+        ROR <5
+        STA <7
+        LDA <1
+        CLC
+        ADC <5
+        STA <1
+        LDA <3
+        ADC <7
+        STA <3
+        LDA <1
+        STA <5
+        LDA <3
+        LDX #4
+_sh4    LSR A
+        ROR <5
+        DEX
+        BNE _sh4
+        STA <7
+        LDA <1
+        CLC
+        ADC <5
+        STA <1
+        LDA <3
+        ADC <7
+        STA <3
+        LDA <1
+        XBA
+        AND #$00FF
+        STA <5
+        LDA <3
+        XBA
+        TAY
+        AND #$FF00
+        ORA <5
+        CLC
+        ADC <1
+        STA <1
+        TYA
+        AND #$00FF
+        ADC <3
+        STA <3
+        LDA <1
+        CLC
+        ADC <3
+        STA <1
+        BCC _no16c
+        INC <3
+_no16c  LDA <1
+        ASL A
+        CLC
+        ADC <1
+        STA <5
+        LDA <14
+        SEC
+        SBC <5
+_fix32  CMP #3
+        BCC _st32
+        SEC
+        SBC #3
+        BRA _fix32
+_st32   STA <14
+        STZ <16
+_done   PLA
+        PLA
+        PLA
+        PLA
+        PLD
+        RTL
+        ENDP
+;=======================================================================
 ; 32-BIT SHIFT LEFT  a << b
 ; Stack on entry: ret(3) count(4) a_lo(2) a_hi(2)
 ; The shift count occupies a FULL 32-BIT SLOT even though only its low word
