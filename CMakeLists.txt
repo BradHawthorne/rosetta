@@ -9998,6 +9998,18 @@ if(Python3_Interpreter_FOUND)
         LABELS "asmiigs;stdlib;graphics;regression;value-harness"
         TIMEOUT 120)
 
+    # 32-bit divide/remainder helpers must survive an IRQ at every instruction
+    # (no scratch at or below S).  Reported by GS/NUX.
+    add_test(NAME cciigs_rt_div_irq
+        COMMAND ${ROSETTA_TEST_WRAP} ${Python3_EXECUTABLE}
+                ${CMAKE_SOURCE_DIR}/apps/cciigs/tests/test_rt_div_irq.py
+                --as $<TARGET_FILE:asmiigs>
+                --ln $<TARGET_FILE:linkiigs>
+                --sim $<TARGET_FILE:sim_runner>
+                --rt ${CMAKE_BINARY_DIR}/stdlib/rt.omf)
+    set_tests_properties(cciigs_rt_div_irq PROPERTIES
+        LABELS "cciigs;runtime;behavioral;value-harness;regression" TIMEOUT 300)
+
     # Wave 2 runtime reentrancy, bank-independence (DBR != 0), and 16-bit fast paths.
     add_test(NAME cciigs_rt_reentrant
         COMMAND ${ROSETTA_TEST_WRAP} ${Python3_EXECUTABLE}

@@ -897,10 +897,13 @@ _done   LDA <8
 ; NOTE  divisor 0 leaves an all-ones quotient, silently (ledger RT-06).
 ;=======================================================================
 ~DIV32  START
-; In-place operands: the 6-byte stack frame holds the remainder (<0/<2)
-; and the quotient sign (<4).  D = S, so the operand slots are reached
-; DP-relative: <12 b_lo, <14 b_hi, <16 a_lo, <18 a_hi.  The quotient is
-; built directly in the a slot, which is where the result belongs.
+; In-place operands: the 6-byte stack frame holds the remainder and the
+; quotient sign.  D = S, and the byte at address S is the one the next
+; push (an interrupt frame) overwrites, so the frame is addressed from
+; <1, not <0: <1/<3 remainder, <5 quotient sign.  The operand slots are
+; reached DP-relative: <13 b_lo, <15 b_hi, <17 a_lo, <19 a_hi.  The
+; quotient is built directly in the a slot, which is where the result
+; belongs.  (IRQ safety: fc1521d dropped the INC A that kept <0 at S+1.)
         PHD
         TSC
         SEC
@@ -915,7 +918,7 @@ _done   LDA <8
         STZ <16
         STZ <18
         BRL _store
-_rt06   STZ <4              ; sign = 0
+_rt06   STZ <5              ; sign = 0
         LDA <18
         BPL _apos
         SEC
@@ -925,7 +928,7 @@ _rt06   STZ <4              ; sign = 0
         LDA #0
         SBC <18
         STA <18
-        INC <4
+        INC <5
 _apos   LDA <14
         BPL _bpos
         SEC
@@ -935,26 +938,26 @@ _apos   LDA <14
         LDA #0
         SBC <14
         STA <14
-        LDA <4
+        LDA <5
         EOR #1
-        STA <4
-_bpos   STZ <0              ; rem_lo = 0
-        STZ <2              ; rem_hi = 0
+        STA <5
+_bpos   STZ <1              ; rem_lo = 0
+        STZ <3              ; rem_hi = 0
         LDA <14             ; 16-bit divisor fast path?
         BNE _full32
         LDA <18             ; 16-bit dividend too?
         BNE _div32_16
         LDX #16
 _d16    ASL <16
-        ROL <0
+        ROL <1
         BCS _s16
-        LDA <0
+        LDA <1
         CMP <12
         BCC _n16
-_s16    LDA <0
+_s16    LDA <1
         SEC
         SBC <12
-        STA <0
+        STA <1
         INC <16
 _n16    DEX
         BNE _d16
@@ -962,15 +965,15 @@ _n16    DEX
 _div32_16 LDX #32
 _d3216  ASL <16
         ROL <18
-        ROL <0
+        ROL <1
         BCS _s3216
-        LDA <0
+        LDA <1
         CMP <12
         BCC _n3216
-_s3216  LDA <0
+_s3216  LDA <1
         SEC
         SBC <12
-        STA <0
+        STA <1
         INC <16
 _n3216  DEX
         BNE _d3216
@@ -978,31 +981,31 @@ _n3216  DEX
 _full32 LDX #32
 _dloop  ASL <16
         ROL <18
-        ROL <0
-        ROL <2
+        ROL <1
+        ROL <3
         BCS _fsub
-        LDA <0
+        LDA <1
         SEC
         SBC <12
         TAY
-        LDA <2
+        LDA <3
         SBC <14
         BCC _dskip
-        STA <2
-        STY <0
+        STA <3
+        STY <1
         INC <16
         BRA _dskip
-_fsub   LDA <0
+_fsub   LDA <1
         SEC
         SBC <12
-        STA <0
-        LDA <2
+        STA <1
+        LDA <3
         SBC <14
-        STA <2
+        STA <3
         INC <16
 _dskip  DEX
         BNE _dloop
-_sign   LDA <4
+_sign   LDA <5
         BEQ _store
         SEC
         LDA #0
@@ -1033,10 +1036,12 @@ _store  TSC
 ; NOTE  divisor 0 leaves an all-ones quotient, silently (ledger RT-06).
 ;=======================================================================
 ~UDIV32 START
-; In-place operands: the 4-byte stack frame holds only the remainder
-; (<0 rem_lo, <2 rem_hi).  D = S, so the caller's operand slots are reached
-; DP-relative: <10 b_lo, <12 b_hi, <14 a_lo, <16 a_hi.  The quotient is
-; built directly in the a slot, which is where the result belongs.
+; In-place operands: the 4-byte stack frame holds only the remainder.
+; D = S, and address S is overwritten by the next push (an interrupt
+; frame), so the frame is addressed from <1: <1 rem_lo, <3 rem_hi.  The
+; caller's operand slots are reached DP-relative: <11 b_lo, <13 b_hi,
+; <15 a_lo, <17 a_hi.  The quotient is built directly in the a slot,
+; which is where the result belongs.  (IRQ safety, as ~DIV32.)
         PHD
         TSC
         SEC
@@ -1051,23 +1056,23 @@ _store  TSC
         STZ <14
         STZ <16
         BRA _done
-_rt06   STZ <0              ; rem_lo = 0
-        STZ <2              ; rem_hi = 0
+_rt06   STZ <1              ; rem_lo = 0
+        STZ <3              ; rem_hi = 0
         LDA <12             ; 16-bit divisor fast path?
         BNE _full32
         LDA <16             ; 16-bit dividend too?
         BNE _div32_16
         LDX #16
 _d16    ASL <14
-        ROL <0
+        ROL <1
         BCS _s16
-        LDA <0
+        LDA <1
         CMP <10
         BCC _n16
-_s16    LDA <0
+_s16    LDA <1
         SEC
         SBC <10
-        STA <0
+        STA <1
         INC <14
 _n16    DEX
         BNE _d16
@@ -1075,15 +1080,15 @@ _n16    DEX
 _div32_16 LDX #32
 _d3216  ASL <14
         ROL <16
-        ROL <0
+        ROL <1
         BCS _s3216
-        LDA <0
+        LDA <1
         CMP <10
         BCC _n3216
-_s3216  LDA <0
+_s3216  LDA <1
         SEC
         SBC <10
-        STA <0
+        STA <1
         INC <14
 _n3216  DEX
         BNE _d3216
@@ -1091,27 +1096,27 @@ _n3216  DEX
 _full32 LDX #32
 _dloop  ASL <14
         ROL <16
-        ROL <0
-        ROL <2
+        ROL <1
+        ROL <3
         BCS _fsub
-        LDA <0
+        LDA <1
         SEC
         SBC <10
         TAY
-        LDA <2
+        LDA <3
         SBC <12
         BCC _dskip
-        STA <2
-        STY <0
+        STA <3
+        STY <1
         INC <14
         BRA _dskip
-_fsub   LDA <0
+_fsub   LDA <1
         SEC
         SBC <10
-        STA <0
-        LDA <2
+        STA <1
+        LDA <3
         SBC <12
-        STA <2
+        STA <3
         INC <14
 _dskip  DEX
         BNE _dloop
@@ -1137,9 +1142,9 @@ _done   TSC
 ; NOTE  divisor 0 leaves an all-ones quotient, silently (ledger RT-06).
 ;=======================================================================
 ~MOD32  START
-; In-place operands, as ~DIV32: frame holds remainder <0/<2 and the
-; remainder sign (<4, = sign of dividend); D = S, <12 b_lo, <14 b_hi,
-; <16 a_lo, <18 a_hi.
+; In-place operands, as ~DIV32: frame starts at <1 (address S belongs to
+; the next push): remainder <1/<3 and the remainder sign (<5, = sign of
+; dividend); D = S, <13 b_lo, <15 b_hi, <17 a_lo, <19 a_hi.
         PHD
         TSC
         SEC
@@ -1154,7 +1159,7 @@ _done   TSC
         STZ <16
         STZ <18
         BRL _store
-_rt06   STZ <4              ; sign of remainder = sign of dividend
+_rt06   STZ <5              ; sign of remainder = sign of dividend
         LDA <18
         BPL _apos
         SEC
@@ -1164,7 +1169,7 @@ _rt06   STZ <4              ; sign of remainder = sign of dividend
         LDA #0
         SBC <18
         STA <18
-        INC <4
+        INC <5
 _apos   LDA <14
         BPL _bpos
         SEC
@@ -1174,71 +1179,71 @@ _apos   LDA <14
         LDA #0
         SBC <14
         STA <14
-_bpos   STZ <0              ; rem_lo = 0
-        STZ <2              ; rem_hi = 0
+_bpos   STZ <1              ; rem_lo = 0
+        STZ <3              ; rem_hi = 0
         LDA <14             ; 16-bit divisor fast path?
         BNE _full32
         LDA <18             ; 16-bit dividend too?
         BNE _div32_16
         LDX #16
 _d16    ASL <16
-        ROL <0
+        ROL <1
         BCS _s16
-        LDA <0
+        LDA <1
         CMP <12
         BCC _n16
-_s16    LDA <0
+_s16    LDA <1
         SEC
         SBC <12
-        STA <0
+        STA <1
 _n16    DEX
         BNE _d16
         BRA _sign
 _div32_16 LDX #32
 _d3216  ASL <16
         ROL <18
-        ROL <0
+        ROL <1
         BCS _s3216
-        LDA <0
+        LDA <1
         CMP <12
         BCC _n3216
-_s3216  LDA <0
+_s3216  LDA <1
         SEC
         SBC <12
-        STA <0
+        STA <1
 _n3216  DEX
         BNE _d3216
         BRA _sign
 _full32 LDX #32
 _dloop  ASL <16
         ROL <18
-        ROL <0
-        ROL <2
+        ROL <1
+        ROL <3
         BCS _fsub
-        LDA <0
+        LDA <1
         SEC
         SBC <12
         TAY
-        LDA <2
+        LDA <3
         SBC <14
         BCC _dskip
-        STA <2
-        STY <0
+        STA <3
+        STY <1
         BRA _dskip
-_fsub   LDA <0
+_fsub   LDA <1
         SEC
         SBC <12
-        STA <0
-        LDA <2
+        STA <1
+        LDA <3
         SBC <14
-        STA <2
+        STA <3
 _dskip  DEX
         BNE _dloop
-_sign   LDA <0
+_sign   LDA <1
         STA <16
-        LDA <2
+        LDA <3
         STA <18
-        LDA <4
+        LDA <5
         BEQ _store
         SEC
         LDA #0
@@ -1269,8 +1274,9 @@ _store  TSC
 ; NOTE  divisor 0 leaves an all-ones quotient, silently (ledger RT-06).
 ;=======================================================================
 ~UMOD32 START
-; In-place operands, as ~UDIV32: frame holds remainder <0/<2, D = S,
-; <10 b_lo, <12 b_hi, <14 a_lo, <16 a_hi.
+; In-place operands, as ~UDIV32: frame starts at <1 (address S belongs to
+; the next push): remainder <1/<3, D = S, <11 b_lo, <13 b_hi, <15 a_lo,
+; <17 a_hi.
         PHD
         TSC
         SEC
@@ -1285,69 +1291,69 @@ _store  TSC
         STZ <14
         STZ <16
         BRA _exit           ; result already 0: skip the remainder copy
-_rt06   STZ <0              ; rem_lo = 0
-        STZ <2              ; rem_hi = 0
+_rt06   STZ <1              ; rem_lo = 0
+        STZ <3              ; rem_hi = 0
         LDA <12             ; 16-bit divisor fast path?
         BNE _full32
         LDA <16             ; 16-bit dividend too?
         BNE _div32_16
         LDX #16
 _d16    ASL <14
-        ROL <0
+        ROL <1
         BCS _s16
-        LDA <0
+        LDA <1
         CMP <10
         BCC _n16
-_s16    LDA <0
+_s16    LDA <1
         SEC
         SBC <10
-        STA <0
+        STA <1
 _n16    DEX
         BNE _d16
         BRA _done
 _div32_16 LDX #32
 _d3216  ASL <14
         ROL <16
-        ROL <0
+        ROL <1
         BCS _s3216
-        LDA <0
+        LDA <1
         CMP <10
         BCC _n3216
-_s3216  LDA <0
+_s3216  LDA <1
         SEC
         SBC <10
-        STA <0
+        STA <1
 _n3216  DEX
         BNE _d3216
         BRA _done
 _full32 LDX #32
 _dloop  ASL <14
         ROL <16
-        ROL <0
-        ROL <2
+        ROL <1
+        ROL <3
         BCS _fsub
-        LDA <0
+        LDA <1
         SEC
         SBC <10
         TAY
-        LDA <2
+        LDA <3
         SBC <12
         BCC _dskip
-        STA <2
-        STY <0
+        STA <3
+        STY <1
         BRA _dskip
-_fsub   LDA <0
+_fsub   LDA <1
         SEC
         SBC <10
-        STA <0
-        LDA <2
+        STA <1
+        LDA <3
         SBC <12
-        STA <2
+        STA <3
 _dskip  DEX
         BNE _dloop
-_done   LDA <0
+_done   LDA <1
         STA <14
-        LDA <2
+        LDA <3
         STA <16
 _exit   TSC
         CLC

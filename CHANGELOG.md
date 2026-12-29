@@ -9,6 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **32-bit divide/remainder IRQ safety (stdlib/runtime/rt_core1.s):** ~UDIV32,
+  ~UMOD32, ~DIV32 and ~MOD32 kept their remainder (and, when signed, sign)
+  scratch at direct-page offset <0 with D = S. The byte at address S is the
+  one the next push writes, so a native-mode interrupt, which pushes PBR,
+  PCH, PCL and P, overwrote the low remainder byte; on GS/NUX with timer IRQs
+  enabled, seq printed corrupted numbers. The frame is now addressed from
+  <1, so every scratch byte is above S. Sizes and cycles are unchanged
+  (~UDIV32 172 B, ~UMOD32 172 B, ~DIV32 241 B, ~MOD32 234 B). Reported by
+  GS/NUX. The other integer, shift, block-move, memory and string helpers in
+  rt_core1.s and rt_core2.s were checked and do not touch address S or below.
+  sim_runner gains IRQ injection (--irq-at-cycle, --irq-at-insn, --irq-every,
+  --irq-window, --irq-vector) and a --check-below-sp checker, and the new
+  cciigs_rt_div_irq test fires an IRQ before every instruction of each helper.
+
 - **asmiigs INCBIN ranges:** an explicit length that runs past the end of the
   file is now a hard error naming the file, file size, offset and length,
   instead of silently including fewer bytes. Negative, out-of-range and

@@ -46,6 +46,28 @@
  *                           read and written inside this inclusive hex window
  *                           (watch_reads/watch_writes; repeatable, windows pooled).
  *                           Which line touches a variable, and how often.  CG-05.
+ *   --irq-at-cycle=N        inject one native-mode IRQ before the first
+ *                           instruction that starts with cycles >= N.
+ *   --irq-at-insn=N         inject one native-mode IRQ before instruction N
+ *                           (1 = the first instruction executed).
+ *   --irq-every=N           inject a native-mode IRQ before an instruction
+ *                           whenever at least N cycles have passed since the
+ *                           previous injection (the first at cycles >= N).
+ *   --irq-window=LO-HI      only inject while the interrupted PC is inside
+ *                           this inclusive hex range (repeatable; default any).
+ *   --irq-vector=ADDR       bank-$00 native IRQ vector to use (hex, default
+ *                           FFEE).  Injection is skipped while the I flag is
+ *                           set, in emulation mode, and from the injection
+ *                           until the handler's RTI.  The injection pushes
+ *                           PBR, PCH, PCL and P, sets I, clears D, and jumps
+ *                           through the vector, as the CPU does.
+ *   --check-below-sp        fail if an instruction reads or writes a bank-$00
+ *                           byte at an address <= S (as it was when the
+ *                           instruction started), other than the stack
+ *                           operations themselves (pushes, pulls, JSR/JSL,
+ *                           RTS/RTL/RTI, BRK/COP) and injected IRQ frames.
+ *                           Such a byte is scratch an interrupt would
+ *                           overwrite.  Reports the first offending PC.
  *   --input=TEXT            console input for TextTools ReadChar ($220C).  `\n` and
  *                           `\r` are CR ($0D, the IIgs line end), `\t` a tab, `\\`
  *                           a backslash.  A read past the end returns CR and fails
@@ -168,6 +190,12 @@ typedef struct {
     int      want_log;
     pcstat_t *prof_row;                /* only with --profile: the running PC's row */
     uint32_t cur_len;                  /* its length, to tell operand fetches apart */
+    int      chk_below;                /* --check-below-sp */
+    uint16_t insn_s;                   /* S at the start of the running instruction */
+    int      insn_stackop;             /* it is a push/pull/call/return/interrupt */
+    unsigned long long nbelow;
+    uint32_t below_pc, below_addr;
+    int      below_write;
     window_t watch[MAX_WINDOWS];       /* --watch: count accesses per PC */
     int      nwatch;
 } track_t;
@@ -260,6 +288,19 @@ static bool mem_hook(void *user, uint32_t addr, uint8_t *value, bool is_write) {
     track_t *t = (track_t *)user;
     if (!t->active) return false;
     uint32_t a = A24(addr);
+    if (t->chk_below && !t->insn_stackop && (a >> 16) == 0 &&
+        (a & 0xFFFFu) <= t->insn_s) {
+        uint32_t rel = ((a & 0xFFFFu) - (t->cur_pc & 0xFFFFu)) & 0xFFFFu;
+        bool fetch = !is_write && (a & 0xFF0000u) == (t->cur_pc & 0xFF0000u) && rel < t->cur_len;
+        if (!fetch) {
+            if (t->nbelow == 0) {
+                t->below_pc = t->cur_pc;
+                t->below_addr = a;
+                t->below_write = is_write;
+            }
+            t->nbelow++;
+        }
+    }
     if (t->prof_row) {
         /* An operand fetch reads the instruction's own bytes (PC wraps in
          * the program bank); everything else is a data access. */
@@ -381,6 +422,8 @@ static int usage(const char *argv0) {
     fprintf(stderr, "usage: %s [--gsos] [--expect-stop=R,...] [--cycle-limit=N] [--check-sp] "
                     "[--check-writes] [--allow-write=LO-HI] [--require-written] "
                     "[--writes=PATH] [--patch=ADDR=HEX] [--profile=PATH] [--watch=LO-HI] "
+                    "[--irq-at-cycle=N] [--irq-at-insn=N] [--irq-every=N] [--irq-window=LO-HI] "
+                    "[--irq-vector=ADDR] [--check-below-sp] "
                     "<file.omf> <load_addr_hex> <ADDR:WIDTH=VALUE>...\n", argv0);
     return 2;
 }
@@ -394,6 +437,12 @@ int main(int argc, char **argv) {
     int nexpect = 2;
     unsigned long long cycle_limit = 5000000ULL;
     int check_sp = 0, check_writes = 0, require_written = 0;
+    int check_below = 0;
+    long long irq_at_cycle = -1, irq_at_insn = -1, irq_every = 0;
+    uint32_t irq_vector = 0xFFEE;
+    window_t irqwin[MAX_WINDOWS];
+    int nirqwin = 0;
+    int irq_opts = 0;
     const char *writes_path = NULL;
     const char *profile_path = NULL;
     const char *input_text = NULL;     /* --input (RT-09) */
@@ -439,6 +488,40 @@ int main(int argc, char **argv) {
                 fprintf(stderr, "sim_runner: --cycle-limit must be > 0 (a run is never unbounded)\n");
                 return 2;
             }
+        } else if (strcmp(a, "--check-below-sp") == 0) {
+            check_below = 1;
+        } else if (strncmp(a, "--irq-at-cycle=", 15) == 0) {
+            char *end = NULL;
+            irq_at_cycle = strtoll(a + 15, &end, 10);
+            if (!a[15] || *end || irq_at_cycle < 0) { fprintf(stderr, "sim_runner: bad --irq-at-cycle '%s'\n", a + 15); return 2; }
+            irq_opts = 1;
+        } else if (strncmp(a, "--irq-at-insn=", 14) == 0) {
+            char *end = NULL;
+            irq_at_insn = strtoll(a + 14, &end, 10);
+            if (!a[14] || *end || irq_at_insn < 1) { fprintf(stderr, "sim_runner: bad --irq-at-insn '%s' (want N >= 1)\n", a + 14); return 2; }
+            irq_opts = 1;
+        } else if (strncmp(a, "--irq-every=", 12) == 0) {
+            char *end = NULL;
+            irq_every = strtoll(a + 12, &end, 10);
+            if (!a[12] || *end || irq_every < 1) { fprintf(stderr, "sim_runner: bad --irq-every '%s' (want N >= 1)\n", a + 12); return 2; }
+            irq_opts = 1;
+        } else if (strncmp(a, "--irq-vector=", 13) == 0) {
+            char *end = NULL;
+            unsigned long v = strtoul(a + 13, &end, 16);
+            if (!a[13] || *end || v > 0xFFFF) { fprintf(stderr, "sim_runner: bad --irq-vector '%s'\n", a + 13); return 2; }
+            irq_vector = (uint32_t)v;
+            irq_opts = 1;
+        } else if (strncmp(a, "--irq-window=", 13) == 0) {
+            char *end = NULL;
+            unsigned long lo = strtoul(a + 13, &end, 16);
+            unsigned long hi = 0;
+            int ok = end != a + 13 && *end == '-';
+            if (ok) { const char *q = end + 1; hi = strtoul(q, &end, 16); ok = end != q && *end == 0; }
+            if (!ok || lo > hi || hi > 0xFFFFFFUL || nirqwin >= MAX_WINDOWS) { fprintf(stderr, "sim_runner: bad --irq-window '%s' (want LO-HI, hex)\n", a + 13); return 2; }
+            irqwin[nirqwin].lo = (uint32_t)lo;
+            irqwin[nirqwin].hi = (uint32_t)hi;
+            nirqwin++;
+            irq_opts = 1;
         } else if (strcmp(a, "--check-sp") == 0) {
             check_sp = 1;
         } else if (strcmp(a, "--check-writes") == 0) {
@@ -622,6 +705,13 @@ int main(int argc, char **argv) {
      * executed-byte map. */
     unsigned long long insns = 0;
     uint32_t stop_pc = 0;
+    T.chk_below = check_below;
+    unsigned long long irqs = 0;
+    int irq_active = 0;                /* inside an injected handler */
+    int irq_cool = 0;                  /* one instruction must run after the handler's RTI */
+    int irq_once_done = 0;
+    uint64_t irq_next_every = irq_every > 0 ? (uint64_t)irq_every : 0;
+    uint32_t irq_first_pc = 0;
     while (!ctx->regs.stopped) {
         uint32_t cur_pc = ((uint32_t)ctx->regs.pbr << 16) | ctx->regs.pc;
         if (ctx->cycle_limit > 0 && ctx->cycles >= ctx->cycle_limit) {
@@ -632,6 +722,51 @@ int main(int argc, char **argv) {
         }
         T.active = 0;                  /* the fetch below is not a store */
         uint8_t op = lib65816_sim_read8(ctx, cur_pc);
+        if (irq_cool) irq_cool = 0;
+        else if (irq_opts && !irq_active && !ctx->regs.e && !(ctx->regs.p & CPU_FLAG_I)) {
+            int want = 0;
+            if (irq_at_cycle >= 0 && !irq_once_done && ctx->cycles >= (uint64_t)irq_at_cycle) want = 1;
+            if (irq_at_insn >= 0 && !irq_once_done && insns + 1 >= (unsigned long long)irq_at_insn) want = 1;
+            if (irq_every > 0 && ctx->cycles >= irq_next_every) want = 1;
+            if (want && nirqwin) {
+                int in = 0;
+                for (int w = 0; w < nirqwin; w++)
+                    if (cur_pc >= irqwin[w].lo && cur_pc <= irqwin[w].hi) in = 1;
+                if (!in) want = 0;
+            }
+            if (want) {
+                if (irq_at_cycle >= 0 || irq_at_insn >= 0) irq_once_done = 1;
+                if (irq_every > 0) {
+                    do { irq_next_every += (uint64_t)irq_every; } while (irq_next_every <= ctx->cycles);
+                }
+                /* Native IRQ entry: PBR, PCH, PCL, P; I set, D cleared. */
+                uint16_t sp = (uint16_t)ctx->regs.s;
+                lib65816_sim_write8(ctx, sp, ctx->regs.pbr); sp--;
+                lib65816_sim_write8(ctx, sp, (uint8_t)(ctx->regs.pc >> 8)); sp--;
+                lib65816_sim_write8(ctx, sp, (uint8_t)(ctx->regs.pc & 0xFF)); sp--;
+                lib65816_sim_write8(ctx, sp, ctx->regs.p); sp--;
+                ctx->regs.s = sp;
+                ctx->regs.p = (uint8_t)((ctx->regs.p | CPU_FLAG_I) & ~CPU_FLAG_D);
+                ctx->regs.pbr = 0;
+                ctx->regs.pc = (uint16_t)(lib65816_sim_read8(ctx, irq_vector) |
+                                          (lib65816_sim_read8(ctx, irq_vector + 1) << 8));
+                if (irqs == 0) irq_first_pc = cur_pc;
+                irqs++;
+                irq_active = 1;
+                continue;
+            }
+        }
+        T.insn_s = (uint16_t)ctx->regs.s;
+        switch (op) {
+        case 0x48: case 0x08: case 0xDA: case 0x5A: case 0x8B: case 0x0B:
+        case 0x4B: case 0xF4: case 0xD4: case 0x62: case 0x20: case 0x22:
+        case 0xFC: case 0x00: case 0x02:
+        case 0x68: case 0x28: case 0xFA: case 0x7A: case 0xAB: case 0x2B:
+        case 0x60: case 0x6B: case 0x40:
+            T.insn_stackop = 1; break;
+        default:
+            T.insn_stackop = 0; break;
+        }
         bool m8 = ctx->regs.e || (ctx->regs.p & CPU_FLAG_M);
         bool x8 = ctx->regs.e || (ctx->regs.p & CPU_FLAG_X);
         int len = lib65816_get_instruction_size(op, m8, x8, false);
@@ -671,6 +806,7 @@ int main(int argc, char **argv) {
         uint64_t cycles_before = ctx->cycles;
         T.active = 1;
         lib65816_sim_step(ctx);
+        if (irq_active && op == 0x40) { irq_active = 0; irq_cool = 1; }   /* the handler's RTI */
         if (row) row->cycles += ctx->cycles - cycles_before;
         insns++;
         stop_pc = cur_pc;
@@ -687,6 +823,11 @@ int main(int argc, char **argv) {
            ctx->regs.p, ctx->regs.s & 0xFFFF, sp0, ctx->regs.e ? 1 : 0, ctx->regs.dbr,
            T.image_lo, T.image_hi, T.nwrites, T.nviol);
 
+    if (irq_opts)
+        printf("SIMIRQ injected=%llu first_pc=$%06X\n", irqs, irq_first_pc);
+    if (check_below)
+        printf("SIMBELOW accesses=%llu first_pc=$%06X first_addr=$%06X first=%s\n",
+               T.nbelow, T.below_pc, T.below_addr, T.below_write ? "write" : "read");
     /* The write set outside the image and the stack/DP window, coalesced. */
     printf("WRITESET");
     {
@@ -778,6 +919,11 @@ int main(int argc, char **argv) {
         fprintf(stderr, "sim_runner: FAULT stack imbalance: sp=$%04X at the stop, "
                         "$%04X at entry (%+d bytes)\n",
                 ctx->regs.s & 0xFFFF, sp0, (int)sp0 - (int)(ctx->regs.s & 0xFFFF));
+        rc = 1;
+    }
+    if (check_below && T.nbelow) {
+        fprintf(stderr, "sim_runner: FAULT below-sp: %llu access(es) at or below S; first: %s of $%06X by pc $%06X\n",
+                T.nbelow, T.below_write ? "write" : "read", T.below_addr, T.below_pc);
         rc = 1;
     }
     if (check_writes && T.nviol) {
