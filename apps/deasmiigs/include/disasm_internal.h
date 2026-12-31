@@ -1870,8 +1870,6 @@ void add_pattern(disasm_context_t *ctx, pattern_type_t type,
                  uint32_t start, uint32_t end, const char *desc);
 void detect_patterns(disasm_context_t *ctx);
 const char* get_hardware_name(uint32_t addr);
-const char* get_toolset_name(uint8_t toolset);
-const char* get_tool_function_name(uint16_t tool_num);
 const char* get_gsos_call_name(uint16_t call_num);
 
 /* dataflow.c - Data Flow Analysis */

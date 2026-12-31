@@ -2166,6 +2166,28 @@ int codegen_define_label(codegen_t *gen, const char *name, bool is_local) {
         }
         return 0;
     }
+    /* An ordinary label binds once during discovery. Two INCLUDEs may
+     * even supply the same file and line in that pass, which the generic
+     * symbol table treats as a later layout update. The per-PROC alias is
+     * authoritative: a raw fallback can belong to a different procedure. */
+    if (gen->strict_symbols && gen->pass == 1 && is_plain &&
+        !gen->in_dsect && !gen->in_record && !gen->in_data_record) {
+        char key[160];
+        const char *binding = plain_alias_base ?
+            symscope_make_key((symscope_t *)gen->symscope, plain_alias_base,
+                              SYMSCOPE_OUTER, (uint16_t)gen->segment,
+                              plain_alias_oid, key, sizeof(key)) : name;
+        symbol_t *prior = symtab_lookup(gen->symbols, binding);
+        if (prior && prior->type == SYM_LABEL && (prior->flags & SYMF_DEFINED) &&
+            !(prior->flags & (SYMF_WEAK | SYMF_FORWARD | SYMF_IMPORTED))) {
+            gen->fatal_errors++;
+            codegen_error(gen, gen->current_line,
+                          "Duplicate label '%s', first defined at %s:%u (--strict-symbols)",
+                          name_raw_for_entry, prior->file ? prior->file : "?",
+                          (unsigned)prior->line);
+            return 0;
+        }
+    }
     if (gen->pass == 2 && getenv("ASM_RELAX_LOCALS_DBG")) {
         uint32_t prev = 0;
         if (symtab_get_value(gen->symbols, name, &prev) && prev != label_pc)

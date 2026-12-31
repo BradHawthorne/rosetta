@@ -524,6 +524,30 @@ static bool dc_orca_int8(codegen_t *gen, const parsed_line_t *line, const char *
     }
 }
 
+/* A macro can encode a long immediate as two PEA instructions using
+ * typed data. Admit the low word only after the same expression's explicit
+ * high word, with both the expression and the emitted bits verified. */
+static bool dd_split_imm_low(codegen_t *gen, const char *expr, uint32_t value) {
+    macro_word_pair_t *pair = gen->word_pair;
+    size_t len = strlen(expr);
+    const char suffix[] = ")|-16";
+    if (len > sizeof(suffix) && expr[0] == '(' &&
+        strcmp(expr + len - (sizeof(suffix) - 1), suffix) == 0) {
+        size_t inner = len - sizeof(suffix);
+        if (inner >= sizeof(pair->operand)) return false;
+        memcpy(pair->operand, expr + 1, inner);
+        pair->operand[inner] = '\0';
+        pair->high = (uint16_t)value;
+        pair->next_line = pair->line + 1;
+        pair->next_pc = gen->pc + 3;
+        pair->segment = gen->segment;
+        return false;
+    }
+    return pair->line == pair->next_line && pair->next_pc == gen->pc &&
+           gen->segment == pair->segment && (value >> 16) == pair->high &&
+           strcmp(expr, pair->operand) == 0;
+}
+
 int dir_process_data(codegen_t *gen, const parsed_line_t *line,
                      directive_id_t dir, const char *label,
                      const char *operand, expr_context_t *expr_ctx) {
@@ -553,6 +577,8 @@ int dir_process_data(codegen_t *gen, const parsed_line_t *line,
              *        H=hex, S=pstring
              * Example: DC I1'$F4',I2'$1234',A4'myLabel'
              */
+            const uint32_t dc_start = gen->pc;
+            bool pea_opcode = false;
             const char *rep_err = NULL;
             char *rep_expanded = dc_expand_repeats(operand, &rep_err);   /* ASM-210 */
             if (rep_err) {
@@ -970,11 +996,22 @@ int dir_process_data(codegen_t *gen, const parsed_line_t *line,
                             }
                         }
 
-                        /* Opus 5.6 audit (v3.0.2): reject out-of-range resolved constant
-                         * integers in DC I1/I2/I3 instead of silently truncating high bytes. */
-                        if (gen->pass == 2 && type_char == 'I' && emit_size < 4 &&
+                        bool absolute_int = gen->pass == 2 && type_char == 'I' &&
                             expr_result.is_resolved && !expr_result.is_relocatable &&
-                            !expr_result.is_external && !expr_result.ext_in_expr &&
+                            !expr_result.is_external && !expr_result.ext_in_expr;
+                        bool split_low = false;
+                        if (absolute_int && gen->word_pair && dir == DIR_DC) {
+                            if (gen->pc == dc_start)
+                                pea_opcode = emit_size == 1 && value == 0xF4;
+                            else if (pea_opcode && gen->pc == dc_start + 1 &&
+                                     emit_size == 2 && *p == quote &&
+                                     (!p[1] || p[1] == ' ' || p[1] == '\t'))
+                                split_low = dd_split_imm_low(gen, expr_buf, value);
+                        }
+
+                        /* Reject narrow resolved integer overflow except for
+                         * explicit selections and a verified split immediate. */
+                        if (absolute_int && emit_size < 4 && !split_low &&
                             !dd_is_shifted_select(expr_buf)) {
                             int64_t sval = (int64_t)expr_result.value;
                             int64_t min_v = -(1LL << (emit_size * 8 - 1));

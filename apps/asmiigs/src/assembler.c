@@ -4246,9 +4246,14 @@ static int process_line_body(asm_context_t *ctx, const char *line) {
                 int outer_dialect = expr_dialect_state();   /* ASM-178/180 */
                 if (ctx->options.expr_dialect_auto)
                     expr_dialect_apply(ctx, macro_get_pipe_binding(m));
+                macro_word_pair_t pair = {0};
+                macro_word_pair_t *outer_pair = ctx->codegen.word_pair;
+                ctx->codegen.word_pair = &pair;
                 while ((exp_line = macro_get_expansion_line(ctx->macros)) != NULL) {
+                    pair.line++;
                     process_line(ctx, exp_line);
                 }
+                ctx->codegen.word_pair = outer_pair;
                 expr_dialect_restore(outer_dialect);
                 if (macro_table_get_error(ctx->macros))
                     report_error(ctx, macro_table_get_error(ctx->macros));

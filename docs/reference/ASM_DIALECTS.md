@@ -259,6 +259,10 @@ The four environment switches that chose another reading (`ROSETTA_CHAR_ESCAPES`
 removed. Open: ORCA rates a duplicate label error level 4, and MPW forbids the redefinition, but asmiigs
 reports it as a warning and exits 0. Making it an error changes exit codes, so it is a separate decision.
 
+Use `--strict-symbols` to reject a second plain code label in the same scope before object
+output. This includes a source line read twice through INCLUDE in one pass. Labels in separate
+procedures, macro-local labels and later layout passes retain their usual scope.
+
 ### Where the operand ends, and comment lines (ledger ASM-198)
 
 | Dialect | Rule | Evidence |

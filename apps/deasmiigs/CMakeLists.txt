@@ -271,6 +271,11 @@ add_executable(test_loops_extended
     src/cfg.c
     src/dead_code.c
     src/patterns.c
+    src/symbol_lookup.c
+    src/toolbox_db.c
+    src/gsos_db.c
+    src/luma_equates.c
+    src/luma_synonyms.c
     src/luma_patterns.c
     src/hw/io_patterns.c
 )
@@ -616,6 +621,15 @@ add_test(NAME deasmiigs_dproj_roundtrip
             --deasmiigs $<TARGET_FILE:deasmiigs>
 )
 set_tests_properties(deasmiigs_dproj_roundtrip PROPERTIES
+    LABELS "deasmiigs;cidar;regression")
+
+add_test(NAME deasmiigs_toolbox_selector_names
+    COMMAND ${ROSETTA_TEST_WRAP} ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_toolbox_selector_names.py
+            --deasmiigs $<TARGET_FILE:deasmiigs>
+            --sigdb ${CMAKE_SOURCE_DIR}/data/sigdb.tsv
+)
+set_tests_properties(deasmiigs_toolbox_selector_names PROPERTIES
     LABELS "deasmiigs;cidar;regression")
 
 add_test(NAME deasmiigs_deep_flow

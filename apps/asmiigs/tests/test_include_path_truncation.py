@@ -115,6 +115,30 @@ def main() -> int:
         check("dir-name: reported as Cannot include file",
               "Cannot include file" in out, out.strip()[-160:])
 
+        nested = os.path.join(td, "Tools", "Defs")
+        os.makedirs(nested)
+        with open(os.path.join(nested, "Vals.inc"), "w", newline="\n") as fh:
+            fh.write("Val\tequ $4321\n")
+        r, d, out = build("::tools:DEFS:vals.inc", None, "mixedcase")
+        check("mixed-case parent directories in a classic path",
+              r.returncode == 0 and DECOY in d, out.strip()[-150:])
+        r, d, out = build("tools/defs/VALS.INC", td, "searchpath")
+        check("mixed-case components under an absolute include root",
+              r.returncode == 0 and DECOY in d, out.strip()[-150:])
+        r, d, out = build("::Tools:defs", None, "folddir")
+        check("case-folded directory is never accepted as an include",
+              r.returncode != 0 and "Cannot include file" in out, out.strip()[-150:])
+
+        if not os.path.exists(os.path.join(nested, "VALS.inc")):
+            with open(os.path.join(nested, "VALS.inc"), "w", newline="\n") as fh:
+                fh.write("Val\tequ $1122\n")
+            r, d, out = build("::tools:defs:Vals.inc", None, "preferexact")
+            check("exact leaf wins beneath a folded parent",
+                  r.returncode == 0 and DECOY in d, out.strip()[-150:])
+            r, d, out = build("::tools:defs:vals.inc", None, "ambiguous")
+            check("ambiguous spelling does not depend on enumeration order",
+                  r.returncode != 0 and "Cannot include file" in out, out.strip()[-150:])
+
         # A 300-byte name whose 255-byte prefix ends in "./": the old copy cut
         # it there, opened the directory and read nothing.
         cut_dir = "./" * 150 + "x.inc"
