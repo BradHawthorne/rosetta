@@ -13,6 +13,8 @@ Contract checked here:
   3. a void/no-result call reserves nothing; a long result reserves two words;
   4. an address other than $E10000 (hyperxcmd.h's _CallBackVector $E10220) is honoured.
 
+  5. freestanding mode preserves explicit dispatch but leaves ordinary calls to the program.
+
 usage: test_orca_inline_toolcall.py --cc PATH
 """
 import os
@@ -103,6 +105,44 @@ def main():
             t2 = open(out2).read() if r2.returncode == 0 else ""
             check(r2.returncode == 0 and t2.count("JSL $E10000") >= 7 and "JSL QDVersion" not in t2,
                   f"{lvl}: inline calls survive the optimizer", r2.stderr)
+
+        # Spelling alone must not select a firmware or library ABI in a
+        # freestanding program, even if the prototype happens to match.
+        with open(src, "w") as f:
+            f.write("""
+extern void DisposeHandle(void **);
+extern unsigned GetFileInfoGS(void *);
+extern pascal void Explicit(void) inline(0x0102, 0xE10220L);
+void run(void **h) { DisposeHandle(h); GetFileInfoGS(h); Explicit(); }
+#if !defined(__STDC_HOSTED__)
+#error missing hosted predefine
+#elif !__STDC_HOSTED__
+extern int NewHandle(int);
+extern int sin(int);
+extern int free(int);
+int other(void) { free(2); return NewHandle(sin(3)); }
+#endif
+""")
+        for flags, hosted in (([], True), (["-ffreestanding"], False),
+                              (["-ffreestanding", "-fhosted"], True),
+                              (["-fhosted", "-ffreestanding"], False)):
+            for gen in ("stack", "acc"):
+                cmd = [cc, "--gen=" + gen, "-O2", *flags, "-S", src, "-o", out]
+                r = subprocess.run(cmd, capture_output=True, text=True)
+                mode = " ".join([gen, *flags])
+                check(r.returncode == 0 and "unknown option" not in r.stderr,
+                      mode + ": compile dispatch probe", r.stderr)
+                if r.returncode != 0:
+                    continue
+                with open(out) as f:
+                    targets = set(re.findall(r"^\s*JSL\s+(\S+)", f.read(), re.M))
+                ordinary = {"DisposeHandle", "GetFileInfoGS", "NewHandle", "sin", "free"}
+                firmware = {"$E10000", "$E100A8"}
+                expected, excluded = (firmware, ordinary) if hosted else (ordinary, firmware)
+                check(expected <= targets and not targets.intersection(excluded),
+                      mode + ": inferred dispatch follows hosting mode", sorted(targets))
+                check("$E10220" in targets and "Explicit" not in targets,
+                      mode + ": explicit inline dispatch preserved", sorted(targets))
     return 1 if bad else 0
 
 

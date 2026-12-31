@@ -52,6 +52,7 @@ static void add_system_includes(cc_preproc_t *pp) {
  * `-Dtrue=0` was 1, and with --std=c89 `-D__STDC_VERSION__=...` was undefined
  * again (DEF-02).  gcc and --cpp apply -D after the predefines. */
 static void pp_apply_options(cc_preproc_t *pp, const cc_options_t *opts) {
+    if (opts->freestanding) cc_preproc_define(pp, "__STDC_HOSTED__", "0");
     cc_preproc_set_std(pp, opts->std);
     for (int i = 0; i < opts->define_count; i++) {
         /* -Dname=value or -Dname */
@@ -126,7 +127,7 @@ static void argv_push(argv_t *a, const char *s) {
 }
 
 static void push_predefine(void *ctx, const char *name, const char *body) {
-    /* the cpp's -std sets these itself, and -fhosted __STDC_HOSTED__: a -D
+    /* The cpp sets these from the standard and hosting options. A -D
      * of one it has built in drew "redefined" from GCC 14 even when the
      * value was the same (CC-41) */
     if (strcmp(name, "__STDC__") == 0 || strcmp(name, "__STDC_VERSION__") == 0 ||
@@ -199,7 +200,7 @@ static int run_external_cpp(const cc_options_t *opts, const char *tool, char *ou
         argv_push(&a, "-E");
         argv_push(&a, "-undef");
         argv_push(&a, "-nostdinc");
-        argv_push(&a, "-fhosted");      /* __STDC_HOSTED__ 1, as cciigs's own */
+        argv_push(&a, opts->freestanding ? "-ffreestanding" : "-fhosted");
         argv_push(&a, "-x");
         argv_push(&a, "c");
         argv_push(&a, stdflag);
@@ -322,6 +323,10 @@ int cc_parse_args(int argc, char **argv, cc_options_t *opts) {
                 }
             } else if (strcmp(argv[i], "-ffixed") == 0) {
                 opts->fixed_point = true;
+            } else if (strcmp(argv[i], "-ffreestanding") == 0) {
+                opts->freestanding = true;
+            } else if (strcmp(argv[i], "-fhosted") == 0) {
+                opts->freestanding = false;
             } else if (strcmp(argv[i], "-fgnu-extensions") == 0) {
                 opts->gnu_extensions = true;
             } else if (strcmp(argv[i], "-fno-gnu-extensions") == 0) {
@@ -415,6 +420,8 @@ int cc_parse_args(int argc, char **argv, cc_options_t *opts) {
                 printf("  -Werror         Treat warnings as errors\n");
                 printf("  --std=c89|c99|c11|c17|c23  Set C standard (default: c99)\n");
                 printf("  --std=gnu89|gnu99|gnu11|gnu17|gnu23  That standard plus GNU mode\n");
+                printf("  -ffreestanding   Disable implicit Toolbox, GS/OS and C library calls\n");
+                printf("  -fhosted         Infer calls to known firmware and library names (default)\n");
                 printf("  -fgnu-extensions  GNU mode on the chosen standard: GNU keyword\n");
                 printf("                  spellings and preprocessor forms, '\\e', sizeof(void)\n");
                 printf("                  == 1, wide enumerators, natural alignment of objects\n");
@@ -798,7 +805,7 @@ int cc_compile(const cc_options_t *opts) {
         return 1;
     }
 
-    int sema_errors = cc_sema_emit(ast, builder, opts->input_file);
+    int sema_errors = cc_sema_emit(ast, builder, opts->input_file, opts->freestanding);
     const char *cg_over = cg_builder_overflow(builder);
     if (cg_over) {
         /* Ledger CC-07: libcg DROPPED a declaration at a capacity limit.

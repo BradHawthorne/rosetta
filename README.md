@@ -455,6 +455,9 @@ its self-contained `--selftest` (ctest `fes_selftest`).
 | **cciigs** | ANSI C (C89/C99/C11/C17/C23) | Working — full compile→assemble→link pipeline; ~203 e2e tests; SANE float + 16.16 fixed-point runtime |
 | **pciigs** | ISO 7185 Pascal + ORCA syntax compatible extensions | Working — full compile→assemble→link pipeline; 201 e2e tests; SANE float + 16.16 fixed-point runtime |
 
+In cciigs, the ORCA/C type `comp` denotes a signed 64-bit integer.
+A declaration such as `int comp` shadows that type name within its scope.
+
 Both share **libcg** (unified code generator) which provides:
 - P-code intermediate representation
 - 6-pass p-code peephole optimizer (constant folding, strength reduction, dead code removal)
@@ -462,16 +465,21 @@ Both share **libcg** (unified code generator) which provides:
 - Native peephole optimizer (LDA+PHA→PEA, redundant load elimination, stack adjust merging)
 - Assembly text output targeting asmiigs
 
-**cciigs C → toolbox lowering (MVP keystone).** A C call to any sigdb-known
-toolbox function lowers in the compiler to the typed toolglue frame
-(`LDX #callnum` / `JSL $E10000`): `sema.c` resolves the call name via
-`sigdb_find_tool` and emits `cg_emit_toolbox_call`. `tools/gen_tbox.py`
-generates `apps/cciigs/include/iigs/tbox.h` (1,275 deterministic prototypes
-typed by ABI kind) from `data/sigdb.tsv`, and a cciigs-compiled C program drives
-genuine QuickDraw end to end. This is an MVP keystone, not a full backend —
-void/word/long/ptr returns + params and the Resource Manager set work; GS/OS
-class-1 calls, record-returning calls, and far-data are separable broadening
-phases that remain.
+**cciigs hosted and freestanding calls.** By default (`-fhosted`), cciigs
+recognizes direct calls by name. A known Toolbox name such as `DisposeHandle`
+uses a typed toolglue frame (`LDX #callnum` / `JSL $E10000`), even with an
+`extern` declaration. A known class-1 GS/OS name such as `GetFileInfoGS`
+takes a parameter-block pointer and dispatches through `$E100A8`.
+`tools/gen_tbox.py` generates the 1,275 Toolbox prototypes in
+`apps/cciigs/include/iigs/tbox.h` from `data/sigdb.tsv`.
+
+Use `cciigs -ffreestanding -S module.c` to call your own functions under
+these names. This also disables implicit C library built-ins. Explicit
+ORCA/C `inline(code, addr)` declarations still request firmware dispatch.
+The last hosting flag wins. Both the built-in preprocessor and `--cpp`
+set `__STDC_HOSTED__` to 0 for freestanding and 1 for hosted code.
+These flags leave include paths, startup and linking unchanged. Generated
+code may still need runtime helpers for operations such as arithmetic.
 
 ---
 

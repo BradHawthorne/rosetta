@@ -3113,9 +3113,7 @@ cc_preproc_t *cc_preproc_create(cc_scanner_t *scanner) {
     cc_preproc_define(pp, "__CCIIGS__", "1");
     cc_preproc_define(pp, "__APPLE_IIGS__", "1");
     cc_preproc_define(pp, "__STDC__", "1");
-    /* 1 in every mode, as gcc and ORCA/C (which sets 0 only for a desk
-     * accessory, CDev, NBA or XCMD; cciigs builds none of them).  It was
-     * missing, so ORCA's c99misc.c stopped at its #error. */
+    /* Hosted by default. The driver sets this to 0 for -ffreestanding. */
     cc_preproc_define(pp, "__STDC_HOSTED__", "1");
     cc_preproc_define(pp, "__STDC_VERSION__", "199409L");
     /* The compiler's version string, as ORCA/C's and gcc's __VERSION__. */

@@ -51,7 +51,7 @@ static char *compile_to_asm(const char *src, int *errors) {
     /* Sema + code gen */
     cg_config_t config = CG_CONFIG_DEFAULT;
     cg_builder_t *builder = cg_builder_create(&config);
-    int sema_err = cc_sema_emit(ast, builder, "test.c");
+    int sema_err = cc_sema_emit(ast, builder, "test.c", false);
 
     if (sema_err > 0) {
         if (errors) *errors = sema_err;
@@ -121,7 +121,7 @@ static char *compile_to_asm_std(const char *src, int *errors, cc_std_t std) {
 
     cg_config_t config = CG_CONFIG_DEFAULT;
     cg_builder_t *builder = cg_builder_create(&config);
-    int sema_err = cc_sema_emit(ast, builder, "test.c");
+    int sema_err = cc_sema_emit(ast, builder, "test.c", false);
 
     if (sema_err > 0) {
         if (errors) *errors = sema_err;
@@ -375,7 +375,7 @@ static bool test_ir_node_count(void) {
 
     cg_config_t config = CG_CONFIG_DEFAULT;
     cg_builder_t *builder = cg_builder_create(&config);
-    int sema_err = cc_sema_emit(ast, builder, "test.c");
+    int sema_err = cc_sema_emit(ast, builder, "test.c", false);
     ASSERT(sema_err == 0);
 
     int count = cg_ir_count(builder);

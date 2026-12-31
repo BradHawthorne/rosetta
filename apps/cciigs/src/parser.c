@@ -155,13 +155,22 @@ struct cc_parser {
  * Token Helpers
  *===========================================================================*/
 
+/* ORCA/C's comp is a contextual type name. Leave it available as a C
+ * identifier in declarators, expressions, labels and member names. Keep
+ * the original scanner token for preprocessing and token dumps. */
+static cc_token_t parser_read_token(cc_parser_t *p) {
+    cc_token_t t = p->pp ? cc_preproc_next(p->pp) : cc_scan(p->scanner);
+    if (t.type == TOK_COMP) t.type = TOK_IDENT;
+    return t;
+}
+
 static void parser_advance(cc_parser_t *p) {
     p->previous = p->current;
     if (p->has_pp_peek) {
         p->current = p->pp_peek;
         p->has_pp_peek = false;
     } else {
-        p->current = p->pp ? cc_preproc_next(p->pp) : cc_scan(p->scanner);
+        p->current = parser_read_token(p);
     }
     p->advance_count++;
 }
@@ -169,7 +178,7 @@ static void parser_advance(cc_parser_t *p) {
 /* Peek at next token through preprocessor (macro-expansion-aware) */
 static cc_token_t parser_peek(cc_parser_t *p) {
     if (p->has_pp_peek) return p->pp_peek;
-    p->pp_peek = p->pp ? cc_preproc_next(p->pp) : cc_scan(p->scanner);
+    p->pp_peek = parser_read_token(p);
     p->has_pp_peek = true;
     return p->pp_peek;
 }
@@ -377,6 +386,15 @@ cc_type_t *cc_typeof_expr(cc_ast_t *expr) {
 /*===========================================================================
  * Type Specifier Parsing
  *===========================================================================*/
+
+/* Resolve at the point of use, not at token fetch: a scope may have
+ * changed after the token was peeked. An ordinary binding wins. */
+static cc_token_type_t type_keyword(cc_parser_t *p, const cc_token_t *t) {
+    if (t->type == TOK_IDENT && t->length == 4 && !memcmp(t->start, "comp", 4) &&
+        !cc_symtab_lookup(p->symtab, "comp"))
+        return TOK_COMP;
+    return t->type;
+}
 
 static bool is_type_specifier(cc_token_type_t t) {
     switch (t) {
@@ -598,7 +616,21 @@ static cc_type_t *parse_type_specifier(cc_parser_t *p, cc_storage_t *storage) {
      * or a type name, where the caller has no slot for it (6.7.2.1p1, 6.7.7p1).
      * The last one silently won, and the rest were dropped (CC-49). */
     cc_storage_t seen = STORAGE_NONE;
-    while (is_type_specifier(p->current.type)) {
+    for (;;) {
+        cc_token_type_t spec = type_keyword(p, &p->current);
+        if (!is_type_specifier(spec)) break;
+        /* With an explicit base e.g. "int comp", comp is the name. */
+        if (spec == TOK_COMP && base) break;
+        if (spec == TOK_COMP && (has_signed || has_unsigned || has_short || long_count)) {
+            /* A sign or width can stand alone in "unsigned comp = 1",
+             * but "signed comp value" still declares the ORCA type. */
+            cc_token_type_t next = parser_peek(p).type;
+            /* In sizeof(signed comp) and casts, no parameter can be named. */
+            bool type_only = !storage && next == TOK_RPAREN;
+            if (!type_only && next != TOK_IDENT && next != TOK_STAR &&
+                next != TOK_CONST && next != TOK_VOLATILE)
+                break;
+        }
         cc_storage_t sc = STORAGE_NONE;
         switch (p->current.type) {
             case TOK_STATIC:   sc = STORAGE_STATIC;   break;
@@ -626,7 +658,7 @@ static cc_type_t *parse_type_specifier(cc_parser_t *p, cc_storage_t *storage) {
             parser_advance(p);
             continue;
         }
-        switch (p->current.type) {
+        switch (spec) {
 
             /* Qualifiers */
             case TOK_CONST:    has_const = true; break;
@@ -652,7 +684,7 @@ static cc_type_t *parse_type_specifier(cc_parser_t *p, cc_storage_t *storage) {
                 parser_advance(p);  /* _Alignas */
                 if (parser_match(p, TOK_LPAREN)) {
                     int a = 0;
-                    if (is_type_specifier(p->current.type)) {
+                    if (is_type_specifier(type_keyword(p, &p->current))) {
                         cc_type_t *at = parse_type_specifier(p, NULL);
                         if (at) at = parse_declarator(p, at, NULL);
                         a = cc_type_alignof(at);
@@ -676,7 +708,7 @@ static cc_type_t *parse_type_specifier(cc_parser_t *p, cc_storage_t *storage) {
                 bool strip_qual = (p->current.type == TOK_TYPEOF_UNQUAL);
                 parser_advance(p);
                 parser_expect(p, TOK_LPAREN, "expected '(' after typeof");
-                if (is_type_specifier(p->current.type)) {
+                if (is_type_specifier(type_keyword(p, &p->current))) {
                     base = parse_type_specifier(p, NULL);
                     if (base) base = parse_declarator(p, base, NULL);
                 } else {
@@ -1524,7 +1556,7 @@ static cc_ast_t *parse_primary(cc_parser_t *p) {
             parser_advance(p);
             cc_ast_t *n;
             if (parser_match(p, TOK_LPAREN)) {
-                if (is_type_specifier(p->current.type)) {
+                if (is_type_specifier(type_keyword(p, &p->current))) {
                     n = ast_at(AST_SIZEOF_TYPE, &kw);
                     n->type = cc_type_int();
                     cc_type_t *t = parse_type_specifier(p, NULL);
@@ -1744,7 +1776,7 @@ static cc_ast_t *parse_unary(cc_parser_t *p) {
 
 static bool is_type_start_token(cc_parser_t *p) {
     /* Check if current token starts a type name (for cast detection) */
-    if (is_type_specifier(p->current.type)) return true;
+    if (is_type_specifier(type_keyword(p, &p->current))) return true;
     /* Also check for typedef names */
     if (p->current.type == TOK_IDENT) {
         char *name = cc_token_text(&p->current);
@@ -1760,7 +1792,7 @@ static cc_ast_t *parse_cast(cc_parser_t *p) {
     if (p->current.type == TOK_LPAREN) {
         /* Peek: is the token after '(' a type specifier? */
         cc_token_t next = parser_peek(p);
-        bool looks_like_cast = is_type_specifier(next.type);
+        bool looks_like_cast = is_type_specifier(type_keyword(p, &next));
         if (!looks_like_cast && next.type == TOK_IDENT) {
             /* Could be a typedef name — check symbol table */
             char name_buf[256];
