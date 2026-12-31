@@ -129,6 +129,39 @@ def main() -> int:
         else:
             print("  ---   link step skipped (LINKIIGS_BIN unset or link failed)")
 
+        # A 32-bit immediate pushed as two words must preserve both halves.
+        # No special treatment of isolated narrow integers or unrelated pairs.
+        hi = " dc i1'$f4',i2'($1234abcd)|-16'\n"
+        lo = " dc i1'$f4',i2'$1234abcd'\n"
+        def macro(body):
+            return " macro\n emitpair\n" + body + " mend\nDemo start\n emitpair\n end\n"
+
+        for name, text, valid in (
+            ("split", macro(hi + lo), True),
+            ("unpaired", macro(lo), False),
+            ("mismatch", macro(hi + lo.replace("abcd", "abce")), False),
+            ("separated", macro(hi + " nop\n" + lo), False),
+            ("different_opcode", macro(hi + lo.replace("$f4", "$a2")), False),
+            ("narrow", macro(" dc i2'$1234abcd'\n"), False),
+            ("direct", "Demo start\n" + hi + lo + " end\n", False),
+            ("separate_macros", " macro\n upper\n" + hi + " mend\n macro\n lower\n" +
+             lo + " mend\nDemo start\n upper\n lower\n end\n", False),
+        ):
+            with open(src, "w", encoding="ascii", newline=NL) as fh:
+                fh.write(text)
+            result = os.path.join(td, name + ".omf")
+            run = subprocess.run([ASM, src, "-o", result], capture_output=True,
+                                 text=True, timeout=120)
+            if valid:
+                data = b""
+                if os.path.exists(result):
+                    with open(result, "rb") as fh:
+                        data = fh.read()
+                check(name, run.returncode == 0 and bytes.fromhex("f43412f4cdab") in data,
+                      run.stderr[-150:])
+            else:
+                check(name, run.returncode != 0 and "does not fit" in run.stderr, run.stderr[-150:])
+
     print()
     if failures:
         print("FAIL: typed_dc_reloc - %d assertion(s): %s"

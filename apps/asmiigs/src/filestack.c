@@ -10,9 +10,8 @@
 #include <string.h>
 #ifndef _WIN32
 #include <dirent.h>
-#ifndef _WIN32
+#include <errno.h>
 #include <sys/stat.h>
-#endif
 #endif
 
 /*===========================================================================
@@ -272,63 +271,81 @@ static void convert_prodos_path(const char *src, char *dst, size_t dst_size) {
  * the canonical ORCA casing (`E16.Locator`).  Windows fopen is case-blind, so
  * the corpus gates never noticed.  On a case-sensitive Linux volume the exact
  * open fails and ROSETTA_ORCA_MODE=compat (stdlib/orca-compat/) lost dozens of
- * modules to "Cannot include file".  After an exact open fails, scan the
- * directory for a case-insensitive match of the final path component. */
+ * modules to "Cannot include file". Directory components of converted Mac
+ * paths can differ in case too. Keep exact matches and the original search
+ * order, and only look up missing components. */
+#ifndef _WIN32
+static int fold_include_path(char *path) {
+    for (char *part = path; *part; ) {
+        if (*part == '/') {
+            part++;
+            continue;
+        }
+        char *end = part + strcspn(part, "/");
+        char saved = *end;
+        *end = '\0';
+        struct stat st;
+        if (stat(path, &st) != 0) {
+            if (errno != ENOENT) return 0;
+            DIR *dir;
+            if (part == path || part == path + 1) {
+                dir = opendir(part == path ? "." : "/");
+            } else {
+                part[-1] = '\0';
+                dir = opendir(path);
+                part[-1] = '/';
+            }
+            if (!dir) return 0;
+            int found = 0;
+            struct dirent *ent;
+            while ((ent = readdir(dir)) != NULL) {
+                if (strcasecmp_portable(ent->d_name, part) != 0) continue;
+                /* Two spellings on a case-sensitive volume are ambiguous.
+                 * Never choose one based on directory enumeration order. */
+                if (found || strlen(ent->d_name) != (size_t)(end - part)) {
+                    found = 0;
+                    break;
+                }
+                memcpy(part, ent->d_name, (size_t)(end - part));
+                found = 1;
+            }
+            closedir(dir);
+            if (!found) return 0;
+        }
+        *end = saved;
+        part = end;
+    }
+    return 1;
+}
+#endif
+
 static FILE *fopen_casefold(const char *full_path, char *resolved_path,
                             size_t path_size) {
+    if (!full_path || !*full_path) return NULL;
     FILE *fp = fopen(full_path, "rb");
+#ifndef _WIN32
+    char actual[1024];
+    if (!fp && errno == ENOENT && strpbrk(full_path, "/\\")) {
+        if (strlen(full_path) >= sizeof(actual)) return NULL;
+        safe_strcpy(actual, full_path, sizeof(actual));
+        for (char *p = actual; *p; ++p)
+            if (*p == '\\') *p = '/';
+        if (!fold_include_path(actual)) return NULL;
+        fp = fopen(actual, "rb");
+        full_path = actual;
+    }
+    /* EXT-07: reject directories on both exact and folded lookups. */
     if (fp) {
-        /* EXT-07: a truncated name that ends in "./" used to open a directory,
-         * read nothing, and the assembly "succeeded" without the include. */
-#ifndef _WIN32   /* Windows fopen already refuses a directory */
-        int fd = fileno(fp);
         struct stat st;
-        if (fd >= 0 && fstat(fd, &st) == 0 && S_ISDIR(st.st_mode)) {
+        if (fstat(fileno(fp), &st) != 0 || S_ISDIR(st.st_mode)) {
             fclose(fp);
             return NULL;
         }
-#endif
-        if (resolved_path && path_size)
-            safe_strcpy(resolved_path, full_path, path_size);
-        return fp;
     }
-#ifdef _WIN32
-    (void)resolved_path; (void)path_size;
-    return NULL;  /* Windows fopen already case-folds */
-#else
-    if (!full_path || !*full_path) return NULL;
-    const char *slash = strrchr(full_path, '/');
-    const char *bslash = strrchr(full_path, '\\');
-    const char *sep = slash;
-    if (bslash && (!sep || bslash > sep)) sep = bslash;
-    if (!sep || sep == full_path) return NULL;
-    size_t dir_len = (size_t)(sep - full_path);
-    if (dir_len == 0 || dir_len >= 1024) return NULL;
-    char dir[1024];
-    memcpy(dir, full_path, dir_len);
-    dir[dir_len] = '\0';
-    const char *want = sep + 1;
-    if (!*want) return NULL;
-    DIR *d = opendir(dir);
-    if (!d) return NULL;
-    struct dirent *ent;
-    while ((ent = readdir(d)) != NULL) {
-        if (strcasecmp_portable(ent->d_name, want) != 0) continue;
-        char actual[1024];
-        if (snprintf(actual, sizeof(actual), "%s/%s", dir, ent->d_name)
-            >= (int)sizeof(actual))
-            continue;
-        fp = fopen(actual, "rb");
-        if (fp) {
-            if (resolved_path && path_size)
-                safe_strcpy(resolved_path, actual, path_size);
-            closedir(d);
-            return fp;
-        }
-    }
-    closedir(d);
-    return NULL;
 #endif
+    if (fp && resolved_path && path_size)
+        safe_strcpy(resolved_path, full_path, path_size);
+    return fp;
 }
 
 

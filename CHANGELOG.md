@@ -16,6 +16,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The assembler rejects a repeated ordinary label under `--strict-symbols`,
   including a label defined by including the same source line twice in a
   single scope. Default assembly behavior is unchanged.
+- Include searches on case-sensitive hosts resolve mixed-case directories
+  in classic paths. Exact matches take priority. A directory or an ambiguous
+  spelling cannot silently supply the contents of an include file.
+- The assembler recognizes a 32-bit immediate split across consecutive
+  typed PEA encodings within one macro. An isolated out-of-range word
+  or a mismatched pair still produces a diagnostic.
 
 ## [3.2.2] - 2026-12-29
 

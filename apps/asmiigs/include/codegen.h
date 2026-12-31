@@ -59,6 +59,15 @@ typedef struct {
     uint16_t flags;
 } debug_source_line_t;
 
+/* One instance per active macro expansion. A split immediate may use
+ * only the high word emitted on the immediately preceding expansion line. */
+typedef struct {
+    unsigned line, next_line;
+    uint32_t next_pc;
+    uint16_t segment, high;
+    char operand[256];
+} macro_word_pair_t;
+
 typedef struct {
     /* Current state */
     uint32_t        pc;             /* Program counter */
@@ -458,6 +467,7 @@ typedef struct {
      * handlers (SEG, PROC, KIND) to keep MPW's &SysSeg/&SysMod in sync
      * with the current segment/module name so macros that introspect
      * those predefined vars (e.g. LoadSegCheck) work correctly. */
+    macro_word_pair_t *word_pair;
     void           *preproc_ctx;  /* macro_preproc_ctx_t* */
 
     /* C-TOOL (master-plan item C-TOOL, m0/ROSETTA_MASTER_PLAN.md): re-emit a

@@ -118,7 +118,10 @@ def main() -> int:
                   good >= 60 and bad == 0, f"{good} match, {bad} differ")
 
             ad = fw / "Applesoft"
-            r = subprocess.run([asm, "--no-branch-expand", str(ad / "Applesoft.aii"), "-o", str(tmp / "as.obj")],
+            source = ad / "APPLESOFT.aii"
+            if not source.is_file():
+                source = ad / "Applesoft.aii"
+            r = subprocess.run([asm, "--no-branch-expand", str(source), "-o", str(tmp / "as.obj")],
                                cwd=ad, capture_output=True, text=True, timeout=300)
             subprocess.run([lnk, "-E", "--load-file", str(tmp / "as.obj"), "-o", str(tmp / "as.rel")],
                            capture_output=True, text=True, timeout=120)

@@ -14,7 +14,7 @@ Checks:
     outside a macro;
   - the FillTo pattern pads to the requested address;
   - (GS/OS tree present) GSFirmware/Monitor/Monitor.aii's MONITOR segment is filled
-    ($89FE..$8A00 bytes; it was $5C35) and LASTWORD is 2.
+    to exactly $89FE bytes under the firmware branch policy and LASTWORD is 2.
 """
 from __future__ import annotations
 
@@ -145,15 +145,15 @@ def main() -> int:
             shutil.copytree(fw / "Monitor", w / "Monitor")
             for f in fw.glob("*.aii"):
                 shutil.copy2(f, w / f.name)
-            r = subprocess.run([asm, "Monitor.aii", "-o", "monitor.obj"], cwd=w / "Monitor",
+            # This fixed-address firmware ends at the bank boundary. Expanding
+            # its branches can wrap the PC and trip the cross-bank diagnostic.
+            r = subprocess.run([asm, "--no-branch-expand", "Monitor.aii", "-o", "monitor.obj"], cwd=w / "Monitor",
                                capture_output=True, text=True, timeout=300)
             ms = segments(w / "Monitor" / "monitor.obj") if (w / "Monitor" / "monitor.obj").exists() else {}
             check("Monitor.aii assembles", r.returncode == 0 and "MONITOR" in ms, (r.stderr or "")[-200:])
             if "MONITOR" in ms:
-                # FillTo now pads (was $5C35).  The exact $89FE needs MPW's
-                # never-expand branch rule as well (--no-branch-expand, ASM-105).
-                check("  MONITOR is filled to at least $89FE bytes (was $5C35)",
-                      0x89FE <= ms["MONITOR"][0] <= 0x8A00, f"{ms['MONITOR'][0]:#x}")
+                check("  MONITOR fills exactly $89FE bytes",
+                      ms["MONITOR"][0] == 0x89FE, f"{ms['MONITOR'][0]:#x}")
                 check("  LASTWORD is 2 bytes", ms.get("LASTWORD", (0,))[0] == 2)
     print(f"\n{len(failures)} failure(s)")
     return 1 if failures else 0
