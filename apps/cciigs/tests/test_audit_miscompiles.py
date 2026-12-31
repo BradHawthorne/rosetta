@@ -19,6 +19,7 @@
    dividend through a pointer, including a pointer to a parameter whose
    address was taken, a pointer saved earlier or in a global, and a local
    dividend in the stack generator.
+9. Exact four-byte record results were rejected as initialization and assignment sources.
 
 Every program runs with the default generator selection and with --gen=acc
 and --gen=stack, at -O0, -O1, -O2, -Os and -Oz, and in the size and auto
@@ -386,6 +387,57 @@ unsigned long r(unsigned long x) { return 256UL * x; }
 unsigned long h(unsigned long x) { return x * 8UL; }
 """
 
+RECORDS = r"""
+typedef struct { int a, b; } Pair;
+typedef union { unsigned long value; int low; } Word;
+struct Box { int left; Pair item; int right; };
+static int calls;
+static Pair make(int x, int y) {
+    Pair r;
+    ++calls;
+    r.a = x;
+    r.b = y;
+    return r;
+}
+static Word pack(unsigned long v) {
+    Word w;
+    w.value = v;
+    return w;
+}
+static Pair store(volatile Pair *p) {
+    return *p = make(-51, 678);
+}
+int main(void) {
+    Pair (*fp)(int, int) = make;
+    const Pair first = make(-3, 125);
+    Pair a, out[2], *ptr = out;
+    Pair b;
+    struct Box box = {11, make(9, -4), 22};
+    Word w = pack(0xcdef1234UL);
+    if (first.a != -3 || first.b != 125) return 1;
+    if (box.item.a != 9 || box.item.b != -4) return 2;
+    if (w.value != 0xcdef1234UL) return 3;
+    b = make(17, -88);
+    if (b.a != 17 || b.b != -88) return 4;
+    box.item = make(-999, 334);
+    if (box.item.a != -999 || box.item.b != 334) return 5;
+    if (box.left != 11 || box.right != 22 || calls != 4) return 6;
+    w = pack(0x56780000UL);
+    if (w.value != 0x56780000UL) return 7;
+    a = b = make(111, 112);
+    if (a.a != 111 || a.b != 112 || b.a != 111 || b.b != 112) return 8;
+    *ptr++ = fp(200, -5);
+    if (ptr != out + 1 || out[0].a != 200 || out[0].b != -5) return 9;
+    a = calls == 6 ? make(1, 2) : make(3, 4);
+    if (a.a != 1 || a.b != 2) return 10;
+    a = (++calls, make(5, 6));
+    if (a.a != 5 || a.b != 6) return 11;
+    a = store(&b);
+    if (a.a != -51 || a.b != 678 || b.a != -51 || b.b != 678) return 12;
+    return calls != 10;
+}
+"""
+
 GENS = ("default", "acc", "stack")
 MODES = (("-O0",), ("-O1",), ("-O2",), ("-Os",), ("-Oz",),
          ("-O2", "-finline-const-mul=size"), ("-O2", "-finline-const-mul=auto"))
@@ -407,7 +459,8 @@ def main():
         if run([asm, b_s, "-o", b_o]).returncode != 0:
             print("FAIL: cannot assemble boot stub")
             return 1
-        for name, src in (("divmod", DIVMOD), ("masks", MASKS), ("side", SIDE)):
+        for name, src in (("divmod", DIVMOD), ("masks", MASKS), ("side", SIDE),
+                          ("records", RECORDS)):
             c_p = os.path.join(td, name + ".c")
             with open(c_p, "w") as f:
                 f.write(src)

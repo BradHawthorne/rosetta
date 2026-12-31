@@ -442,6 +442,7 @@ struct cc_type {
     int array_size;             /* Array: element count (-1 = unsized) */
 
     /* Struct/union members */
+    const cc_type_t *record_decl; /* Original type before qualification */
     cc_member_t members[CC_MAX_MEMBERS];
     int member_count;
     const char *tag;            /* struct/union/enum tag name */

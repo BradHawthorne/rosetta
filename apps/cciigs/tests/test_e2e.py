@@ -3745,25 +3745,30 @@ int main(void) { struct big q = mk(); return q.a; }
 
 
 def test_issue008_assign_from_call_reject(cc, tmpdir):
-    """ISSUE-008 T0: assigning from a by-value struct-returning call must be rejected cleanly."""
-    print("Test ISSUE-008b: struct assign-from-call rejected...")
-    src = """\
-struct pt { int x; int y; };
-struct pt mk(void) { struct pt p; p.x = 5; p.y = 6; return p; }
-int main(void) { struct pt q; q = mk(); return q.x; }
-"""
+    """Reject unsupported widths even for a declaration with no function body."""
+    print("Test ISSUE-008b: unsupported record results rejected...")
     c_path = os.path.join(tmpdir, "t_issue008b.c")
     s_path = os.path.join(tmpdir, "t_issue008b.s")
-    with open(c_path, "w") as f:
-        f.write(src)
-    rc, out, err = run([cc, c_path, "-o", s_path], check=False)
-    if rc == 0:
-        print("  FAIL: assign-from-call silently accepted")
-        return False
-    if "by-value struct result" not in (out + err):
-        print(f"  FAIL: rejected but without the expected diagnostic: {(err or out).strip()}")
-        return False
-    print("  PASS (rejected with clean error)")
+    for size in (1, 2, 3, 6, 8):
+        for statement in ("struct rec a = mk();", "struct rec a; a = mk();"):
+            src = ("struct rec { char data[%d]; }; struct rec mk(void); "
+                   "int main(void) { %s return 0; }" % (size, statement))
+            with open(c_path, "w") as f:
+                f.write(src)
+            rc, out, err = run([cc, c_path, "-o", s_path], check=False)
+            if rc == 0 or "by-value struct result" not in (out + err):
+                print(f"  FAIL: expected rejection of {size}-byte result in {statement}: {err or out}")
+                return False
+    for result in ("struct other", "long"):
+        src = ("struct rec { int a, b; }; struct other { int a, b; }; "
+               "%s mk(void); int main(void) { struct rec a = mk(); return 0; }" % result)
+        with open(c_path, "w") as f:
+            f.write(src)
+        rc, out, err = run([cc, c_path, "-o", s_path], check=False)
+        if rc == 0 or "by-value struct result" not in (out + err):
+            print(f"  FAIL: expected rejection of incompatible {result}: {err or out}")
+            return False
+    print("  PASS (unsupported widths and mismatched types rejected)")
     return True
 
 

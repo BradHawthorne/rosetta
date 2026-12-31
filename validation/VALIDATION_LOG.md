@@ -77,24 +77,19 @@ useful. None of these inputs is part of this repository.
 - **Category**: Logic / Edge Case
 - **Severity**: Major
 - **Source File**: surfaced by execution probes during the 2026-06 debugging iteration
-- **Status**: Open (known-incomplete ABI; `sema.c` already flags it — "Phase 4 — byref-struct ABI is incomplete")
-- **Description**: Returning a struct/union by value does not work. The
-  assignment form (`q = mk();`) fails to compile with the misleading error
-  "expression is not an lvalue" (the struct-assign path calls `emit_lvalue`
-  on the RHS, but a call result is an rvalue). The initializer form
-  (`struct pt q = mk();`) compiles but silently produces a wrong result
-  (e.g. all-zero) — a silent miscompilation. Pass-by-value of structs >4
-  bytes is likewise flagged incomplete (warning on `cc_is_byref_struct`).
-- **Expected**: `struct pt mk(int a){…} struct pt q = mk(5);` yields the
-  returned struct; `q = mk(5);` likewise.
-- **Actual**: init form returns garbage (0); assign form is a compile error.
-- **Repro**: `struct pt{int x,y;}; struct pt mk(int a){struct pt p;p.x=a;p.y=a+1;return p;} int main(void){struct pt q=mk(5); print_int(q.x+q.y);}` → prints 0, not 11.
-- **Fix**: Complete the byref-struct return ABI (hidden-pointer / return-buffer
-  convention) on both the call/return side and the assignment/init consumers;
-  until then, struct return-by-value should at minimum fail loudly (the init
-  form's silent miscompilation is the worst case). NOT a debugging-pass fix —
-  tracked as deferred ABI work. Workaround: return via an out-pointer
-  (`void mk(struct pt *out)`), which works (see exec probes).
+- **Status**: Open for records whose size differs from four bytes.
+- **Supported**: A call returning an exact four-byte struct or union can
+  initialize a matching automatic object or member and can be assigned
+  to a matching destination. The two words use the existing long return
+  convention. Ordinary record copies still use the declared object size.
+- **Coverage**: `cciigs_audit_miscompiles` executes both generators with
+  value checks, guard fields, a call counter and a stack balance check.
+  Cases include a qualified destination, a function pointer, a chained
+  assignment, a conditional and a volatile assignment used as a value.
+  `cciigs_e2e` checks rejection of other sizes and incompatible calls.
+- **Remaining work**: Other sizes still require a shared calling convention
+  for passing records and returning them in a buffer. Use an explicit
+  pointer such as `void make(struct rec *out)` for those interfaces.
 
 ### [ISSUE-006] Serial driver still exceeds final FILLTO target
 - **Tool**: asmiigs
