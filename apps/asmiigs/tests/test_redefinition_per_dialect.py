@@ -55,6 +55,30 @@ CASES = [
 ]
 
 
+# A repeated include has the SAME source file and line in pass 1.
+# It is a second definition, not the next layout pass of the first.
+STRICT = [
+    ("same PROC", "direct.s",
+     "main start\nen_read nop\n sta en_read\nen_read dc i1'0'\n end\n",
+     1, [r"Duplicate label 'en_read'.*direct\.s:2"], []),
+    ("duplicate across INCLUDEs", "distinct.s",
+     "main start\n include 'one.inc'\n sta en_read\n include 'two.inc'\n end\n",
+     1, [r"Duplicate label 'en_read'.*one\.inc:1.*two\.inc"], []),
+    ("same INCLUDE twice", "same.s",
+     "main start\n include 'one.inc'\n sta en_read\n include 'one.inc'\n end\n",
+     1, [r"Duplicate label 'en_read'.*one\.inc:1"], []),
+    ("same offset", "samepc.asm",
+     "main start\nlab\nlab nop\n end\n",
+     1, [r"Duplicate label 'lab'.*samepc\.asm:2"], []),
+    ("same INCLUDE in different PROCs", "distinct.aii",
+     "A1 PROC\n include 'one.inc'\n rts\n ENDP\nB1 PROC\n include 'one.inc'\n rts\n ENDP\n END\n",
+     0, [], [r"Duplicate label|MULTIDEF"]),
+    ("macro locals and branch settling", "local.aii",
+     " MACRO\n emitbody\n@skip nop\n bra @skip\n MEND\nCode PROC\n bra later\n emitbody\n emitbody\nlater rts\n ENDP\n END\n",
+     0, [], [r"Duplicate label|MULTIDEF"]),
+]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--asmiigs", required=True)
@@ -62,14 +86,21 @@ def main() -> int:
     asm = os.path.abspath(a.asmiigs)
     fails = []
     with tempfile.TemporaryDirectory(prefix="asm194_") as td:
-        for name, fn, src, want_rc, must, mustnot in CASES:
+        for fn, body in (("one.inc", "en_read nop\n"), ("two.inc", "en_read dc i1'0'\n")):
+            with open(os.path.join(td, fn), "w", newline="\n") as fh:
+                fh.write(body)
+        for case in CASES + STRICT:
+            name, fn, src, want_rc, must, mustnot = case
+            opts = ["--strict-symbols"] if case in STRICT else []
             s = os.path.join(td, fn)
             with open(s, "w", newline="\n") as fh:
                 fh.write(src)
-            r = subprocess.run([asm, s, "-o", s + ".omf"], capture_output=True,
-                               text=True, timeout=120, errors="replace")
+            r = subprocess.run([asm, *opts, s, "-o", s + ".omf"], capture_output=True,
+                               text=True, timeout=120, errors="replace", cwd=td)
             out = r.stdout + r.stderr
             bad = []
+            if opts and os.path.exists(s + ".omf") == bool(want_rc):
+                bad.append("unexpected object output or missing object")
             if (r.returncode != 0) != (want_rc != 0):
                 bad.append("rc %d, want %s" % (r.returncode, "failure" if want_rc else "0"))
             bad += ["missing /%s/" % p for p in must if not re.search(p, out)]

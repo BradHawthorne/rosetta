@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- CIDAR now uses the generated Toolbox database for pattern descriptions
+  and call sites. The pattern for selector `$1515` now names DlgDelete.
+  A preceding PEA can no longer name a call from a stack argument.
+  Numeric call-site identifiers retain their existing encoding.
+- The assembler rejects a repeated ordinary label under `--strict-symbols`,
+  including a label defined by including the same source line twice in a
+  single scope. Default assembly behavior is unchanged.
+
 ## [3.2.2] - 2026-12-29
 
 ### Fixed

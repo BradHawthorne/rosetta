@@ -11,6 +11,7 @@
  */
 
 #include "disasm_internal.h"
+#include "symbol_lookup.h"
 #include "luma_patterns.h"
 #include <stdlib.h>
 #include <string.h>
@@ -161,189 +162,6 @@ const char* get_hardware_name(uint32_t addr) {
 }
 
 /*===========================================================================
- * Toolbox Names
- *===========================================================================*/
-
-/**
- * Toolbox set names (tool set number -> name)
- */
-const char* get_toolset_name(uint8_t toolset) {
-    static const char* toolset_names[] = {
-        [0x01] = "Tool Locator",
-        [0x02] = "Memory Manager",
-        [0x03] = "Misc Tool",
-        [0x04] = "QuickDraw II",
-        [0x05] = "Desk Manager",
-        [0x06] = "Event Manager",
-        [0x07] = "Scheduler",
-        [0x08] = "Sound Manager",
-        [0x09] = "ADB Manager",
-        [0x0A] = "SANE",
-        [0x0B] = "Integer Math",
-        [0x0C] = "Text Tool",
-        [0x0D] = "Reserved",
-        [0x0E] = "Window Manager",
-        [0x0F] = "Menu Manager",
-        [0x10] = "Control Manager",
-        [0x11] = "Loader",
-        [0x12] = "QuickDraw Aux",
-        [0x13] = "Print Manager",
-        [0x14] = "LineEdit",
-        [0x15] = "Dialog Manager",
-        [0x16] = "Scrap Manager",
-        [0x17] = "Std File",
-        [0x18] = "Disk Manager",
-        [0x19] = "Note Synth",
-        [0x1A] = "Note Seq",
-        [0x1B] = "Font Manager",
-        [0x1C] = "List Manager",
-        [0x1D] = "ACE",
-        [0x1E] = "Resource Manager",
-        [0x22] = "MIDI Tool",
-        [0x23] = "Video Overlay",
-        [0x24] = "MIDI Synth",
-        [0x25] = "TextEdit",
-        [0x34] = "HyperCard XCMD",
-        [0x36] = "Media Control",
-    };
-
-    if (toolset < sizeof(toolset_names)/sizeof(toolset_names[0]) &&
-        toolset_names[toolset]) {
-        return toolset_names[toolset];
-    }
-    return NULL;
-}
-
-/**
- * Common tool function names (toolset:function -> name)
- */
-const char* get_tool_function_name(uint16_t tool_num) {
-    uint8_t toolset = (tool_num >> 8) & 0xFF;
-    uint8_t func = tool_num & 0xFF;
-
-    /* Memory Manager ($02xx) */
-    if (toolset == 0x02) {
-        switch (func) {
-            case 0x02: return "NewHandle";
-            case 0x03: return "DisposeHandle";
-            case 0x04: return "DisposeAll";
-            case 0x09: return "GetHandleSize";
-            case 0x0A: return "SetHandleSize";
-            case 0x0E: return "HLock";
-            case 0x0F: return "HLockAll";
-            case 0x10: return "HUnlock";
-            case 0x11: return "HUnlockAll";
-            case 0x18: return "PtrToHand";
-            case 0x19: return "HandToPtr";
-        }
-    }
-    /* Misc Tool ($03xx) */
-    else if (toolset == 0x03) {
-        switch (func) {
-            case 0x03: return "WriteBRam";
-            case 0x04: return "ReadBRam";
-            case 0x0A: return "WriteBParam";
-            case 0x0B: return "ReadBParam";
-            case 0x10: return "SysBeep";
-            case 0x25: return "GetTick";
-            case 0x27: return "PackBytes";
-            case 0x28: return "UnpackBytes";
-        }
-    }
-    /* QuickDraw II ($04xx) */
-    else if (toolset == 0x04) {
-        switch (func) {
-            case 0x02: return "QDStartUp";
-            case 0x03: return "QDShutDown";
-            case 0x04: return "QDVersion";
-            case 0x0E: return "SetPort";
-            case 0x0F: return "GetPort";
-            case 0x17: return "OpenPort";
-            case 0x18: return "InitPort";
-            case 0x19: return "ClosePort";
-            case 0x24: return "SetPenSize";
-            case 0x2C: return "MoveTo";
-            case 0x2D: return "Move";
-            case 0x2E: return "LineTo";
-            case 0x2F: return "Line";
-            case 0x34: return "FrameRect";
-            case 0x35: return "PaintRect";
-            case 0x36: return "EraseRect";
-            case 0x3C: return "FrameOval";
-            case 0x4C: return "DrawChar";
-            case 0x4D: return "DrawString";
-            case 0x4E: return "DrawCString";
-        }
-    }
-    /* Event Manager ($06xx) */
-    else if (toolset == 0x06) {
-        switch (func) {
-            case 0x0A: return "GetNextEvent";
-            case 0x0B: return "EventAvail";
-            case 0x0C: return "GetMouse";
-            case 0x0D: return "Button";
-            case 0x0E: return "StillDown";
-            case 0x0F: return "WaitMouseUp";
-            case 0x11: return "GetCaretTime";
-            case 0x12: return "SetEventMask";
-            case 0x17: return "PostEvent";
-            case 0x18: return "FlushEvents";
-        }
-    }
-    /* Window Manager ($0Exx) */
-    else if (toolset == 0x0E) {
-        switch (func) {
-            case 0x09: return "NewWindow";
-            case 0x0A: return "CheckUpdate";
-            case 0x0B: return "CloseWindow";
-            case 0x0E: return "GetWRefCon";
-            case 0x0F: return "SetWRefCon";
-            case 0x12: return "BeginUpdate";
-            case 0x13: return "EndUpdate";
-            case 0x16: return "FindWindow";
-            case 0x17: return "FrontWindow";
-            case 0x1A: return "SelectWindow";
-            case 0x1B: return "ShowWindow";
-            case 0x1C: return "HideWindow";
-            case 0x1D: return "MoveWindow";
-            case 0x1E: return "SizeWindow";
-            case 0x47: return "TaskMaster";
-        }
-    }
-    /* Menu Manager ($0Fxx) */
-    else if (toolset == 0x0F) {
-        switch (func) {
-            case 0x0A: return "MenuSelect";
-            case 0x0E: return "NewMenu";
-            case 0x0F: return "DisposeMenu";
-            case 0x10: return "InsertMenu";
-            case 0x11: return "DeleteMenu";
-            case 0x16: return "SetMItem";
-            case 0x17: return "GetMItem";
-            case 0x1A: return "HiliteMenu";
-            case 0x22: return "DrawMenuBar";
-            case 0x37: return "MenuKey";
-        }
-    }
-    /* Dialog Manager ($15xx) */
-    else if (toolset == 0x15) {
-        switch (func) {
-            case 0x09: return "NewModalDialog";
-            case 0x0B: return "NewModelessDialog";
-            case 0x0C: return "CloseDialog";
-            case 0x0F: return "ModalDialog";
-            case 0x10: return "IsDialogEvent";
-            case 0x11: return "DialogSelect";
-            case 0x15: return "Alert";
-            case 0x16: return "StopAlert";
-            case 0x17: return "NoteAlert";
-            case 0x18: return "CautionAlert";
-        }
-    }
-    return NULL;
-}
-
-/*===========================================================================
  * GS/OS Call Names
  *===========================================================================*/
 
@@ -453,10 +271,10 @@ const char* get_gsos_call_name(uint16_t call_num) {
 static uint16_t find_preceding_tool_number(disasm_context_t *ctx, uint32_t jsl_offset) {
     /* Tool number is loaded with LDX #imm16 before JSL */
     /* LDX #imm16 = A2 xx xx (when X is 16-bit) */
-    /* or PEA #imm16 = F4 xx xx */
+    /* A preceding PEA is a stack argument, never evidence of X. */
     if (jsl_offset >= 3) {
         uint8_t op = ctx->data[jsl_offset - 3];
-        if (op == 0xA2 || op == 0xF4) {  /* LDX #imm or PEA */
+        if (op == 0xA2) {
             return ctx->data[jsl_offset - 2] |
                    (ctx->data[jsl_offset - 1] << 8);
         }
@@ -499,26 +317,16 @@ void detect_patterns(disasm_context_t *ctx) {
                 char desc[64];
 
                 if (tool_num != 0) {
-                    /* Ledger DSM-22.  These were transposed.  The IIgs tool call
-                     * number held in X is `func << 8 | toolset` -- the LOW byte
-                     * is the tool set and the HIGH byte is the function -- so
-                     * $A504 is set $04 (QuickDraw II), function $A5 (DrawString).
-                     *
-                     * Reading it the other way round meant `get_toolset_name()`
-                     * was handed a FUNCTION number, and the fallback annotation
-                     * printed "Toolbox call $A504 (set 165, func 4)".  The
-                     * primary lookup uses the whole 16-bit value and was
-                     * unaffected, which is why this survived: it only shows on
-                     * the two paths taken when the call is NOT in the table --
-                     * exactly the calls a reader most needs described. */
+                    /* X is function:tool set. Ask the same generated
+                     * database as call analysis using separate bytes. */
                     uint8_t toolset = tool_num & 0xFF;
                     uint8_t func = (tool_num >> 8) & 0xFF;
-                    const char *toolset_name = get_toolset_name(toolset);
-                    const char *func_name = get_tool_function_name(tool_num);
+                    const toolbox_call_t *call = symbol_lookup_toolbox_func(toolset, func);
+                    const char *toolset_name = symbol_tool_name(toolset);
 
-                    if (func_name) {
+                    if (call) {
                         snprintf(desc, sizeof(desc), "Toolbox: %s ($%04X)",
-                                func_name, tool_num);
+                                call->name, tool_num);
                     } else if (toolset_name) {
                         snprintf(desc, sizeof(desc), "Toolbox: %s ($%02X%02X)",
                                 toolset_name, func, toolset);

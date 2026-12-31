@@ -339,6 +339,17 @@ deasmiigs program.omf --equates --clean -o source.s
 deasmiigs program.omf --validate
 ```
 
+### Toolbox selectors in the analysis export
+
+For a recognized IIgs dispatcher call, `--export-analysis` writes the
+instruction address and a `toolbox_num` in `call_sites`. The internal number
+packs the tool set into the high byte and the function into the low byte.
+The immediate loaded into X has the reverse byte order. For example,
+`LDX #$0A15` loads the selector for NewModalDialog. The call site stores
+`0x150A` and the pattern description shows the original `$0A15`.
+Resolve the two fields against the tool set and function columns of
+`data/sigdb.tsv`. Leave sites without a known selector unresolved.
+
 ### Archaeology Tools (Python)
 
 The `tools/` directory includes Python tools for Apple II game data archaeology:
