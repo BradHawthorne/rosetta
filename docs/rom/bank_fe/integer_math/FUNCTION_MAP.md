@@ -16,6 +16,11 @@ Version: 3.0
 
 ## Integer Math Call Table
 
+This index uses the public Toolbox names. See the
+[Integer Math API](../../../api/toolbox/INTEGER_MATH.md#function-reference)
+for argument and result sizes. `LongDiv` is shorthand in algorithm notes.
+The public call is `LongDivide` and the assembler macro is `_LongDivide`.
+
 ### Initialization ($01-$08)
 
 | Index | Call Number | Label | Description |
@@ -24,8 +29,8 @@ Version: 3.0
 | 2 | $020B | IMStartUp | Application startup (no-op) |
 | 3 | $030B | IMShutDown | Application shutdown (no-op) |
 | 4 | $040B | IMVersion | Get version ($0300) |
-| 5 | $050B | IMStatus | Check if active ($FFFF) |
-| 6 | $060B | IMReset | Reset |
+| 5 | $050B | IMReset | Reset |
+| 6 | $060B | IMStatus | Check if active ($FFFF) |
 | 7 | $070B | (spare) | Not implemented |
 | 8 | $080B | (spare) | Not implemented |
 
@@ -42,23 +47,18 @@ Version: 3.0
 | Index | Call Number | Label | Description |
 |-------|-------------|-------|-------------|
 | 12 | $0C0B | LongMul | 32x32 -> 64 multiply |
-| 13 | $0D0B | LongDiv | 32/32 division |
+| 13 | $0D0B | LongDivide | 32/32 division |
 
-### Fixed-Point Operations ($0E-$11)
+### Fixed-Point and Fractional Operations ($0E-$14)
 
 | Index | Call Number | Label | Description |
 |-------|-------------|-------|-------------|
 | 14 | $0E0B | FixRatio | Create Fixed from ratio |
 | 15 | $0F0B | FixMul | Fixed multiply |
-| 16 | $100B | FixDiv | Fixed divide |
-| 17 | $110B | FixRound | Round Fixed to integer |
-
-### Fractional Operations ($12-$14)
-
-| Index | Call Number | Label | Description |
-|-------|-------------|-------|-------------|
-| 18 | $120B | FracMul | Fractional multiply |
-| 19 | $130B | FracDiv | Fractional divide |
+| 16 | $100B | FracMul | Fractional multiply |
+| 17 | $110B | FixDiv | Fixed divide |
+| 18 | $120B | FracDiv | Fractional divide |
+| 19 | $130B | FixRound | Round Fixed to integer |
 | 20 | $140B | FracSqrt | Fractional square root |
 
 ### Trigonometric Functions ($15-$17)
@@ -105,13 +105,19 @@ Version: 3.0
 
 ## Call Conventions
 
+For a direct call, reserve result space first, then push the arguments
+in the order shown. Load the call number into X and execute `JSL $E10000`.
+Pull each multiword result low word first. The
+[argument-taking macros](../../../api/toolbox/INTEGER_MATH.md#usage-examples)
+handle the reservation and argument pushes for you.
+
 ### Multiply
 
 ```
 Input:
+  Push result space (4 bytes)
   Push m1 (word) - First multiplicand
   Push m2 (word) - Second multiplicand
-  Push result space (4 bytes)
 
 Output:
   Pop result (long) - 32-bit product
@@ -121,47 +127,48 @@ Output:
 
 ```
 Input:
+  Push result space (4 bytes)
   Push numerator (word)
   Push denominator (word)
-  Push result space (4 bytes)
 
 Output:
-  Pop remainder (word)
   Pop quotient (word)
+  Pop remainder (word)
 ```
 
 ### LongMul
 
 ```
 Input:
+  Push result space (8 bytes)
   Push m1 (long) - First multiplicand
   Push m2 (long) - Second multiplicand
-  Push result space (8 bytes)
 
 Output:
-  Pop result (64-bit) - 64-bit product
+  Pop low half of product (long)
+  Pop high half of product (long)
 ```
 
-### LongDiv
+### LongDivide
 
 ```
 Input:
+  Push result space (8 bytes)
   Push numerator (long)
   Push denominator (long)
-  Push result space (8 bytes)
 
 Output:
-  Pop remainder (long)
   Pop quotient (long)
+  Pop remainder (long)
 ```
 
 ### FixRatio
 
 ```
 Input:
+  Push result space (4 bytes)
   Push numerator (word)
   Push denominator (word)
-  Push result space (4 bytes)
 
 Output:
   Pop result (Fixed) - num/denom as Fixed
@@ -171,9 +178,9 @@ Output:
 
 ```
 Input:
+  Push result space (4 bytes)
   Push f1 (Fixed)
   Push f2 (Fixed)
-  Push result space (4 bytes)
 
 Output:
   Pop result (Fixed)
@@ -183,8 +190,8 @@ Output:
 
 ```
 Input:
-  Push angle (Fixed) - Radians
   Push result space (4 bytes)
+  Push angle (Fixed) - Radians
 
 Output:
   Pop result (Fract) - Trig result
@@ -194,9 +201,9 @@ Output:
 
 ```
 Input:
-  Push x (word)
-  Push y (word)
   Push result space (4 bytes)
+  Push x (4 bytes)
+  Push y (4 bytes)
 
 Output:
   Pop angle (Fixed) - Radians [-PI to PI]
@@ -215,9 +222,9 @@ Input:
 
 ```
 Input:
+  Push result space (2/4 bytes)
   Push strPtr (long) - Input string
   Push length (word) - String length
-  Push result space (2/4 bytes)
 
 Output:
   Pop result (word/long)
@@ -237,10 +244,10 @@ Input:
 
 ```
 Input:
+  Push result space (2/4 bytes)
   Push strPtr (long) - Input string
   Push length (word) - String length
   Push signed (word) - TRUE for signed
-  Push result space (2/4 bytes)
 
 Output:
   Pop result (word/long)
@@ -250,8 +257,8 @@ Output:
 
 ```
 Input:
-  Push value (word)
   Push result space (4 bytes)
+  Push value (word)
 
 Output:
   Pop result (long) - 4 ASCII hex chars
@@ -263,7 +270,7 @@ Output:
 
 2. **No initialization needed** - StartUp/ShutDown are no-ops.
 
-3. **Divide by zero** - Sets carry flag, returns maximum value.
+3. **Divide by zero** - Check carry before using the result.
 
 4. **Fixed overflow** - Saturates to max/min values.
 

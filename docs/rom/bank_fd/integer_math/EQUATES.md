@@ -65,10 +65,10 @@ Fract Format:
 
 | Value | Name | Description |
 |-------|------|-------------|
-| $0B01 | imBadParam | Invalid parameter |
-| $0B02 | imBadChar | Invalid character in string |
+| $0B01 | imBadInptParam | Input parameter out of range |
+| $0B02 | imIllegalChar | Invalid character in string |
 | $0B03 | imOverflow | Result overflow |
-| $0B04 | imShortStr | String too short |
+| $0B04 | imStrOverflow | String too short |
 
 ## String Conversion Parameters
 
@@ -76,7 +76,7 @@ Fract Format:
 |-----------|-------------|
 | length | Number of digits to convert |
 | signed | TRUE for signed interpretation |
-| strPtr | Pointer to output buffer |
+| strPtr | Pointer to input or output buffer, depending on the conversion |
 
 ## Extended Format (80-bit IEEE)
 

@@ -6,8 +6,9 @@
 |----------|-------|
 | Component | Integer Math |
 | Tool Number | $0B |
-| Location | Bank $FC |
+| ROM location | Bank $FE |
 | ROM Versions | ROM01, ROM3 |
+
 ## Historical Context: Fixed-Point Graphics Before GPUs
 
 ### The Performance Problem
@@ -156,106 +157,113 @@ Examples:
 
 ## Entry Points
 
-| Address | Name | Purpose |
-|---------|------|---------|
-| $E10B00 | INTMATH_DISPATCH | Integer Math dispatch vector |
+Call Integer Math through the [Tool Locator](TOOL_LOCATOR.md). Reserve
+the result space first and push arguments in the order shown below.
+Load X with the selector and call `JSL $E10000`. For example, `LDX #$0C0B`
+selects `LongMul`. The low byte identifies the tool set (`$0B`), and the
+high byte identifies the function (`$0C`).
 
 ## Function Reference
 
+The stack signatures follow [sigdb.tsv](../../../data/sigdb.tsv) and
+[sigdb_multi.tsv](../../../data/sigdb_multi.tsv). The suffix gives the size in
+bytes. `W2` and `BOOL2` occupy one word, `L4` and `PTR4` occupy two, and
+`REC4` and `REC8` are records of two and four words respectively. The first
+word pulled goes at offset zero. `VOID` needs no result space.
+
 ### Initialization
 
-| Function | Number | Description |
-|----------|--------|-------------|
-| IMBootInit | $010B | Boot-time initialization |
-| IMStartUp | $020B | Start Integer Math |
-| IMShutDown | $030B | Shut down Integer Math |
-| IMVersion | $040B | Get version number |
-| IMReset | $050B | Reset Integer Math |
-| IMStatus | $060B | Get status (returns $FFFF if active) |
+| Function | Number | Stack signature | Description |
+|----------|--------|-----------------|-------------|
+| IMBootInit | $010B | `() -> VOID` | Boot-time initialization |
+| IMStartUp | $020B | `() -> VOID` | Start Integer Math |
+| IMShutDown | $030B | `() -> VOID` | Shut down Integer Math |
+| IMVersion | $040B | `() -> W2` | Get version number |
+| IMReset | $050B | `() -> VOID` | Reset Integer Math |
+| IMStatus | $060B | `() -> BOOL2` | Get status (returns $FFFF if active) |
 
 ### Integer Arithmetic
 
-| Function | Number | Description |
-|----------|--------|-------------|
-| Multiply | $080B | Multiply two 16-bit integers |
-| SDivide | $090B | Signed 16-bit divide with remainder |
-| UDivide | $0A0B | Unsigned 16-bit divide with remainder |
-| LongMul | $0B0B | Multiply two 32-bit integers |
-| LongDiv | $0C0B | Divide two 32-bit integers |
+| Function | Number | Stack signature | Description |
+|----------|--------|-----------------|-------------|
+| Multiply | $090B | `(W2, W2) -> REC4` | Multiply two unsigned 16-bit integers |
+| SDivide | $0A0B | `(W2, W2) -> REC4` | Signed 16-bit divide with remainder |
+| UDivide | $0B0B | `(W2, W2) -> REC4` | Unsigned 16-bit divide with remainder |
+| LongMul | $0C0B | `(L4, L4) -> REC8` | Multiply two 32-bit integers |
+| LongDivide | $0D0B | `(L4, L4) -> REC8` | Divide two 32-bit integers |
 
 ### Fixed-Point Arithmetic
 
-| Function | Number | Description |
-|----------|--------|-------------|
-| FixRatio | $0D0B | Create fixed from numerator/denominator |
-| FixMul | $0E0B | Multiply two fixed-point numbers |
-| FixDiv | $100B | Divide two fixed-point numbers |
-| FixRound | $120B | Round fixed to nearest integer |
+| Function | Number | Stack signature | Description |
+|----------|--------|-----------------|-------------|
+| FixRatio | $0E0B | `(W2, W2) -> L4` | Create fixed from numerator/denominator |
+| FixMul | $0F0B | `(L4, L4) -> L4` | Multiply two fixed-point numbers |
+| FixDiv | $110B | `(REC4, REC4) -> L4` | Divide two fixed-point numbers |
+| FixRound | $130B | `(L4) -> W2` | Round fixed to nearest integer |
 
 ### Fractional Arithmetic
 
-| Function | Number | Description |
-|----------|--------|-------------|
-| FracMul | $0F0B | Multiply two fractional numbers |
-| FracDiv | $110B | Divide two fractional numbers |
-| FracSqrt | $130B | Square root of fractional |
+| Function | Number | Stack signature | Description |
+|----------|--------|-----------------|-------------|
+| FracMul | $100B | `(L4, L4) -> L4` | Multiply two fractional numbers |
+| FracDiv | $120B | `(REC4, REC4) -> L4` | Divide two fractional numbers |
+| FracSqrt | $140B | `(L4) -> L4` | Square root of fractional |
 
 ### Trigonometric Functions
 
-| Function | Number | Description |
-|----------|--------|-------------|
-| FracCos | $140B | Cosine (input: Fixed radians, output: Fract) |
-| FracSin | $150B | Sine (input: Fixed radians, output: Fract) |
-| FixATan2 | $160B | Arctangent of y/x (returns Fixed radians) |
+| Function | Number | Stack signature | Description |
+|----------|--------|-----------------|-------------|
+| FracCos | $150B | `(L4) -> L4` | Cosine (input: Fixed radians, output: Fract) |
+| FracSin | $160B | `(L4) -> L4` | Sine (input: Fixed radians, output: Fract) |
+| FixATan2 | $170B | `(REC4, REC4) -> L4` | Arctangent of y/x (returns Fixed radians) |
 
 ### Word Extraction
 
-| Function | Number | Description |
-|----------|--------|-------------|
-| HiWord | $170B | Extract high word from long |
-| LoWord | $180B | Extract low word from long |
+| Function | Number | Stack signature | Description |
+|----------|--------|-----------------|-------------|
+| HiWord | $180B | `(L4) -> W2` | Extract high word from long |
+| LoWord | $190B | `(L4) -> W2` | Extract low word from long |
 
 ### Type Conversions
 
-| Function | Number | Description |
-|----------|--------|-------------|
-| Long2Fix | $190B | Convert long integer to fixed |
-| Fix2Long | $1A0B | Convert fixed to long integer |
-| Fix2Frac | $1B0B | Convert fixed to fractional |
-| Frac2Fix | $1C0B | Convert fractional to fixed |
-| Fix2X | $1D0B | Convert fixed to Extended (80-bit) |
-| Frac2X | $1E0B | Convert fractional to Extended |
-| X2Fix | $1F0B | Convert Extended to fixed |
-| X2Frac | $200B | Convert Extended to fractional |
+| Function | Number | Stack signature | Description |
+|----------|--------|-----------------|-------------|
+| Long2Fix | $1A0B | `(REC4) -> L4` | Convert long integer to fixed |
+| Fix2Long | $1B0B | `(L4) -> REC4` | Convert fixed to long integer |
+| Fix2Frac | $1C0B | `(L4) -> L4` | Convert fixed to fractional |
+| Frac2Fix | $1D0B | `(L4) -> L4` | Convert fractional to fixed |
+| Fix2X | $1E0B | `(L4, PTR4) -> VOID` | Write an 80-bit Extended value to the supplied address |
+| Frac2X | $1F0B | `(L4, PTR4) -> VOID` | Write an Extended value to the supplied address |
+| X2Fix | $200B | `(PTR4) -> L4` | Convert Extended to fixed |
+| X2Frac | $210B | `(PTR4) -> L4` | Convert Extended to fractional |
 
 ### String Conversions
 
-| Function | Number | Description |
-|----------|--------|-------------|
-| Int2Hex | $210B | Integer to hexadecimal string |
-| Long2Hex | $220B | Long to hexadecimal string |
-| Hex2Int | $230B | Hexadecimal string to integer |
-| Hex2Long | $240B | Hexadecimal string to long |
-| Int2Dec | $250B | Integer to decimal string |
-| Long2Dec | $260B | Long to decimal string |
-| Dec2Int | $270B | Decimal string to integer |
-| Dec2Long | $280B | Decimal string to long |
-| HexIt | $290B | Convert word to 4-byte hex ASCII |
+| Function | Number | Stack signature | Description |
+|----------|--------|-----------------|-------------|
+| Int2Hex | $220B | `(W2, PTR4, W2) -> VOID` | Integer to hexadecimal string |
+| Long2Hex | $230B | `(L4, PTR4, W2) -> VOID` | Long to hexadecimal string |
+| Hex2Int | $240B | `(PTR4, W2) -> W2` | Hexadecimal string to integer |
+| Hex2Long | $250B | `(PTR4, W2) -> L4` | Hexadecimal string to long |
+| Int2Dec | $260B | `(W2, PTR4, W2, BOOL2) -> VOID` | Integer to decimal string |
+| Long2Dec | $270B | `(REC4, PTR4, W2, BOOL2) -> VOID` | Long to decimal string |
+| Dec2Int | $280B | `(PTR4, W2, BOOL2) -> W2` | Decimal string to integer |
+| Dec2Long | $290B | `(PTR4, W2, BOOL2) -> REC4` | Decimal string to long |
+| HexIt | $2A0B | `(W2) -> L4` | Convert word to 4-byte hex ASCII |
 
 ## Function Details
 
-### Multiply ($080B)
+### Multiply ($090B)
 
 ```
 Input:  Stack - M1 (word) - first multiplicand
               - M2 (word) - second multiplicand
 Output: Stack - Result (long) - 32-bit unsigned product
-        Low word is signed result, full long is unsigned result
 ```
 
-Multiplies two 16-bit values, returning a 32-bit result.
+The two result words hold the low and high halves of the product, in that order.
 
-### SDivide ($090B)
+### SDivide ($0A0B)
 
 ```
 Input:  Stack - Numerator (word) - signed
@@ -267,7 +275,7 @@ Output: Stack - Quotient (word) - signed
 
 Signed division. Remainder has the same sign as the numerator.
 
-### UDivide ($0A0B)
+### UDivide ($0B0B)
 
 ```
 Input:  Stack - Numerator (word) - unsigned
@@ -279,7 +287,7 @@ Output: Stack - Quotient (word)
 
 Unsigned division with remainder.
 
-### LongMul ($0B0B)
+### LongMul ($0C0B)
 
 ```
 Input:  Stack - M1 (long) - first multiplicand
@@ -288,9 +296,9 @@ Output: Stack - Result (8 bytes) - 64-bit product
         Accumulator - Error code
 ```
 
-Multiplies two 32-bit values, returning a 64-bit result.
+Reserve four words for the product. The low 32 bits start at offset 0 and the high 32 bits at offset 4.
 
-### LongDiv ($0C0B)
+### LongDivide ($0D0B)
 
 ```
 Input:  Stack - Numerator (long)
@@ -300,9 +308,9 @@ Output: Stack - Quotient (long)
         Accumulator - Error code
 ```
 
-Divides two 32-bit values with 32-bit quotient and remainder.
+Reserve four words. The 32-bit quotient starts at offset 0 and the 32-bit remainder at offset 4.
 
-### FixRatio ($0D0B)
+### FixRatio ($0E0B)
 
 ```
 Input:  Stack - Numerator (word)
@@ -315,7 +323,7 @@ Creates a fixed-point number from a ratio: `Result = Numerator / Denominator`
 
 The high word is `Numerator DIV Denominator`, the low word is the fractional remainder.
 
-### FixMul ($0E0B)
+### FixMul ($0F0B)
 
 ```
 Input:  Stack - X (Fixed) - multiplicand
@@ -326,7 +334,7 @@ Output: Stack - Result (Fixed) - product
 
 Multiplies two fixed-point numbers: `Result = X * Y`
 
-### FixDiv ($100B)
+### FixDiv ($110B)
 
 ```
 Input:  Stack - X (Fixed) - dividend
@@ -337,11 +345,11 @@ Output: Stack - Result (Fixed) - quotient
 
 Divides two fixed-point numbers: `Result = X / Y`
 
-### FracMul ($0F0B) / FracDiv ($110B)
+### FracMul ($100B) / FracDiv ($120B)
 
 Same calling convention as FixMul/FixDiv but uses Fract format (2.30).
 
-### FixRound ($120B)
+### FixRound ($130B)
 
 ```
 Input:  Stack - F (Fixed) - value to round
@@ -351,7 +359,7 @@ Output: Stack - Result (word) - rounded integer
 
 Rounds a fixed-point number to the nearest integer.
 
-### FracSqrt ($130B)
+### FracSqrt ($140B)
 
 ```
 Input:  Stack - X (Fract) - value (treated as unsigned)
@@ -361,7 +369,7 @@ Output: Stack - Result (Fract) - square root
 
 Computes square root. The leading two bits are treated as integer (unsigned interpretation).
 
-### FracCos ($140B) / FracSin ($150B)
+### FracCos ($150B) / FracSin ($160B)
 
 ```
 Input:  Stack - X (Fixed) - angle in radians
@@ -371,18 +379,18 @@ Output: Stack - Result (Fract) - cosine or sine value
 
 Computes trigonometric functions. Input is a fixed-point angle in radians.
 
-### FixATan2 ($160B)
+### FixATan2 ($170B)
 
 ```
-Input:  Stack - X (Fract) - x coordinate
-              - Y (Fract) - y coordinate
+Input:  Stack - X (4 bytes) - x coordinate
+              - Y (4 bytes) - y coordinate
 Output: Stack - Result (Fixed) - angle in radians [-PI to +PI]
         Accumulator - Error code
 ```
 
 Computes the arctangent of y/x, handling all quadrants correctly.
 
-### Int2Hex ($210B)
+### Int2Hex ($220B)
 
 ```
 Input:  Stack - Value (word) - integer to convert
@@ -394,7 +402,7 @@ Output: String filled with hex representation
 
 Converts integer to hexadecimal string (e.g., $1234 -> "1234").
 
-### Int2Dec ($250B)
+### Int2Dec ($260B)
 
 ```
 Input:  Stack - Value (word) - integer to convert
@@ -407,7 +415,7 @@ Output: String filled with decimal representation
 
 Converts integer to decimal string. String is right-justified with leading spaces.
 
-### Dec2Int ($270B)
+### Dec2Int ($280B)
 
 ```
 Input:  Stack - StrPtr (long) - pointer to input string
@@ -419,7 +427,7 @@ Output: Stack - Result (word) - converted value
 
 Parses a decimal string into an integer. Handles leading spaces, optional sign.
 
-### HexIt ($290B)
+### HexIt ($2A0B)
 
 ```
 Input:  Stack - Value (word) - value to convert
@@ -429,17 +437,17 @@ Output: Stack - Result (long) - 4 ASCII hex characters
 
 Returns 4 bytes representing the hex ASCII of the input word.
 
-Example: Input $1234 -> Output $31323334 ("1234" as ASCII bytes)
+For example, $1234 produces the four ASCII characters `1234`.
 
 ## Error Codes
 
 | Code | Name | Description |
 |------|------|-------------|
 | $0000 | noError | No error |
-| $0B01 | imBadParam | Invalid parameter (divide by zero) |
-| $0B02 | imBadChar | Invalid character in string |
+| $0B01 | imBadInptParam | Input parameter out of range |
+| $0B02 | imIllegalChar | Invalid character in string |
 | $0B03 | imOverflow | Result overflow |
-| $0B04 | imShortStr | String too short for result |
+| $0B04 | imStrOverflow | String too short for result |
 
 ## Source Correlation
 
@@ -461,56 +469,37 @@ Version: $0300 (3.0)
 
 ## Usage Examples
 
+These examples use the [Integer Math macros](../../../stdlib/toolbox/intmath.macros.asm)
+in 16-bit native mode. Include `stdlib/toolbox/intmath.macros.asm` once.
+The macros reserve result space and push the arguments. For a call with
+a result, the optional final operand stores it in memory. Omit that operand
+to leave the result on the stack.
+
 ### Basic Multiplication
 
 ```asm
-; Multiply two integers
-        PushWord #100           ; M1
-        PushWord #50            ; M2
-        _Multiply
-        PullLong Product        ; 5000 as long
+        _Multiply #100,#50,Product      ; 5000 in four bytes
+        _LongMul #100000,#50000,Wide    ; 5000000000 in eight bytes
 ```
 
 ### Fixed-Point Math
 
 ```asm
-; Calculate 2.5 * 1.5 = 3.75
-        PushLong #$00028000     ; 2.5 as Fixed
-        PushLong #$00018000     ; 1.5 as Fixed
-        _FixMul
-        PullLong Result         ; $0003C000 = 3.75
-
-; Calculate ratio 3/4 = 0.75
-        PushWord #3             ; Numerator
-        PushWord #4             ; Denominator
-        _FixRatio
-        PullLong Result         ; $0000C000 = 0.75
+        _FixMul #$00028000,#$00018000,Result    ; 2.5 * 1.5 = $0003C000
+        _FixRatio #3,#4,Result                  ; 3/4 = $0000C000
 ```
 
 ### Trigonometry
 
 ```asm
-; Calculate sin(PI/4) = 0.707...
-        PushLong #$0000C910     ; PI/4 in Fixed radians
-        _FracSin
-        PullLong Result         ; ~$2D413CCD = 0.707...
+        _FracSin #$0000C910,Result      ; sin(pi/4) is about 0.707 in 2.30
 ```
 
 ### Number Formatting
 
 ```asm
-; Convert integer to decimal string
-        PushWord #12345         ; Value
-        PushLong #StringBuffer  ; Output buffer
-        PushWord #6             ; Buffer length
-        PushWord #1             ; Signed
-        _Int2Dec
-
-; Convert hex string to long
-        PushLong #HexString     ; "FF00"
-        PushWord #4             ; String length
-        _Hex2Long
-        PullLong Value          ; $0000FF00
+        _Int2Dec #12345,#StringBuffer,#6,#1    ; six-byte output buffer
+        _Hex2Long #HexString,#4,Value          ; "FF00" gives $0000FF00
 ```
 
 ## Cross-References
@@ -526,7 +515,6 @@ Version: $0300 (3.0)
 - QuickDraw ($04) - Coordinate calculations
 - Font Manager ($1B) - Font scaling
 - Print Manager ($13) - Page calculations
-- Animation Toolset ($22) - Sprite positioning
 - Applications requiring fixed-point math
 
 ### Related Tools
@@ -535,4 +523,4 @@ Version: $0300 (3.0)
 
 ---
 *Documentation Version: 2.0*
-*Last Updated: 2026-01-26*
+*Last Updated: 2026-12-31*
