@@ -57,6 +57,7 @@ typedef struct {
     bool func_is_saveds;        /* Current function is __saveds (callback):
                                  * prologue saves caller DP+DBR and sets DBR=$00;
                                  * epilogue restores both before the return. */
+    bool freestanding;          /* Skip implicit dispatch based on a function name */
     bool in_function;           /* Inside a function body */
     int error_count;
     const char *current_file;
@@ -3555,10 +3556,10 @@ static void emit_expression(sema_ctx_t *ctx, const cc_ast_t *node) {
 
         case AST_CALL: {
             /* Check for C math built-in functions first */
-            if (try_emit_math_builtin(ctx, node))
+            if (!ctx->freestanding && try_emit_math_builtin(ctx, node))
                 break;
             /* Check for C string/memory built-in functions */
-            if (try_emit_string_builtin(ctx, node))
+            if (!ctx->freestanding && try_emit_string_builtin(ctx, node))
                 break;
 
             /* Determine the callee's calling convention.  A `pascal`-typed
@@ -3716,7 +3717,8 @@ static void emit_expression(sema_ctx_t *ctx, const cc_ast_t *node) {
                  * pointer is patched into the inline slot.  Type-check the arg
                  * count (must be 1) fail-loud.  ADDITIVE: a non-GS/OS name
                  * falls through to the toolbox / JSL paths unchanged. */
-                const sig_gsos_t *gcall = sigdb_find_gsos(node->left->name);
+                const sig_gsos_t *gcall = ctx->freestanding ? NULL
+                                         : sigdb_find_gsos(node->left->name);
                 if (gcall) {
                     if (node->child_count != 1) {
                         char gmsg[160];
@@ -3731,7 +3733,8 @@ static void emit_expression(sema_ctx_t *ctx, const cc_ast_t *node) {
                     break;
                 }
 
-                const sig_tool_t *tool = sigdb_find_tool(node->left->name);
+                const sig_tool_t *tool = ctx->freestanding ? NULL
+                                        : sigdb_find_tool(node->left->name);
                 if (tool) {
                     int param_words[64];
                     int nkinds = (int)tool->nparams;
@@ -3991,7 +3994,7 @@ static int string_builtin_result_bytes(const cc_ast_t *node) {
 static void discard_expr_value(sema_ctx_t *ctx, cc_ast_t *expr) {
     if (!expr) return;
     /* A lowered built-in leaves its own result, declared or not. */
-    int builtin = string_builtin_result_bytes(expr);
+    int builtin = ctx->freestanding ? 0 : string_builtin_result_bytes(expr);
     if (builtin) {
         if (builtin > 0) cg_emit_pop(ctx->builder, builtin);
         return;
@@ -5014,7 +5017,8 @@ static void emit_global_decl(sema_ctx_t *ctx, const cc_ast_t *node) {
  * Public API
  *===========================================================================*/
 
-int cc_sema_emit(cc_ast_t *ast, cg_builder_t *builder, const char *filename) {
+int cc_sema_emit(cc_ast_t *ast, cg_builder_t *builder, const char *filename,
+                 bool freestanding) {
     if (!ast || !builder) return -1;
 
     sema_ctx_t ctx;
@@ -5023,6 +5027,7 @@ int cc_sema_emit(cc_ast_t *ast, cg_builder_t *builder, const char *filename) {
     ctx.break_label = -1;
     ctx.continue_label = -1;
     ctx.current_file = filename;
+    ctx.freestanding = freestanding;
     {   /* CC-08: FNV-1a of the source path names this unit's internal symbols. */
         uint32_t h = 2166136261u;
         for (const char *c = filename ? filename : ""; *c; c++) {

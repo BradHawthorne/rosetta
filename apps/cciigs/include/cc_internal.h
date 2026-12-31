@@ -808,7 +808,8 @@ int cc_init_walk(const cc_ast_t *init, const cc_type_t *type,
 
 /** Walk the AST and emit p-code IR via the libcg builder.
  *  Returns the number of semantic errors encountered. */
-int cc_sema_emit(cc_ast_t *ast, struct cg_builder *builder, const char *filename);
+int cc_sema_emit(cc_ast_t *ast, struct cg_builder *builder, const char *filename,
+                 bool freestanding);
 
 /*===========================================================================
  * Compiler Driver
@@ -837,6 +838,7 @@ typedef struct {
     bool debug_info;            /* -g: emit debug info */
     bool warnings_as_errors;    /* -Werror */
     bool fixed_point;           /* -ffixed: use 16.16 fixed-point instead of SANE */
+    bool freestanding;          /* -ffreestanding disables implicit firmware/library calls */
     bool gnu_extensions;        /* --std=gnu*, -fgnu-extensions: GNU mode (off by default) */
     bool mpw_shape;             /* --shape=mpw: MPW IIGS C's code sequences (default: ideal) */
     bool stack_gen;             /* --gen=stack: the stack generator only (CG-acc-default) */

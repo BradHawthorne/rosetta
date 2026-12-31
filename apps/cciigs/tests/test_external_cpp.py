@@ -65,6 +65,13 @@ def checks():
         out.append(("line_directive", "renamed.c:100:" in r.stderr, r.stderr.strip()))
         if not TOOL:
             return out
+        with open(c, "w", newline="\n") as f:
+            f.write("int is_hosted = __STDC_HOSTED__;\n")
+        for flag, value in (("-ffreestanding", "0"), ("-fhosted", "1")):
+            r = run([CC, "--cpp=" + TOOL, flag, "-E", c])
+            out.append(("external_" + flag[2:], r.returncode == 0
+                        and "intis_hosted=" + value + ";" in "".join(r.stdout.split())
+                        and "redefined" not in r.stderr, r.stderr.strip() or r.stdout.strip()[-200:]))
         with open(os.path.join(tmp, "hdr.h"), "w", newline="\n") as f:
             f.write("/* line 1 */\n/* line 2 */\nint h = undeclared_in_header;\n")
         with open(c, "w", newline="\n") as f:
