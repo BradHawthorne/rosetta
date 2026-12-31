@@ -45,90 +45,14 @@ Precision: ~0.000000001
 
 ## Tool Calls
 
-### Initialization
+Use the [Integer Math API](../../../api/toolbox/INTEGER_MATH.md#function-reference)
+for selectors, argument widths and result sizes. The local
+[function map](FUNCTION_MAP.md#integer-math-call-table) lists the same calls
+in ROM index order, including the two spare slots.
 
-| Call | Number | Description |
-|------|--------|-------------|
-| IMBootInit | $010B | Boot initialization |
-| IMStartUp | $020B | Start (no-op) |
-| IMShutDown | $030B | Shutdown (no-op) |
-| IMVersion | $040B | Returns $0300 |
-| IMStatus | $050B | Returns $FFFF (always active) |
-| IMReset | $050B | Reset |
-
-### 16-bit Operations
-
-| Call | Number | Description |
-|------|--------|-------------|
-| Multiply | $090B | Unsigned 16x16 -> 32 multiply |
-| SDivide | $0A0B | Signed 16/16 division |
-| UDivide | $0B0B | Unsigned 16/16 division |
-
-### 32-bit Operations
-
-| Call | Number | Description |
-|------|--------|-------------|
-| LongMul | $0C0B | 32x32 -> 64 multiply |
-| LongDiv | $0D0B | 32/32 division |
-
-### Fixed-Point Operations
-
-| Call | Number | Description |
-|------|--------|-------------|
-| FixRatio | $0E0B | Create fixed from ratio |
-| FixMul | $0F0B | Fixed multiply |
-| FixDiv | $100B | Fixed divide |
-| FixRound | $110B | Round fixed to integer |
-
-### Fractional Operations
-
-| Call | Number | Description |
-|------|--------|-------------|
-| FracMul | $120B | Fractional multiply |
-| FracDiv | $130B | Fractional divide |
-| FracSqrt | $140B | Fractional square root |
-
-### Trigonometric Functions
-
-| Call | Number | Description |
-|------|--------|-------------|
-| FracCos | $150B | Cosine (returns Fract) |
-| FracSin | $160B | Sine (returns Fract) |
-| FixATan2 | $170B | Arctangent (returns Fixed) |
-
-### Type Conversions
-
-| Call | Number | Description |
-|------|--------|-------------|
-| HiWord | $180B | Get high word of long |
-| LoWord | $190B | Get low word of long |
-| Long2Fix | $1A0B | Long to Fixed |
-| Fix2Long | $1B0B | Fixed to Long (rounds) |
-| Fix2Frac | $1C0B | Fixed to Fract |
-| Frac2Fix | $1D0B | Fract to Fixed |
-
-### Extended Conversions
-
-| Call | Number | Description |
-|------|--------|-------------|
-| Fix2X | $1E0B | Fixed to 80-bit Extended |
-| Frac2X | $1F0B | Fract to Extended |
-| X2Fix | $200B | Extended to Fixed |
-| X2Frac | $210B | Extended to Fract |
-
-### String Conversions
-
-| Call | Number | Description |
-|------|--------|-------------|
-| Int2Hex | $220B | 16-bit to hex string |
-| Long2Hex | $230B | 32-bit to hex string |
-| Hex2Int | $240B | Hex string to 16-bit |
-| Hex2Long | $250B | Hex string to 32-bit |
-| Int2Dec | $260B | 16-bit to decimal string |
-| Long2Dec | $270B | 32-bit to decimal string |
-| Dec2Int | $280B | Decimal string to 16-bit |
-| Dec2Long | $290B | Decimal string to 32-bit |
-| HexIt | $2A0B | Word to 4-char hex ASCII |
+The caller reserves the result space before pushing arguments. Load the
+selector into X, then call `JSL $E10000`. For details, see
+[Call conventions](FUNCTION_MAP.md#call-conventions).
 
 ## Algorithms
 
@@ -138,20 +62,20 @@ Precision: ~0.000000001
 16-bit Multiply:
   Uses shift-and-add
   17 iterations
-  Result in A:Result pair
+  Stack result is a 32-bit product
 
 32-bit Multiply:
   Uses shift-and-add
   33 iterations
-  Result in 64-bit pair
+  Stack result is a 64-bit product, low half first
 ```
 
 ### Division Algorithm
 
 ```
-Division (Non-restoring):
+Division:
   16 or 32 iterations
-  Quotient and remainder returned
+  Pull the quotient first, then the remainder
   Divide by zero: carry set
 ```
 
@@ -171,24 +95,19 @@ ATan2:
 
 ## Usage Examples
 
+These calls use the [Integer Math macros](../../../../stdlib/toolbox/intmath.macros.asm)
+in 16-bit native mode. Each destination holds four bytes.
+
 ### Fixed-Point Multiply
 
-```
-Multiply 1.5 * 2.0:
-  Push $00018000  ; 1.5
-  Push $00020000  ; 2.0
-  _FixMul
-  ; Result = $00030000 (3.0)
+```asm
+        _FixMul #$00018000,#$00020000,Result    ; 1.5 * 2.0 = $00030000
 ```
 
 ### Angle Calculation
 
-```
-Calculate angle to (3, 4):
-  Push 3  ; x
-  Push 4  ; y
-  _FixATan2
-  ; Result = angle in radians
+```asm
+        _FixATan2 #3,#4,Angle   ; two 32-bit coordinates, result in Fixed radians
 ```
 
 ## Source Files
