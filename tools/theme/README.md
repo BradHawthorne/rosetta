@@ -58,6 +58,7 @@ changed.
 | `ksimport.py`      | classic-Mac resource-fork reader → `.theme` (color tables + provenance + `PICT`/`cicn`/`ppat` art) |
 | `pictdecode.py`    | vendored QuickDraw decoder — `PICT` (packType 1/2/3/4, 512-B header), `cicn`, `ppat` |
 | `iconconv.py` / `icon_preview.py` | Mac color-icon (`cicn`) → RGBA converter + IIgs-icon viewer |
+| `test_pictdecode_cicn.py` | synthetic regression tests for color-icon masks, color tables and pixel depths |
 | `test_theme_deploy.py` | deterministic rail: PVSC bundle → reziigs resource → `diskiigs add-forked` → extract, round-trip |
 | `SCHEME_FORMAT.md` | the locked `.scheme` container spec + widget-role vocabulary (the porting/audit target) |
 | `THEME_MAPPING_OVERLAY.md` | the lossless source→PVSC mapping ledger (which source pieces map to which roles) |

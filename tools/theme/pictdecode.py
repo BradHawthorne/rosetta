@@ -69,15 +69,22 @@ def _read_packed_rows(d, i, rb, h, expected, packed, word):
         rows.append(_packbits_words(chunk, expected) if word else _packbits(chunk, 0, expected)[0])
     return rows, i
 
-def _color_table(d, i):
+def _color_table(d, i, sparse=False):
+    """Read a ColorTable. Device tables index by position; others by each entry's value.
+    sparse=True returns a dict that keeps every index and tolerates a truncated table,
+    preserving the cicn decoder's support for sparse pixel values."""
     ctSeed, ctFlags, ctSize = struct.unpack_from('>IHH', d, i); i += 8
     n = ctSize + 1
-    pal = [None] * n
+    pal = {} if sparse else [None] * n
     for k in range(n):
+        if sparse and i + 8 > len(d):
+            break
         val, r, g, b = struct.unpack_from('>HHHH', d, i); i += 8
         idx = k if (ctFlags & 0x8000) else val
-        if 0 <= idx < n:
+        if sparse or 0 <= idx < n:
             pal[idx] = (r >> 8, g >> 8, b >> 8)
+    if sparse:
+        return pal, i
     return [c or (0, 0, 0) for c in pal], i
 
 def _indexed_image(rows, w, h, depth, pal):
@@ -288,8 +295,9 @@ def _v1(d, i):
         return None
 
 
-def _bits_to_alpha(maskbytes, w, h):
-    rb = (w + 7) // 8
+def _bits_to_alpha(maskbytes, w, h, rb=None):
+    if rb is None:
+        rb = (w + 7) // 8
     a = bytearray(w * h)
     for y in range(h):
         for x in range(w):
@@ -301,7 +309,7 @@ def _bits_to_alpha(maskbytes, w, h):
 
 
 def cicn_png(d):
-    """'cicn' (color icon) -> PIL RGBA (alpha from the embedded 1-bit mask). 1/4/8-bit."""
+    """'cicn' (color icon) -> PIL RGBA (alpha from the embedded 1-bit mask). 1/2/4/8-bit."""
     try:
         if len(d) < 82:
             return None
@@ -309,8 +317,9 @@ def cicn_png(d):
         t, l, bm, rt = struct.unpack_from('>hhhh', d, 6)
         pm_depth, = struct.unpack_from('>H', d, 4 + 2 + 8 + 2 + 2 + 4 + 4 + 4 + 2)  # pixelSize
         W = rt - l; H = bm - t
-        mask_rb, = struct.unpack_from('>H', d, 50 + 4)
-        bw_rb,   = struct.unpack_from('>H', d, 64 + 4)
+        # Each embedded BitMap (iconMask and iconBMap) has its own row stride.
+        mask_rb, = struct.unpack_from('>H', d, 50 + 4); mask_rb &= 0x3fff
+        bw_rb,   = struct.unpack_from('>H', d, 64 + 4); bw_rb &= 0x3fff
         if W <= 0 or H <= 0 or W > 256 or H > 256:
             return None
         p = 82
@@ -318,15 +327,9 @@ def cicn_png(d):
         p += bw_rb * H                                          # bw bitmap (skip)
         if p + 8 > len(d):
             return None
-        ctSeed, ctFlags, ctSize = struct.unpack_from('>IHH', d, p); p += 8
-        pal = {}
-        for _ in range(ctSize + 1):
-            if p + 8 > len(d):
-                break
-            val, r, g, b = struct.unpack_from('>HHHH', d, p); p += 8
-            pal[val] = (r >> 8, g >> 8, b >> 8)
+        pal, p = _color_table(d, p, sparse=True)
         pix = d[p:p + pm_rowbytes * H]
-        a = _bits_to_alpha(mask, W, H) if mask_rb else bytes([255] * (W * H))
+        a = _bits_to_alpha(mask, W, H, mask_rb) if mask_rb else bytes([255] * (W * H))
         out = bytearray(W * H * 4)
         for y in range(H):
             for x in range(W):

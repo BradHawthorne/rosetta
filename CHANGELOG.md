@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Color-icon decoding now uses each embedded monochrome bitmap's stored row
+  width and honors device-order color tables, while keeping sparse indexed
+  color tables working.
+
 ## [3.2.2] - 2026-12-29
 
 ### Fixed

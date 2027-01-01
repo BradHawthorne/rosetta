@@ -4381,6 +4381,15 @@ if(LIB65816_BUILD_TESTS AND TARGET asmiigs)
             TIMEOUT 300)
     endif()
 
+    if(Python3_EXECUTABLE)
+        add_test(NAME theme_pictdecode_cicn
+            COMMAND ${ROSETTA_TEST_WRAP} ${Python3_EXECUTABLE} -B
+                    ${CMAKE_SOURCE_DIR}/tools/theme/test_pictdecode_cicn.py)
+        set_tests_properties(theme_pictdecode_cicn PROPERTIES
+            LABELS "theme;regression"
+            TIMEOUT 120)
+    endif()
+
     # Ledger L65-13: the complete cc/pc -> asm -> link pipeline. Positional
     # GLOBAL emission removes the former two-failure allowance.
     if(Python3_EXECUTABLE AND TARGET cciigs AND TARGET pciigs
