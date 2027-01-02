@@ -277,6 +277,7 @@ cc_type_t *cc_type_struct(const char *tag) {
     cc_type_t *t = cc_type_alloc();
     if (!t) return NULL;
     t->kind = TYPE_STRUCT;
+    t->record_decl = t;
     t->tag = tag ? strdup(tag) : NULL;
     t->size = 0;
     return t;
@@ -286,6 +287,7 @@ cc_type_t *cc_type_union(const char *tag) {
     cc_type_t *t = cc_type_alloc();
     if (!t) return NULL;
     t->kind = TYPE_UNION;
+    t->record_decl = t;
     t->tag = tag ? strdup(tag) : NULL;
     t->size = 0;
     return t;

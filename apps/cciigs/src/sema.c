@@ -91,23 +91,9 @@ typedef struct {
  * Type Mapping: C type → libcg type
  *===========================================================================*/
 
-/* Phase 4 — byref-struct ABI: structs/unions larger than 4 bytes are
- * passed by address (caller pushes &source; callee receives a 4-byte
- * pointer slot whose "value" is the source address).  This mirrors
- * pciigs's `is_record_byref` convention for Pascal records > 4 bytes.
- * Structs of exact size 4 fit in the existing CG_TYPE_LONG / 4-byte
- * value-push convention; structs of size 1-3 also get byref treatment
- * to keep the receive-side code uniform (the 4-byte address is always
- * what the callee gets for a struct/union param).
- *
- * ISSUE-008 STATUS (T0, 2026-06-19): the byref-struct ABI receive-side is
- * NOT complete, so passing OR returning a struct/union BY VALUE is rejected
- * with a clean compile error (see AST_RETURN, the struct-assign branch, and
- * the arg-push loop) rather than silently miscompiled.  USE THE OUT-POINTER
- * CONVENTION: instead of `struct T f(...)` / `f(struct T v)`, write
- * `void f(struct T *out, ...)` / `f(struct T *p)`.  The full hidden-result-
- * pointer (sret) ABI is the deferred T1 fix; land it only when a host feature
- * genuinely needs by-value structs. */
+/* ISSUE-008: only exact four-byte records use the value ABI. Other record
+ * sizes require a return buffer and a coordinated change to both ends of
+ * the call. Reject those uses and recommend an explicit pointer. */
 static bool cc_is_byref_struct(const cc_type_t *t) {
     return t && (t->kind == TYPE_STRUCT || t->kind == TYPE_UNION)
            && t->size != 4;
@@ -131,7 +117,7 @@ static cg_type_t cc_to_cg_type(const cc_type_t *t) {
                                           : CG_TYPE_WORD; /* else int-sized */
         case TYPE_BOOL:    return CG_TYPE_UBYTE;     /* _Bool is 1-byte unsigned */
         case TYPE_STRUCT:
-        case TYPE_UNION:   return CG_TYPE_LONG;      /* Structs passed by address */
+        case TYPE_UNION:   return CG_TYPE_LONG;      /* Exact four-byte record value */
         case TYPE_FUNCTION: return CG_TYPE_POINTER;
         default:           return CG_TYPE_WORD;
     }
@@ -300,7 +286,7 @@ static void emit_expression(sema_ctx_t *ctx, const cc_ast_t *node);
 static void emit_scalar_to_bool(sema_ctx_t *ctx, cg_type_t cgt);
 static void emit_statement(sema_ctx_t *ctx, const cc_ast_t *node);
 static void emit_lvalue(sema_ctx_t *ctx, const cc_ast_t *node);
-static void emit_struct_source(sema_ctx_t *ctx, const cc_ast_t *node);
+static void emit_struct_store(sema_ctx_t *ctx, const cc_ast_t *value, const cc_type_t *dest);
 static void emit_condition(sema_ctx_t *ctx, const cc_ast_t *node);
 static void discard_expr_value(sema_ctx_t *ctx, cc_ast_t *expr);
 static void emit_bitfield_store(sema_ctx_t *ctx, const cc_member_t *bf, const cc_ast_t *v);
@@ -643,8 +629,10 @@ static bool iw_whole_value(const cc_ast_t *e, const cc_type_t *sub) {
         e->kind == AST_INIT_LIST || e->kind == AST_DESIG_INIT || e->kind == AST_STRING_LIT)
         return false;
     const cc_type_t *et = e->type ? e->type : cc_typeof_expr((cc_ast_t *)e);
-    return et && cc_type_is_struct_or_union(et) &&
-           (et == sub || cc_type_equal((cc_type_t *)et, (cc_type_t *)sub));
+    /* A top-level qualifier makes a shallow type copy. Preserve the
+     * identity of the declaration, including anonymous typedef records. */
+    return et && et->kind == sub->kind && et->size == sub->size &&
+           (et == sub || (et->record_decl && et->record_decl == sub->record_decl));
 }
 
 static void iw_leaf(const init_walk_t *w, const cc_ast_t *value, const cc_type_t *type,
@@ -1031,15 +1019,8 @@ static void auto_leaf(init_sink_t *base, const cc_ast_t *value, const cc_type_t 
         return;
     }
     if (cc_type_is_struct_or_union(type)) {
-        /* a whole member from an expression of its type: a block copy */
-        if (v->kind == AST_CALL) {
-            sema_error(ctx, v, "initialization from a by-value struct result is not "
-                               "supported; assign through an out-pointer (e.g. f(&dst))");
-            return;
-        }
         cg_emit_addr_local(ctx->builder, addr);
-        emit_struct_source(ctx, v);
-        cg_emit_block_move(ctx->builder, type->size);
+        emit_struct_store(ctx, v, type);
         return;
     }
     cg_emit_addr_local(ctx->builder, addr);
@@ -2288,15 +2269,27 @@ static void emit_scalar_to_bool(sema_ctx_t *ctx, cg_type_t cgt) {
     cg_emit_compare(ctx->builder, PC_NEQ, cgt);
 }
 
-/* The address a struct or union value is copied from.  An lvalue has its own;
- * a conditional's value is one of its arms, so its address is the chosen
- * arm's (C 6.5.15p4), and a comma's is its right operand's.  Neither is an
- * lvalue, so this serves only the places a struct value is read and copied
- * -- assignment and initialization -- and emit_lvalue still refuses them as
- * targets.  `s = c ? s1 : s2;` was "expression is not an lvalue" (CC-51). */
 static bool expr_has_side_effects(const cc_ast_t *n);
 
-static void emit_struct_source(sema_ctx_t *ctx, const cc_ast_t *node) {
+static bool record_call_value(const cc_ast_t *node, const cc_type_t *dest) {
+    return node && node->kind == AST_CALL && dest && dest->size == 4 &&
+           iw_whole_value(node, dest);
+}
+
+/* The destination address is already on the stack. A call returning
+ * exactly four bytes leaves the value itself there, so store it once
+ * without taking its address. Other record copies retain their own size. */
+static void emit_struct_store(sema_ctx_t *ctx, const cc_ast_t *node, const cc_type_t *dest) {
+    if (node && node->kind == AST_CALL) {
+        if (!record_call_value(node, dest)) {
+            sema_error(ctx, node, "by-value struct result requires a matching four-byte "
+                                   "struct or union; use an out-pointer for other sizes");
+            return;
+        }
+        emit_expression(ctx, node);
+        cg_emit_store_indirect(ctx->builder, CG_TYPE_LONG);
+        return;
+    }
     if (node && node->kind == AST_ASSIGN && node->left) {
         /* Ledger CC-75: the value of a struct assignment is its left operand
          * after the store (C99 6.5.16p3), so `x = y = z` copies z into y,
@@ -2315,10 +2308,10 @@ static void emit_struct_source(sema_ctx_t *ctx, const cc_ast_t *node) {
             }
             if (tmp >= 0) cg_emit_load_local(ctx->builder, tmp, CG_TYPE_POINTER);
             else emit_lvalue(ctx, node->left);
-            emit_struct_source(ctx, node->right);
-            cg_emit_block_move(ctx->builder, t->size);
+            emit_struct_store(ctx, node->right, t);
             if (tmp >= 0) cg_emit_load_local(ctx->builder, tmp, CG_TYPE_POINTER);
             else emit_lvalue(ctx, node->left);
+            cg_emit_block_move(ctx->builder, dest->size);
             return;
         }
     }
@@ -2327,20 +2320,21 @@ static void emit_struct_source(sema_ctx_t *ctx, const cc_ast_t *node) {
         int end_label = cg_new_label(ctx->builder);
         emit_condition(ctx, node->cond);
         cg_emit_fjp(ctx->builder, else_label);
-        emit_struct_source(ctx, node->left);
+        emit_struct_store(ctx, node->left, dest);
         cg_emit_ujp(ctx->builder, end_label);
         cg_emit_label(ctx->builder, else_label);
-        emit_struct_source(ctx, node->right);
+        emit_struct_store(ctx, node->right, dest);
         cg_emit_label(ctx->builder, end_label);
         return;
     }
     if (node && node->kind == AST_COMMA) {
         emit_expression(ctx, node->left);
         discard_expr_value(ctx, node->left);
-        emit_struct_source(ctx, node->right);
+        emit_struct_store(ctx, node->right, dest);
         return;
     }
     emit_lvalue(ctx, node);
+    cg_emit_block_move(ctx->builder, dest->size);
 }
 
 static void emit_condition(sema_ctx_t *ctx, const cc_ast_t *node) {
@@ -3063,23 +3057,14 @@ static void emit_expression(sema_ctx_t *ctx, const cc_ast_t *node) {
                     emit_expression(ctx, node->left);
                 }
                 break;
-            } else if (assign_type && (assign_type->kind == TYPE_STRUCT || assign_type->kind == TYPE_UNION)) {
-                /* Struct/union assignment: always block copy (scalar path would
-                 * use CG_TYPE_LONG which overwrites past small structs) */
-                if (node->right && node->right->kind == AST_CALL) {
-                    /* ISSUE-008 T0 fail-loud: a by-value struct RESULT (from a call) is not a
-                     * valid block-copy source, and the by-value-return ABI is unsupported.
-                     * Error cleanly instead of the generic "not an lvalue".  Workaround:
-                     * assign through an out-pointer, e.g. f(&dst). */
-                    sema_error(ctx, node, "assignment from a by-value struct result is not "
-                                          "supported; assign through an out-pointer (e.g. f(&dst))");
-                } else {
-                    emit_lvalue(ctx, node->left);     /* dest address */
-                    emit_struct_source(ctx, node->right);    /* source address */
-                    cg_emit_block_move(ctx->builder, assign_type->size);
-                }
+            } else if (assign_type && cc_type_is_struct_or_union(assign_type) &&
+                       !record_call_value(node->right, assign_type)) {
+                emit_lvalue(ctx, node->left);
+                emit_struct_store(ctx, node->right, assign_type);
             } else {
-                /* Scalar assignment: push address, push value, store indirect.
+                /* Scalar or exact four-byte record call result: push address,
+                 * push value, store indirect. Both need the same protection
+                 * against double evaluation in a volatile assignment.
                  * The assignment expression's value must remain on the stack
                  * after the store.  Previously this was done by re-reading the
                  * lvalue (emit_expression of the left side), which causes a
@@ -4703,18 +4688,8 @@ static void emit_statement(sema_ctx_t *ctx, const cc_ast_t *node) {
                         /* the initializer engine: stores, and zero for the rest (CC-14) */
                         auto_init(ctx, node->init, node->type, node->sym->offset);
                     } else if (node->init && cc_type_is_struct_or_union(node->type)) {
-                        /* Ledger CC-76: a struct or union initialized from an
-                         * expression of its type is a block copy, as in
-                         * assignment; the scalar path below stored four bytes. */
-                        if (node->init->kind == AST_CALL) {
-                            sema_error(ctx, node->init, "initialization from a by-value "
-                                       "struct result is not supported; assign through "
-                                       "an out-pointer (e.g. f(&dst))");
-                        } else {
-                            cg_emit_addr_local(ctx->builder, node->sym->offset);
-                            emit_struct_source(ctx, node->init);
-                            cg_emit_block_move(ctx->builder, node->type->size);
-                        }
+                        cg_emit_addr_local(ctx->builder, node->sym->offset);
+                        emit_struct_store(ctx, node->init, node->type);
                     } else if (node->init) {
                         cg_emit_addr_local(ctx->builder, node->sym->offset);
                         emit_expression(ctx, node->init);

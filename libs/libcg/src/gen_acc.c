@@ -4231,7 +4231,7 @@ static void acc_dispatch(cg_emitter_t *e, const cg_ir_node_t *n, int dflt) {
     cg_emit_raw(e, buf);
 }
 
-static char acc_reason[96];
+static char acc_reason[128];
 
 const char *cg_acc_reason(void) {
     return acc_reason;
