@@ -196,6 +196,20 @@ if(Python3_Interpreter_FOUND AND TARGET cciigs)
                 --cciigs $<TARGET_FILE:cciigs>)
     set_tests_properties(cciigs_diagnostic_locations PROPERTIES
         LABELS "cciigs;regression;diagnostics" TIMEOUT 120)
+    # Ledger CC-void-value: a void expression has no value (C99 6.3.2.2), so
+    # using one -- emit() == 0, !emit(), int x = emit(), (int)emit() -- is an
+    # error naming its line; discarded uses and the legal forms still compile,
+    # and the legal forms plus an int-returning u_write-style compare run.
+    add_test(NAME cciigs_void_value_diag
+        COMMAND ${ROSETTA_TEST_WRAP} ${Python3_EXECUTABLE} -I
+                ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_void_value_diag.py
+                --cciigs $<TARGET_FILE:cciigs>
+                --asmiigs $<TARGET_FILE:asmiigs>
+                --linkiigs $<TARGET_FILE:linkiigs>
+                --sim $<TARGET_FILE:sim_runner>
+                --rt ${CMAKE_BINARY_DIR}/stdlib/rt.omf)
+    set_tests_properties(cciigs_void_value_diag PROPERTIES
+        LABELS "cciigs;regression;diagnostics" TIMEOUT 180)
     # Ledger CC-06 / CC-07.  `-E` set a flag nothing read, so it ran a full
     # compile; and every libcg capacity check was a bare `return;` -- the worst
     # being the peephole's fixed 4096-line buffer, which at -O1/-O2 discarded a

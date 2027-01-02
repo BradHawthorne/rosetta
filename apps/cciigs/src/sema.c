@@ -5010,6 +5010,195 @@ static void emit_global_decl(sema_ctx_t *ctx, const cc_ast_t *node) {
     }
 }
 
+
+/* Ledger CC-void-value.  ISO C 6.3.2.2p1: a void expression "has no value",
+ * and 6.5.9p2 (and the other operator constraints) require operands that have
+ * one.  cciigs accepted every use of a void result -- emit() == 0, !emit(),
+ * int x = emit(), f(emit()) -- and generated code that consumed a result the
+ * void call never pushed (a PLA of the caller's stack), so the program ran
+ * with a corrupted stack.  Check the tree before code generation: a void
+ * expression is allowed only where its value is discarded (an expression
+ * statement, the left operand of a comma, the operand of a cast to void, a
+ * for-loop initializer or step) or returned from a void function (a C99
+ * constraint violation that cciigs has always accepted; kept for
+ * compatibility).  A conditional with one void arm is invalid anywhere. */
+static bool vv_is_void(const cc_ast_t *e) {
+    return e && cc_type_is_void(cc_typeof_expr((cc_ast_t *)e));
+}
+
+static void vv_stmt(sema_ctx_t *ctx, const cc_ast_t *s, bool void_fn);
+static void vv_expr(sema_ctx_t *ctx, const cc_ast_t *e, bool discarded, bool void_fn);
+
+static void vv_used(sema_ctx_t *ctx, const cc_ast_t *e, bool void_fn) {
+    vv_expr(ctx, e, false, void_fn);
+}
+
+static void vv_expr(sema_ctx_t *ctx, const cc_ast_t *e, bool discarded, bool void_fn) {
+    if (!e) return;
+    switch (e->kind) {
+        case AST_COMMA:
+            vv_expr(ctx, e->left, true, void_fn);
+            vv_expr(ctx, e->right, discarded, void_fn);
+            return;
+        case AST_CAST:
+            if (e->type && e->type->kind == TYPE_VOID) {
+                vv_expr(ctx, e->left, true, void_fn);
+                return;
+            }
+            if (vv_is_void(e->left)) {
+                sema_error(ctx, e, "cast operand has void type");
+                vv_expr(ctx, e->left, true, void_fn);
+                return;
+            }
+            vv_used(ctx, e->left, void_fn);
+            return;
+        case AST_TERNARY: {
+            bool lv = vv_is_void(e->left), rv = vv_is_void(e->right);
+            bool mixed = lv != rv;
+            vv_used(ctx, e->cond, void_fn);
+            if (mixed)
+                sema_error(ctx, e, "type mismatch in conditional expression "
+                                   "(one arm has void type, the other does not)");
+            if (!discarded && lv && rv)
+                sema_error(ctx, e, "void value not ignored as it ought to be");
+            /* A void arm is consumed by the conditional itself; it is not a
+             * separate use of a void value. */
+            vv_expr(ctx, e->left, discarded || lv, void_fn);
+            vv_expr(ctx, e->right, discarded || rv, void_fn);
+            return;
+        }
+        case AST_SIZEOF_EXPR:
+            /* Not evaluated; sizeof of a void expression keeps its warning.
+             * Whatever is inside the operand is still checked. */
+            vv_expr(ctx, e->left, true, void_fn);
+            return;
+        default:
+            break;
+    }
+
+    if (!discarded && vv_is_void(e) && e->kind == AST_CALL) {
+        sema_error(ctx, e, "void value not ignored as it ought to be");
+        discarded = true;   /* reported once; still check the arguments */
+    }
+
+    switch (e->kind) {
+        case AST_CALL:
+            for (int i = 0; i < e->child_count; i++)
+                vv_used(ctx, e->children[i], void_fn);
+            break;
+        case AST_BINARY:
+        case AST_ASSIGN:
+        case AST_COMPOUND_ASSIGN:
+        case AST_SUBSCRIPT:
+            vv_used(ctx, e->left, void_fn);
+            vv_used(ctx, e->right, void_fn);
+            break;
+        case AST_UNARY:
+        case AST_PRE_INC:
+        case AST_PRE_DEC:
+        case AST_POST_INC:
+        case AST_POST_DEC:
+        case AST_ADDR_OF:
+        case AST_DEREF:
+        case AST_MEMBER:
+        case AST_ARROW:
+        case AST_VA_ARG:
+            vv_used(ctx, e->left, void_fn);
+            break;
+        case AST_COMPOUND_LIT:
+            if (e->init) vv_stmt(ctx, e->init, void_fn);
+            for (int i = 0; i < e->child_count; i++)
+                vv_stmt(ctx, e->children[i], void_fn);
+            break;
+        default:
+            break;
+    }
+}
+
+static void vv_init(sema_ctx_t *ctx, const cc_ast_t *in, bool void_fn) {
+    if (!in) return;
+    if (in->kind == AST_INIT_LIST || in->kind == AST_DESIG_INIT) {
+        vv_stmt(ctx, in, void_fn);
+        return;
+    }
+    vv_used(ctx, in, void_fn);
+}
+
+static void vv_stmt(sema_ctx_t *ctx, const cc_ast_t *s, bool void_fn) {
+    if (!s) return;
+    switch (s->kind) {
+        case AST_COMPOUND:
+            for (int i = 0; i < s->child_count; i++)
+                vv_stmt(ctx, s->children[i], void_fn);
+            break;
+        case AST_EXPR_STMT:
+            vv_expr(ctx, s->left, true, void_fn);
+            break;
+        case AST_IF:
+        case AST_WHILE:
+            vv_used(ctx, s->cond, void_fn);
+            vv_stmt(ctx, s->body, void_fn);
+            vv_stmt(ctx, s->left, void_fn);
+            vv_stmt(ctx, s->right, void_fn);
+            break;
+        case AST_DO_WHILE:
+            vv_stmt(ctx, s->body, void_fn);
+            vv_used(ctx, s->cond, void_fn);
+            break;
+        case AST_FOR:
+            if (s->init && s->init->kind == AST_VAR_DECL) {
+                for (const cc_ast_t *vd = s->init; vd; vd = vd->next)
+                    vv_stmt(ctx, vd, void_fn);
+            } else {
+                vv_expr(ctx, s->init, true, void_fn);
+            }
+            vv_used(ctx, s->cond, void_fn);
+            vv_expr(ctx, s->step, true, void_fn);
+            vv_stmt(ctx, s->body, void_fn);
+            break;
+        case AST_SWITCH:
+            vv_used(ctx, s->cond ? s->cond : s->left, void_fn);
+            vv_stmt(ctx, s->body, void_fn);
+            break;
+        case AST_CASE:
+        case AST_DEFAULT:
+        case AST_LABEL:
+            vv_stmt(ctx, s->left, void_fn);
+            vv_stmt(ctx, s->body, void_fn);
+            for (int i = 0; i < s->child_count; i++)
+                vv_stmt(ctx, s->children[i], void_fn);
+            break;
+        case AST_RETURN:
+            /* return <void expr>; in a void function stays accepted. */
+            vv_expr(ctx, s->left, void_fn, void_fn);
+            break;
+        case AST_VAR_DECL:
+            vv_init(ctx, s->init, void_fn);
+            break;
+        case AST_INIT_LIST:
+        case AST_DESIG_INIT:
+            vv_init(ctx, s->left, void_fn);
+            for (int i = 0; i < s->child_count; i++)
+                vv_init(ctx, s->children[i], void_fn);
+            break;
+        case AST_FUNC_DECL: {
+            bool vf = false;
+            if (s->type && s->type->kind == TYPE_FUNCTION)
+                vf = cc_type_is_void(s->type->base);
+            else
+                vf = cc_type_is_void(s->type);
+            vv_stmt(ctx, s->body, vf);
+            break;
+        }
+        case AST_TRANSLATION_UNIT:
+            for (int i = 0; i < s->child_count; i++)
+                vv_stmt(ctx, s->children[i], false);
+            break;
+        default:
+            break;
+    }
+}
+
 /*===========================================================================
  * Public API
  *===========================================================================*/
@@ -5069,6 +5258,9 @@ int cc_sema_emit(cc_ast_t *ast, cg_builder_t *builder, const char *filename) {
                 ctx.var_skip[ctx.var_skip_count++] = o;
         }
     }
+
+    /* CC-void-value: reject uses of a void expression value first. */
+    vv_stmt(&ctx, ast, false);
 
     /* Walk translation unit and emit each top-level declaration */
     for (int i = 0; i < ast->child_count; i++) {
